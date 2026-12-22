@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <meta name="theme-color" content="#102b2c">
+  <script>
+    (() => { try { document.documentElement.dataset.motion = localStorage.getItem('noel-motion-v1') === 'reduce' ? 'reduce' : 'full'; } catch { document.documentElement.dataset.motion = 'full'; } })();
+  </script>
   <meta name="description" content="Một món quà Giáng sinh nhỏ, gửi đến bạn từ DEV Phong.">
   <title>Một món quà dành cho bạn · Noël</title>
   <meta property="og:type" content="website">

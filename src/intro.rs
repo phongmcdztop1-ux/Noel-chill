@@ -138,6 +138,22 @@ fn snowflake_row(border_index: usize) -> Html {
 
 #[function_component]
 pub fn Intro(props: &IntroProps) -> Html {
+    let motion_reduced = use_state(reduced_motion);
+    let toggle_motion = {
+        let motion_reduced = motion_reduced.clone();
+        Callback::from(move |_: MouseEvent| {
+            let reduce = !reduced_motion();
+            let value = if reduce { "reduce" } else { "full" };
+            if let Some(root) = crate::util::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.document_element())
+            {
+                let _ = root.set_attribute("data-motion", value);
+            }
+            crate::util::store("noel-motion-v1", value);
+            motion_reduced.set(reduce);
+        })
+    };
     let step = use_state(|| 0_usize);
     let revealed = use_state(reduced_motion);
     let story_leaving = use_state_eq(|| false);
@@ -244,15 +260,18 @@ pub fn Intro(props: &IntroProps) -> Html {
             state.borrow_mut().started = now();
             holding.set(true);
             ring_style(&ring_ref, "none", RING_LENGTH);
+            // Commit the starting stroke before the browser interpolates the hold.
+            if let Some(ring) = ring_ref.cast::<Element>() {
+                let _ = ring.get_bounding_client_rect();
+            }
+            ring_style(&ring_ref, "stroke-dashoffset 1.65s linear", 0.0);
             label_text(&label_ref, "ĐANG GÓI GHÉM MỘT CHÚT YÊU THƯƠNG…");
 
             let state_i = state.clone();
-            let ring_i = ring_ref.clone();
             let label_i = label_ref.clone();
-            let interval = Interval::new(32, move || {
+            let interval = Interval::new(100, move || {
                 let started = state_i.borrow().started;
                 let progress = ((now() - started) / HOLD_DURATION).min(1.0);
-                ring_style(&ring_i, "none", RING_LENGTH * (1.0 - progress));
                 if progress > 0.4 {
                     label_text(&label_i, "SẮP ĐẾN RỒI, GIỮ THÊM MỘT CHÚT NHÉ…");
                 }
@@ -442,6 +461,7 @@ pub fn Intro(props: &IntroProps) -> Html {
             { sparkle_field(40, 3) }
             <header class="site-header intro-header">
                 <a class="wordmark" href="./" aria-label="Noël — về màn đầu"><svg><use href="#snowflake"/></svg><span>{"noël"}<span class="wordmark-dot">{"."}</span></span></a>
+                <button id="intro-motion-toggle" class="intro-motion-toggle" type="button" onclick={toggle_motion} aria-pressed={(!*motion_reduced).to_string()}>{if *motion_reduced { "Bật hoạt ảnh" } else { "Giảm chuyển động" }}</button>
             </header>
             <div class={classes!("intro-content", if story_done { "intro-gift-content" } else { "intro-story-content" })} onclick={on_story_click}>
                 if !story_done {

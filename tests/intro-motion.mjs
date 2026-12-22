@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { launch, delay } from './cdp.mjs';
+import { finishStory } from './story.mjs';
+
+const api = await launch();
+const checks = [];
+async function check(name, expression) {
+  assert.ok(await api.eval(expression), name);
+  checks.push(name);
+  console.log('PASS', name);
+}
+try {
+  await api.viewport(1440, 900);
+  await api.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8081/');
+  await api.until('document.documentElement.dataset.appReady === "true"');
+  await check('Full motion starts even with OS reduction; intro has an explicit control', `document.documentElement.dataset.motion === 'full' && !!document.querySelector('#intro-motion-toggle')`);
+  await check('Tiny has independently animated body, head, arms, hat and scarf', `['.tiny-bob','.tiny-motion','.tiny-head','.tiny-arm-left','.tiny-arm-right','.tiny-hat','.tiny-scarf'].every(s=>document.querySelector(s).getAnimations().some(a=>a.playState==='running'))`);
+  await api.eval(`window.bob=document.querySelector('.tiny-bob');window.dance=bob.getAnimations()[0];window.phase=dance.currentTime;window.matrix=getComputedStyle(bob).transform`);
+  await delay(180);
+  await check('Tiny transform actually changes over time', `getComputedStyle(bob).transform!==matrix`);
+  await api.key('Enter', 'Enter', 13);
+  await delay(70);
+  await api.key('Enter', 'Enter', 13);
+  await delay(250);
+  await check('Story updates retain the same body node and dance timeline', `bob===document.querySelector('.tiny-bob')&&dance===bob.getAnimations()[0]&&dance.currentTime>phase`);
+  await api.click('#intro-motion-toggle');
+  await check('Intro control stops motion and persists the choice', `document.documentElement.dataset.motion==='reduce'&&localStorage.getItem('noel-motion-v1')==='reduce'&&bob.getAnimations().length===0`);
+  await api.reload();
+  await api.until('document.documentElement.dataset.appReady === "true"');
+  await check('Reduced motion survives reload', `document.documentElement.dataset.motion==='reduce'&&document.querySelector('.tiny-bob').getAnimations().length===0`);
+  await api.click('#intro-motion-toggle');
+  await check('Motion can be enabled again immediately', `document.querySelector('.tiny-bob').getAnimations().length>0`);
+  await api.viewport(390, 844, true);
+  await check('Mobile intro fits viewport', `document.documentElement.scrollWidth<=innerWidth&&(()=>{const r=document.querySelector('.tiny-robot').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()`);
+  await api.click('#intro-motion-toggle');
+  await finishStory(api);
+  await api.eval(`document.querySelector('#open-gift').focus()`);
+  await api.keydown(' ', 'Space', 32);
+  await delay(1850);
+  await api.keyup(' ', 'Space', 32);
+  await api.until(`!!document.querySelector('#play-button')`);
+  await api.eval(`window.song=document.querySelector('#audio');song.pause();song.currentTime=25`);
+  await api.click('#play-button');
+  await check('Play after pause restarts at zero', `!song.paused&&song.currentTime<2`);
+  await api.click('#play-button');
+  await api.eval(`song.currentTime=40`);
+  await api.click('#play-button');
+  await check('Repeated play also restarts at zero', `!song.paused&&song.currentTime<2`);
+  await api.click('#open-music-settings');
+  await check('Thirty music suggestions use honest search labels', `document.querySelectorAll('.noel-tracklist li').length===30&&!document.querySelector('.noel-playlist summary').textContent.includes('đang hot')`);
+  assert.deepEqual(api.errors, []);
+  console.log(`${checks.length} checks passed; no runtime exceptions`);
+} finally {
+  await api.close();
+}

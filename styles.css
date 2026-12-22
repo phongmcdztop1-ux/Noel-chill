@@ -266,4 +266,159 @@ dialog{overscroll-behavior:contain}dialog::backdrop{background:#071b1be6}dialog[
   .intro-header{padding-block:2px}
   .intro-footer{padding-block:4px;font-size:.6rem}
 }
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.dancing-char{opacity:1!important;transform:none!important}.scene.is-leaving{transform:none}.story-line.is-leaving{opacity:1}}
+/* ------------------------------------------------------------------
+   Full-motion intro. The scene is deliberately alive by default; the
+   in-app "Âm và hình" switch writes data-motion="reduce" when needed.
+   Everything here animates transform/opacity only so it stays smooth.
+   ------------------------------------------------------------------ */
+.story-atmosphere{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.story-atmosphere:before{content:"";position:absolute;inset:-18% -12%;background:radial-gradient(ellipse at 28% 34%,#7fd0a52e,transparent 54%),radial-gradient(ellipse at 72% 62%,#e8b97d24,transparent 56%),radial-gradient(ellipse at 50% 82%,#b9d9ff14,transparent 58%);animation:aurora-drift 22s ease-in-out infinite alternate}
+.story-atmosphere:after{content:"";position:absolute;inset:auto 0 0;height:42%;background:linear-gradient(transparent,#b8d8c70a 40%,#f2d5a00d);pointer-events:none}
+.story-orbit{position:absolute;display:block;border:1px solid #e7d3a31f;border-radius:50%;pointer-events:none}
+.story-orbit-one{width:min(72vw,900px);aspect-ratio:1;left:14%;top:8%;border-style:dashed;border-color:#d8c89a24;animation:orbit-spin 44s linear infinite}
+.story-orbit-two{width:min(46vw,580px);aspect-ratio:1;right:8%;top:20%;border-color:#b8e3d41f;animation:orbit-spin 30s linear infinite reverse}
+.story-star{position:absolute;font-size:18px;line-height:1;color:#ffe1a7;text-shadow:0 0 14px #ffd28c99;animation:star-fade 3.6s ease-in-out infinite}
+.story-star-one{left:7%;top:24%}
+.story-star-two{right:11%;top:16%;font-size:24px;color:#ffc9e0;animation-delay:-1.2s}
+.story-star-three{right:22%;bottom:24%;font-size:12px;animation-delay:-2.4s}
+.story-petal{position:absolute;font-size:14px;color:#f2a9c0;text-shadow:0 0 10px #f59bbd77;animation:petal-drift 9s ease-in-out infinite}
+.story-petal-one{left:18%;bottom:18%;animation-delay:-3s}
+.story-petal-two{right:28%;top:30%;font-size:11px;animation-delay:-6s}
+.snow-border{display:block;position:absolute;left:-2%;right:-2%;height:84px;z-index:2;pointer-events:none;opacity:.52;mask-image:linear-gradient(#0000,#000 28%,#000 72%,#0000)}
+.snow-border-top{top:-16px}
+.snow-border-bottom{bottom:34px;transform:scaleY(-1)}
+.snow-border svg{position:absolute;width:var(--flake-size);height:var(--flake-size);color:#d7e8df;opacity:var(--flake-opacity);transform:rotate(var(--flake-rotation));animation:snow-sway 9s ease-in-out infinite alternate}
+.snow-border svg:nth-child(3n){animation-delay:-2.6s}
+.snow-border svg:nth-child(4n){animation-delay:-5.2s}
+.snow-border svg:nth-child(5n){animation-delay:-7.1s}
+.intro-grain{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.1;background-image:radial-gradient(#fff 0.5px,transparent 0.6px);background-size:4px 4px;animation:grain-pulse 8s ease-in-out infinite}
+.story-character{position:relative;isolation:isolate}
+.story-character-glow{display:block;position:absolute;inset:8% 4%;z-index:-1;border-radius:50%;background:radial-gradient(circle,#f5cf9840,transparent 66%);animation:glow-breathe 5.2s ease-in-out infinite;pointer-events:none}
+.tiny-robot{overflow:visible}
+.tiny-robot .tiny-shadow{transform-box:fill-box;transform-origin:center;animation:tiny-shadow 2.4s ease-in-out infinite}
+.tiny-robot .tiny-bob{transform-box:view-box;transform-origin:155px 305px;animation:tiny-beat 1s ease-in-out infinite;will-change:transform}
+.tiny-robot .tiny-motion{transform-box:view-box;transform-origin:155px 305px;animation:tiny-sway 2s ease-in-out infinite;will-change:transform}
+.tiny-robot .tiny-head{transform-box:view-box;transform-origin:155px 214px;animation:tiny-head-bob 1s ease-in-out -.12s infinite}
+.tiny-robot .tiny-hat{transform-box:view-box;transform-origin:155px 118px;animation:tiny-hat-bob 1s ease-in-out -.2s infinite}
+.tiny-robot .tiny-arm-left{transform-box:view-box;transform-origin:88px 226px;animation:tiny-wave 2s ease-in-out infinite}
+.tiny-robot .tiny-arm-right{transform-box:view-box;transform-origin:230px 220px;animation:tiny-arm-swing 1s ease-in-out -.25s infinite}
+.tiny-robot .tiny-scarf{transform-box:view-box;transform-origin:178px 215px;animation:tiny-scarf-sway 1s ease-in-out -.18s infinite}
+.tiny-robot .tiny-feet{transform-box:view-box;transform-origin:155px 301px;animation:tiny-tap 1s ease-in-out infinite}
+.tiny-robot .tiny-gift{transform-box:fill-box;transform-origin:50% 100%;animation:tiny-gift-bob 3.6s ease-in-out infinite}
+.tiny-robot .tiny-spark{transform-box:fill-box;transform-origin:center;animation:sparkle-pop 2.2s ease-in-out infinite}
+/* Keep one timeline across story steps; changing durations resets the dance phase. */
+.story-character .tiny-robot{rotate:0deg;contain:layout style}
+.tiny-mouth{transform-box:fill-box;transform-origin:center}
+.is-speaking .tiny-mouth{animation:tiny-talk .32s ease-in-out infinite alternate}
+.intro-motion-toggle{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.72rem;background:#102b2c99;z-index:4}
+.intro-header{justify-content:space-between}
+.story-copy{contain:layout style}
+.tiny-story-props{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}
+.tiny-prop{position:absolute;display:none;font-weight:600;line-height:1;color:#ffe0a3;text-shadow:0 0 12px #ffd18a88;animation:prop-float 4.2s ease-in-out infinite}
+.tiny-prop-sleep{right:4%;top:12%;font-size:17px;color:#cfe9ff;letter-spacing:.08em}
+.tiny-prop-hello{left:2%;top:20%;font-size:21px}
+.tiny-prop-magic{right:10%;top:6%;font-size:19px;color:#ffd9f0}
+.tiny-prop-heart{left:0;top:38%;font-size:20px;color:#ffb9ce}
+.tiny-prop-tree{right:0;bottom:12%;font-size:23px}
+.tiny-prop-gifts{left:4%;bottom:18%;font-size:21px}
+.story-layer[data-mood="sleepy"] .tiny-prop-sleep,.story-layer[data-mood="curious"] .tiny-prop-hello,.story-layer[data-mood="cheerful"] .tiny-prop-heart,.story-layer[data-mood="proud"] .tiny-prop-magic,.story-layer[data-mood="surprised"] .tiny-prop-magic,.story-layer[data-mood="sparkle"] .tiny-prop-magic,.story-layer[data-mood="sparkle"] .tiny-prop-hello,.story-layer[data-mood="happy"] .tiny-prop-heart,.story-layer[data-mood="excited"] .tiny-prop-tree,.story-layer[data-mood="excited"] .tiny-prop-gifts,.story-layer[data-mood="wow"] .tiny-prop-magic,.story-layer[data-mood="wink"] .tiny-prop-heart{display:block}
+.story-layer[data-mood="sleepy"] .tiny-prop-sleep{animation:prop-drift 5.4s ease-in-out infinite}
+.story-layer[data-mood="excited"] .tiny-prop-tree,.story-layer[data-mood="excited"] .tiny-prop-gifts{animation:prop-bounce 2.4s ease-in-out infinite}
+.story-copy{display:flex;flex-direction:column;justify-content:center;min-height:clamp(104px,19dvh,190px)}
+.story-line{min-height:3.1em;display:grid;align-content:center;animation:story-in .5s cubic-bezier(.2,.8,.2,1) both}
+.story-line.is-leaving{animation:story-out .16s ease-in both}
+.gift-stage{position:relative;isolation:isolate}
+.gift-halo{display:block;position:absolute;inset:-22% -18%;z-index:-1;border-radius:50%;background:radial-gradient(circle,#f5c98d3d,transparent 62%);animation:halo-pulse 4.2s ease-in-out infinite;pointer-events:none}
+.gift-spark{display:block;position:absolute;width:24px;height:24px;color:#ffe4ae;filter:drop-shadow(0 0 8px #ffd18a99);animation:gift-spark 4s ease-in-out infinite}
+.gift-spark-one{left:4%;top:18%}
+.gift-spark-two{right:2%;top:8%;width:18px;height:18px;animation-delay:-1.4s}
+.gift-spark-three{right:8%;bottom:14%;width:14px;height:14px;animation-delay:-2.6s}
+.tiny-morph{display:block;position:absolute;z-index:2;right:-4%;top:-48px;width:72px;height:80px;transform-origin:50% 100%;animation:tiny-peek 4.6s ease-in-out infinite;pointer-events:none}
+.tiny-morph .tiny-robot{width:100%;height:100%}
+.winter-moon{animation:moon-glow 6.4s ease-in-out infinite}
+.music-card.is-playing .album-cover{animation:cover-beat 2.4s ease-in-out infinite}
+.music-card.is-playing .play-button{animation:play-pulse 2.4s ease-in-out infinite}
+.music-card.is-playing .lyrics-viewport:before{animation-duration:2.2s}
+
+@keyframes aurora-drift{from{transform:translate3d(-2%,-1%,0) rotate(-2deg) scale(1)}to{transform:translate3d(2%,1.5%,0) rotate(2deg) scale(1.04)}}
+@keyframes orbit-spin{to{transform:rotate(360deg)}}
+@keyframes petal-drift{0%,100%{transform:translate(0,0) rotate(-8deg);opacity:.35}50%{transform:translate(14px,-22px) rotate(14deg);opacity:.9}}
+@keyframes snow-sway{from{transform:translateY(0) rotate(var(--flake-rotation))}to{transform:translateY(12px) rotate(calc(var(--flake-rotation) + 9deg))}}
+@keyframes grain-pulse{0%,100%{opacity:.07}50%{opacity:.13}}
+@keyframes glow-breathe{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.9;transform:scale(1.04)}}
+@keyframes tiny-beat{0%,50%,100%{transform:translateY(2px) scale(1.015,.985)}25%,75%{transform:translateY(-7px) scale(.995,1.01)}}
+@keyframes tiny-sway{0%,100%{transform:translateX(-4px) rotate(-4deg)}50%{transform:translateX(4px) rotate(4deg)}}
+@keyframes tiny-head-bob{0%,100%{transform:rotate(-3deg) translateY(1px)}50%{transform:rotate(3deg) translateY(-2px)}}
+@keyframes tiny-hat-bob{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)}}
+@keyframes tiny-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-12deg)}40%,80%{transform:rotate(10deg)}}
+@keyframes tiny-arm-swing{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-9deg)}}
+@keyframes tiny-talk{from{transform:scaleY(.75)}to{transform:scaleY(1.35)}}
+@keyframes tiny-scarf-sway{0%,100%{transform:rotate(-2deg) skewX(0)}50%{transform:rotate(2.5deg) skewX(-2deg)}}
+@keyframes tiny-tap{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+@keyframes tiny-gift-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes tiny-shadow{0%,100%{transform:scaleX(1);opacity:.35}50%{transform:scaleX(.92);opacity:.26}}
+@keyframes tiny-nod{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(4deg) translateY(2px)}}
+@keyframes tiny-pop{0%,100%{transform:translateY(0)}20%{transform:translateY(-9px) scale(1.02)}40%{transform:translateY(1px)}}
+@keyframes sparkle-pop{0%,100%{opacity:.5;transform:scale(.8) rotate(-8deg)}50%{opacity:1;transform:scale(1.15) rotate(8deg)}}
+@keyframes prop-float{0%,100%{transform:translateY(0) rotate(-4deg);opacity:.7}50%{transform:translateY(-9px) rotate(5deg);opacity:1}}
+@keyframes prop-drift{0%,100%{transform:translate(0,0) rotate(-5deg);opacity:.35}50%{transform:translate(10px,-14px) rotate(6deg);opacity:1}}
+@keyframes prop-bounce{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+@keyframes story-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes story-out{to{opacity:0;transform:translateY(-8px) scale(.985)}}
+@keyframes halo-pulse{0%,100%{opacity:.45;transform:scale(.94)}50%{opacity:.95;transform:scale(1.06)}}
+@keyframes gift-spark{0%,100%{opacity:.3;transform:scale(.7) rotate(-12deg)}50%{opacity:1;transform:scale(1.15) rotate(12deg)}}
+@keyframes tiny-peek{0%,100%{opacity:.85;transform:translateY(0) rotate(-2deg)}50%{opacity:1;transform:translateY(-8px) rotate(3deg)}}
+@keyframes moon-glow{0%,100%{opacity:.65;transform:scale(.97)}50%{opacity:1;transform:scale(1.03)}}
+@keyframes cover-beat{0%,100%{scale:1}50%{scale:1.045}}
+@keyframes play-pulse{0%,100%{scale:1;box-shadow:0 0 22px #f9bbd02e}50%{scale:1.05;box-shadow:0 0 30px #f9bbd066}}
+@media(max-width:760px){
+  .story-atmosphere:before{inset:-8%}
+  .story-orbit-one{width:92vw;left:4%}
+  .story-orbit-two{width:64vw;right:-6%}
+  .story-star-two{right:5%}
+  .snow-border{height:60px;opacity:.38}
+  .snow-border-bottom{bottom:24px}
+  .tiny-morph{width:56px;height:62px;top:-42px;right:0}
+  .story-copy{min-height:92px}
+  .gift-spark{width:18px;height:18px}
+  .gift-spark-two{width:14px;height:14px}
+}
+/* CSS snowfall runs on the compositor; the canvas above only draws spark bursts. */
+.snowfall{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.snowfall i{position:absolute;top:-8vh;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#eee5cf;opacity:.48;animation:snowfall var(--dur) linear var(--delay) infinite;will-change:transform}
+.snowfall.is-room i{opacity:.22}
+@keyframes snowfall{from{transform:translate3d(0,-10vh,0)}to{transform:translate3d(var(--drift),114vh,0)}}
+html[data-motion="reduce"] .snowfall{display:none}
+
+/* Curated Vietnamese Christmas playlist inside the music settings dialog. */
+.noel-playlist{margin-top:16px;border-top:1px solid #c5b48b80;padding-top:10px}
+.noel-playlist summary{font-size:.9rem;font-weight:600;color:#4c3e2c}
+.noel-playlist-note{font-size:.68rem!important;line-height:1.75!important;color:#786645!important;margin:8px 0 12px!important}
+.noel-tracklist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:310px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a98b5e66 transparent}
+.noel-tracklist li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 10px;border:1px solid #c9b78f66;border-radius:10px;background:#fff8e9;min-width:0}
+.track-number{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ead9b8;color:#6b5030;font-size:.62rem;font-variant-numeric:tabular-nums;margin-top:2px}
+.track-copy{min-width:0}
+.track-copy strong{display:block;font-size:.8rem;line-height:1.5;color:#3e3224;overflow-wrap:anywhere}
+.track-copy small{display:block;font-size:.65rem;line-height:1.6;color:#7b6647;margin-top:2px}
+.track-copy em{display:inline-block;margin-top:5px;font-size:.54rem;line-height:1.4;letter-spacing:.08em;color:#8d4b43;font-style:normal;font-weight:600}
+.track-copy p{margin:4px 0 0;font-size:.68rem;line-height:1.6;color:#5e513f}
+.track-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 10px;border:1px solid #b89a6b;border-radius:999px;color:#6d4c2f;font-size:.68rem;line-height:1.3;text-decoration:none;white-space:nowrap}
+.track-link:hover,.track-link:focus-visible{background:#f0dfbd;color:#3e2e1d}
+.noel-playlist-all{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;color:#805d36;font-size:.78rem;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){
+  .noel-tracklist li{grid-template-columns:22px minmax(0,1fr)}
+  .track-number{width:22px;height:22px;font-size:.56rem}
+  .track-link{grid-column:2;justify-self:start;min-height:34px;margin-top:2px}
+  .track-copy strong{font-size:.76rem}
+  .track-copy p{font-size:.65rem}
+}
+html[data-motion="reduce"] *,html[data-motion="reduce"] *:before,html[data-motion="reduce"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-motion="reduce"] .dancing-char{opacity:1!important;transform:none!important}
+html[data-motion="reduce"] .scene.is-leaving{transform:none}
+html[data-motion="reduce"] .story-line.is-leaving{opacity:1}
+/* Reduce decorative work on narrow/low-memory devices while keeping Tiny animated. */
+html[data-lite] .intro-grain{display:none}
+html[data-lite] .snow-border svg:nth-child(n+7){display:none}
+html[data-lite] .sparkle-field span:nth-child(n+17){display:none}
+html[data-lite] .snowfall i:nth-child(n+15){display:none}
+@media(max-width:760px){.intro-grain,.story-orbit-two{display:none}.snow-border svg:nth-child(n+9){display:none}.scene-intro .sparkle-field span:nth-child(n+25){display:none}}

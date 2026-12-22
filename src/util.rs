@@ -27,15 +27,14 @@ pub fn now() -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Full motion is the default so the story always feels alive. Only the explicit
+/// in-app toggle (`noel-motion-v1=reduce`, mirrored on `<html data-motion="reduce">`)
+/// slows animations down.
 pub fn reduced_motion() -> bool {
     window()
-        .and_then(|w| {
-            w.match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .map(|m| m.matches())
-        .unwrap_or(false)
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+        .is_some_and(|root| root.get_attribute("data-motion").as_deref() == Some("reduce"))
 }
 
 pub fn set_theme_color(color: &str) {

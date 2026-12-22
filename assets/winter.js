@@ -1,7 +1,8 @@
 import {preferences,enableSound,setVolume,sound} from './winter-audio.js';
 
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const lite=navigator.hardwareConcurrency<=4 || navigator.deviceMemory<=4 || navigator.connection?.saveData;
+const motionRoot=document.documentElement;
+const reduced={get matches(){return motionRoot.dataset.motion==='reduce';}};
+const lite=navigator.connection?.saveData || navigator.hardwareConcurrency<=2 || navigator.deviceMemory<=2;
 document.documentElement.toggleAttribute('data-lite',!!lite);
 const memoryKey='noel-keepsakes-v1';
 const empty=()=>({photos:[],letter:'',wish:''});
@@ -78,6 +79,8 @@ const menu=`<button class="winter-launch" type="button" aria-haspopup="dialog" a
   <section data-page="settings" hidden>
     <label class="winter-check"><input type="checkbox" name="sounds"> Lửa, gió và tiếng chuông</label>
     <label>Âm lượng hiệu ứng<input type="range" name="volume" min="0" max="1" step=".05"></label>
+    <label class="winter-check"><input type="checkbox" name="motion"> Hoạt ảnh đầy đủ</label>
+    <p>Hoạt ảnh giúp Tiny nhảy theo nhịp và cảnh thở nhẹ. Tắt nếu bạn muốn nhẹ máy hoặc thấy chóng mặt.</p>
     <p>Hiệu ứng có âm lượng riêng. Cậu vẫn có thể chỉnh bài hát ở máy phát nhạc.</p>
     <button data-action="music">♫ Nghe hộp nhạc</button>
     <button data-action="view">Ngắm cây · ẩn giao diện</button>
@@ -131,6 +134,14 @@ class WinterTools extends HTMLElement {
       catch{e.target.checked=false;this.status.textContent='Máy chưa hỗ trợ âm thanh hiệu ứng.';}
     };
     this.querySelector('[name=volume]').oninput=e=>setVolume(+e.target.value);
+    const motionToggle=this.querySelector('[name=motion]');
+    motionToggle.checked=motionRoot.dataset.motion!=='reduce';
+    motionToggle.onchange=e=>{
+      const full=e.target.checked;
+      motionRoot.dataset.motion=full?'full':'reduce';
+      try{localStorage.setItem('noel-motion-v1',full?'full':'reduce');}catch{}
+      this.status.textContent=full?'Đã bật hoạt ảnh đầy đủ.':'Đã giảm chuyển động; cây vẫn xoay tay được.';
+    };
     const wake=()=>{
       clearTimeout(this.sleep);this.scene.classList.remove('tiny-asleep');
       this.sleep=setTimeout(()=>this.scene.classList.add('tiny-asleep'),35000);
@@ -177,6 +188,7 @@ class WinterTools extends HTMLElement {
     this.querySelector('[name=wish]').value=memories.wish;
     this.querySelector('[name=sounds]').checked=preferences().enabled;
     this.querySelector('[name=volume]').value=preferences().volume;
+    this.querySelector('[name=motion]').checked=motionRoot.dataset.motion!=='reduce';
     this.renderAlbum();this.page(tab);
     if(peg!==undefined)this.read(peg);
     if(!this.panel.open)this.panel.showModal();
@@ -185,6 +197,7 @@ class WinterTools extends HTMLElement {
     this.stopSensor();this.status.textContent='';
     this.querySelector('[name=sounds]').checked=preferences().enabled;
     this.querySelector('[name=volume]').value=preferences().volume;
+    this.querySelector('[name=motion]').checked=motionRoot.dataset.motion!=='reduce';
     for(const el of this.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==tab;
     for(const el of this.querySelectorAll('[data-tab]'))el.setAttribute('aria-pressed',el.dataset.tab===tab);
     this.panel.scrollTop=0;

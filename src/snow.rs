@@ -25,9 +25,7 @@ struct Particle {
 }
 struct Weather {
     particles: Vec<Particle>,
-    flakes: Vec<(f64, f64, f64)>,
     event: u32,
-    room: bool,
     dirty: bool,
 }
 
@@ -36,28 +34,9 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
     let canvas = use_node_ref();
     let state = use_mut_ref(|| Weather {
         particles: Vec::with_capacity(64),
-        flakes: (0..36)
-            .map(|_| {
-                (
-                    js_sys::Math::random(),
-                    js_sys::Math::random(),
-                    0.6 + js_sys::Math::random(),
-                )
-            })
-            .collect(),
         event: 0,
-        room: false,
-        dirty: true,
+        dirty: false,
     });
-    {
-        let state = state.clone();
-        let room = props.is_room;
-        use_effect_with(room, move |_| {
-            let mut s = state.borrow_mut();
-            s.room = room;
-            s.dirty = true;
-        });
-    }
     {
         let state = state.clone();
         let event = props.burst_event;
@@ -99,7 +78,9 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
             let mut previous = util::now();
             let mut size = (0_u32, 0_u32);
             let mut previous_reduced = false;
-            let timer = Interval::new(33, move || {
+            // The canvas is now only used for short spark bursts. Snow itself is a
+            // compositor-only CSS layer, so an idle scene does zero canvas work.
+            let timer = Interval::new(16, move || {
                 let now = util::now();
                 let dt = ((now - previous) / 1000.0).clamp(0.0, 0.06);
                 previous = now;
@@ -114,7 +95,13 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
                 let mut s = state.borrow_mut();
                 if previous_reduced != reduced {
                     previous_reduced = reduced;
+                    if reduced {
+                        s.particles.clear();
+                    }
                     s.dirty = true;
+                }
+                if s.particles.is_empty() && !s.dirty {
+                    return;
                 }
                 let width = w
                     .inner_width()
@@ -132,12 +119,7 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
                     size = next;
                     canvas.set_width(size.0);
                     canvas.set_height(size.1);
-                    s.dirty = true;
                 }
-                if reduced && !s.dirty {
-                    return;
-                }
-                s.dirty = false;
                 let Some(ctx) = canvas
                     .get_context("2d")
                     .ok()
@@ -148,23 +130,11 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
                 };
                 let _ = ctx.set_transform(ratio, 0.0, 0.0, ratio, 0.0, 0.0);
                 ctx.clear_rect(0.0, 0.0, width, height);
+                s.dirty = false;
                 if reduced {
                     s.particles.clear();
+                    return;
                 }
-                ctx.set_fill_style_str("#eee5cf");
-                ctx.set_global_alpha(if s.room { 0.22 } else { 0.48 });
-                ctx.begin_path();
-                let count = if reduced { 12 } else { 36 };
-                for (x, y, r) in s.flakes.iter_mut().take(count) {
-                    if !reduced {
-                        *y = (*y + dt * (0.01 + *r * 0.008)) % 1.0;
-                        *x = (*x + dt * 0.002) % 1.0;
-                    }
-                    ctx.move_to(*x * width + *r, *y * height);
-                    let _ = ctx.arc(*x * width, *y * height, *r, 0.0, std::f64::consts::TAU);
-                }
-                ctx.fill();
-                ctx.set_global_alpha(1.0);
                 s.particles.retain_mut(|p| {
                     p.life -= dt;
                     p.x += p.vx * dt;
@@ -182,5 +152,19 @@ pub fn Atmosphere(props: &AtmosphereProps) -> Html {
             move || drop(timer)
         });
     }
-    html! {<canvas id="atmosphere" ref={canvas} aria-hidden="true"></canvas>}
+    html! {
+        <>
+        <div class={classes!("snowfall", if props.is_room { "is-room" } else { "is-intro" })} aria-hidden="true">
+            { for (0..28).map(|i| {
+                let x = (i * 37 + 11) % 100;
+                let delay = ((i * 53) % 95) as f64 / 10.0;
+                let dur = 10.0 + (i % 7) as f64 * 1.6;
+                let size = 2.4 + (i % 4) as f64 * 1.0;
+                let drift = ((i % 5) as f64 - 2.0) * 16.0;
+                html! { <i style={format!("--x:{x}%;--delay:-{delay}s;--dur:{dur}s;--size:{size}px;--drift:{drift}px")}></i> }
+            }) }
+        </div>
+        <canvas id="atmosphere" ref={canvas} aria-hidden="true"></canvas>
+        </>
+    }
 }

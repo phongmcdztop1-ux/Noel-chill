@@ -872,7 +872,7 @@ export function createTreeScene(canvas, roomGifts = false) {
   let points = new Float32Array(), design = null;
   let geometryDirty = false;
   let stage = 5, yaw = 0, pitch = 0, frame = 0, last = 0, changedAt = 0, dirty = true, disposed = false, lost = false;
-  let reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = { get matches() { return document.documentElement.dataset.motion === 'reduce'; } };
   const reveal = [1, 0, 0, 0, 0, 0];
   const giftLayer = roomGifts ? canvas.closest('.tree-viewport')?.querySelector('.tree-gifts') : null;
   const giftButtons = giftLayer ? [...giftLayer.querySelectorAll('.tree-gift')] : [];
@@ -1216,7 +1216,9 @@ export function createTreeScene(canvas, roomGifts = false) {
   const observer = new ResizeObserver(() => { dirty = true; positionGifts(); });
   observer.observe(canvas); if (giftLayer) observer.observe(giftLayer);
   window.addEventListener('resize', resizeGifts);
-  document.addEventListener('visibilitychange', visibility); reduced.addEventListener('change', motion);
+  const motionObserver = new MutationObserver(motion);
+  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+  document.addEventListener('visibilitychange', visibility);
   const contextLost = e => { e.preventDefault(); lost = true; canvas.dataset.contextLost = 'true'; };
   const contextRestored = () => { lost = false; setupGL(); uploadBotanical(); geometryDirty = true; dirty = true; delete canvas.dataset.contextLost; };
   canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', contextRestored);
@@ -1270,7 +1272,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     destroy() {
       viewport?.removeEventListener('pointerdown',touch);
       if(gl && !lost) gl.deleteTexture(lightTexture);
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility); reduced.removeEventListener('change', motion);
+      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', contextRestored);
       if (gl && !lost) { gl.deleteBuffer(buffer); gl.deleteBuffer(meshBuffer); gl.deleteBuffer(solidBuffer); gl.deleteProgram(program); gl.deleteProgram(meshProgram); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     },

@@ -126,6 +126,6 @@ winter-keepsakes{position:absolute;inset:0;pointer-events:none;z-index:2}
 @media(max-height:500px) and (orientation:landscape){.reading-corner{left:38%;width:24%;height:30%}.room-companion{top:0;left:20%;bottom:auto;height:clamp(44px,23%,58px)}}
 @media(max-width:560px){.scene-room>.site-header{gap:4px;padding-inline:7px}.scene-room .header-actions>.pill-button{padding-inline:5px}.winter-check{padding:6px;font-size:.7rem}.decor-header{gap:6px}}
 @media(max-width:370px){.scene-room .wordmark{font-size:1rem}.scene-room .header-actions>.pill-button{font-size:.63rem}}
-@media(prefers-reduced-motion:reduce){:is(.winter-panel,.scene-room,.decor-dialog) *,:is(.winter-panel,.scene-room,.decor-dialog) *:before,:is(.winter-panel,.scene-room,.decor-dialog) *:after,.scene-room.is-entering:after{animation:none!important;transition:none!important}}
+html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *,html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *:before,html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *:after,html[data-motion="reduce"] .scene-room.is-entering:after{animation:none!important;transition:none!important}
 [data-lite] .fireplace-scene:before,[data-lite] .scene-room .sparkle-field span{animation:none}
 [data-lite] .reading-corner{background-image:url('./assets/reading-corner.svg#still')}

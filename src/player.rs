@@ -1,7 +1,7 @@
 use crate::{
     config::Content,
     lyrics,
-    model::{format_time, MUSIC_CONFIG},
+    model::{format_time, MUSIC_CONFIG, NOEL_TRACKS},
     util,
 };
 use gloo_timers::callback::Interval;
@@ -307,9 +307,14 @@ pub fn Player(props: &PlayerProps) -> Html {
         let audio_ref = props.audio_ref.clone();
         let playing = props.playing.clone();
         let blocked = props.blocked.clone();
+        let current = current.clone();
         Callback::from(move |_| {
             if let Some(a) = audio_ref.cast::<HtmlAudioElement>() {
                 if a.paused() {
+                    // Every press starts the configured track from the beginning,
+                    // matching the "play this song again" behaviour of the card.
+                    a.set_current_time(0.0);
+                    current.set(0.0);
                     play_audio(a, playing.clone(), blocked.clone());
                 } else {
                     let _ = a.pause();
@@ -602,7 +607,7 @@ pub fn Player(props: &PlayerProps) -> Html {
                 <p class="lyric-neighbor lyric-after">{lines.get(index.map(|i| i+1).unwrap_or(0)).map(|l| l.text.clone()).unwrap_or_default()}</p>
             </div>
             <div class="music-transport">
-                <button id={if *failed {"retry-audio"}else{"play-button"}} class="play-button" onclick={if *failed {retry}else{toggle}} aria-label={if *failed {"Thử tải lại nhạc"}else if *props.playing { "Tạm dừng bài hát" } else { "Phát bài hát" }}>{if *failed {"↻"}else if *props.playing { "Ⅱ" } else { "▶" }}</button>
+                <button id={if *failed {"retry-audio"}else{"play-button"}} class="play-button" onclick={if *failed {retry}else{toggle}} aria-label={if *failed {"Thử tải lại nhạc"}else if *props.playing { "Tạm dừng bài hát" } else { "Phát lại bài hát từ đầu" }}>{if *failed {"↻"}else if *props.playing { "Ⅱ" } else { "▶" }}</button>
                 <div class="music-timeline">
                     <label class="sr-only" for="music-seek">{"Tua bài hát"}</label>
                     <input id="music-seek" class="music-seek" type="range" min="0" max={max.to_string()} step="0.1" value={current.min(max).to_string()} disabled={max == 0.0} oninput={seek} aria-valuetext={format!("{} trên {}", format_time(*current), format_time(max))}/>
@@ -618,11 +623,37 @@ pub fn Player(props: &PlayerProps) -> Html {
             <div class="player-actions"><button id="upload-music" class="text-button" onclick={upload}>{"Chọn bài hát ↗"}</button><button id="import-lyrics" class="text-button" onclick={import_lrc}>{"Thêm lời bài hát"}</button></div>
             if *custom { <button id="restore-music" class="text-button" onclick={restore}>{"↶ Trở lại giai điệu Noël"}</button> }
             if !lines.is_empty() { <details class="lyric-settings"><summary>{"Căn lời bài hát"}</summary><label for="lyric-offset">{"Lệch thời gian (giây; số âm hiện sớm hơn)"}</label><input id="lyric-offset" type="number" min="-30" max="30" step="0.1" value={offset.to_string()} oninput={on_offset}/><p>{"Lời mặc định theo mốc câu, chưa căn nghe lại. Từng từ chỉ sáng khi tệp lời có mốc thời gian riêng."}</p></details> }
+            <details class="noel-playlist">
+                <summary>{format!("Noel Việt · {} gợi ý cho mùa lễ 2026", NOEL_TRACKS.len())}</summary>
+                <p class="noel-playlist-note">{"Gợi ý nhạc trẻ và ca khúc quen thuộc cho mùa lễ 2026; chưa có dữ liệu xác nhận xếp hạng cuối năm. Nút Nghe mở kết quả tìm kiếm YouTube ở tab mới, không đổi bài trong thiệp. Muốn nghe trong thiệp, chọn tệp nhạc bạn có quyền sử dụng bằng nút Chọn bài hát. Mỗi lần bấm phát sẽ bắt đầu từ giây 0."}</p>
+                <ol class="noel-tracklist">
+                    {for NOEL_TRACKS.iter().enumerate().map(|(i, track)| html! {
+                        <li>
+                            <span class="track-number">{format!("{:02}", i + 1)}</span>
+                            <div class="track-copy">
+                                <strong>{track.title}</strong>
+                                <small>{format!("{} · {}", track.artist, track.year)}</small>
+                                <em>{track.tag}</em>
+                                <p>{track.note}</p>
+                            </div>
+                            <a class="track-link" href={youtube_search(track.query)} target="_blank" rel="noopener noreferrer" aria-label={format!("Nghe {} trên YouTube", track.title)}>{"Nghe ↗"}</a>
+                        </li>
+                    })}
+                </ol>
+                <a class="noel-playlist-all" href={youtube_search("nhạc Giáng sinh Việt Nam 2026 official")} target="_blank" rel="noopener noreferrer">{"Tìm thêm nhạc Noel Việt ↗"}</a>
+            </details>
             <input ref={file_ref} id="audio-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.opus" hidden={true} onchange={on_file}/>
             <input ref={lrc_ref} id="lyrics-file" type="file" accept=".lrc,.txt,text/plain" hidden={true} onchange={on_lrc}/>
         </dialog>
         </>
     }
+}
+
+fn youtube_search(query: &str) -> String {
+    format!(
+        "https://www.youtube.com/results?search_query={}",
+        crate::config::escape(query)
+    )
 }
 
 fn a_add(

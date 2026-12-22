@@ -53,7 +53,7 @@ Nút **Viết thiệp của bạn** chỉ có trong phòng quà, sau phần mở
 
 `src/config.rs` chứa cấu trúc và giới hạn: tên 80 ký tự, chữ ký 120, mỗi lời dẫn 300, tiêu đề 100, mỗi lời chúc 1.200, tổng dữ liệu mã hóa tối đa 24 KB. Mặc định lấy tập trung từ `src/model.rs`. Văn bản được render an toàn bởi Yew, không chèn HTML. Nhạc ngoài chỉ nhận địa chỉ HTTPS công khai; người nhận cần truy cập được địa chỉ đó.
 
-Ứng dụng dùng các khóa localStorage `noel-content-v1` (nội dung đã áp dụng), `noel-tree-v1` (thiết kế cây đã hoàn tất), `noel-keepsakes-v1` (ảnh, thư, điều ước), `noel-opened-gifts-v1` (quà đã mở) và `noel-volume-v1` (âm lượng bài hát). Hiệu ứng âm thanh mặc định tắt. Chế độ giảm chuyển động theo hệ điều hành. Máy ít lõi, ít bộ nhớ hoặc bật tiết kiệm dữ liệu sẽ giảm hiệu ứng phụ. Giá trị `noel-effects-v1` từ bản cũ được bỏ qua. Khi lưu bị chặn, ứng dụng tiếp tục chạy tạm và báo đúng trạng thái. **Gói lại quà** bắt đầu lượt mới, giữ nội dung, kỷ niệm và thiết kế cây.
+Ứng dụng dùng các khóa localStorage `noel-content-v1` (nội dung đã áp dụng), `noel-tree-v1` (thiết kế cây đã hoàn tất), `noel-keepsakes-v1` (ảnh, thư, điều ước), `noel-opened-gifts-v1` (quà đã mở) và `noel-volume-v1` (âm lượng bài hát). Hiệu ứng âm thanh mặc định tắt. Hoạt ảnh mặc định bật; nút ở màn đầu hoặc Kỷ niệm → Âm và hình giảm chuyển động và lưu vào `noel-motion-v1`. Lựa chọn này điều khiển `data-motion` riêng, không tự lấy từ hệ điều hành. Máy tối đa 2 luồng/2 GB RAM hoặc bật tiết kiệm dữ liệu giảm hiệu ứng phụ. Giá trị `noel-effects-v1` từ bản cũ được bỏ qua. Khi lưu bị chặn, ứng dụng tiếp tục chạy tạm và báo đúng trạng thái. **Gói lại quà** bắt đầu lượt mới, giữ nội dung, kỷ niệm và thiết kế cây.
 
 Liên kết tạo theo địa chỉ đang mở, nội dung nằm ở fragment `#card=…`, không cần backend hay upload. Người có link đọc được nội dung; nhạc và tệp lời chọn từ máy không tự đi kèm. Link từ localhost chỉ dùng được trên máy đó. Áp dụng nội dung xóa fragment để bản local không bị link cũ ghi đè sau khi tải lại. Các nền tảng chat chỉ thấy metadata và hình mặc định; fragment không tạo preview cá nhân. Khi triển khai, đổi `og:image` và `twitter:image` trong `index.html` sang URL tuyệt đối của ảnh preview trên domain thật. Dự án không tự đăng nội dung hay gửi liên kết cho ai.
 
@@ -109,4 +109,11 @@ Mỗi lời chúc có **Lưu ảnh thiệp** và **Chia sẻ thiệp**; đoạn 
 
 Không thêm dependency Rust/npm mới cho nâng cấp; chỉ bật feature web-sys có sẵn. Font TTF tự host để giữ đầy đủ dấu tiếng Việt; chưa có công cụ chuyển WOFF2 trong môi trường. Nhạc preload metadata; bìa 442×442 được dùng đúng kích thước hiển thị và xuất preview dùng tài nguyên local.
 
-`.github/workflows/check.yml` chuẩn bị format/test/clippy WASM/build và artifact cho GitHub Actions. Dự án hiện chưa có Git repository/remote nên **chưa có lần chạy CI trên dịch vụ**. Không tự tạo repository, commit, push hoặc triển khai. Kết quả kiểm tra, số đo trước/sau và phần chưa xác minh nằm trong [VALIDATION.md](VALIDATION.md); trạng thái từng yêu cầu ở [handoff.md](handoff.md).
+Repository: https://github.com/phongmcdztop1-ux/Noel-chill. Website: https://phongmcdztop1-ux.github.io/Noel-chill/. `.github/workflows/check.yml` kiểm tra mã; `pages.yml` build và triển khai khi push lên `main`. Kết quả kiểm tra lịch sử nằm trong [VALIDATION.md](VALIDATION.md). Lượt sửa hoạt ảnh 22/12/2026 có kiểm thử riêng `tests/intro-motion.mjs`; các suite cũ mô phỏng giảm chuyển động qua hệ điều hành cần được cập nhật sang công tắc `data-motion`. Xem [ANIMATION_UPGRADES.md](ANIMATION_UPGRADES.md) cho đề xuất và [MUSIC_SOURCES.md](MUSIC_SOURCES.md) cho nguồn nhạc.
+
+### Cập nhật 22/12/2026
+
+- Tiny giữ timeline nhảy qua các câu chuyện, có nút giảm chuyển động ở màn đầu.
+- Mỗi lần bấm phát từ trạng thái tạm dừng đều đưa bài hát về giây 0.
+- Danh sách 30 gợi ý Noel Việt mở tìm kiếm YouTube, không tự phát các bài đó trong thiệp.
+- Các đoạn mô tả giảm chuyển động “của hệ thống” phía trên thuộc hành vi cũ; hiện công tắc trong ứng dụng điều khiển việc dừng hiệu ứng/tự xoay.

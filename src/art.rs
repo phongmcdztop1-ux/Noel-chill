@@ -35,28 +35,35 @@ pub fn tiny_actor(mood: &str) -> Html {
 
     html! {
         <svg class={classes!("tiny-robot", mood_class)} viewBox="0 0 320 340" aria-hidden="true">
-          <ellipse cx="155" cy="316" rx="95" ry="13" fill="#071b1b" opacity=".35"/>
-          <g class="tiny-motion">
-            <path d="M230 220Q290 178 302 240L300 296Q265 320 232 293Z" fill="#a4424e" stroke="#d28b79" stroke-width="3"/>
-            <path d="M258 218 251 202 277 202 270 218" fill="none" stroke="#ddbb79" stroke-width="6"/>
-            <path d="M88 213Q152 187 222 213L231 287Q155 315 78 287Z" fill="#a6424e"/>
-            <path d="M90 276Q158 295 221 275" fill="none" stroke="#f2e8d1" stroke-width="12"/>
-            <g class="tiny-arm-left"><path d={if matches!(mood,"cheerful"|"excited"|"wink"){ "M88 226Q36 236 38 164" }else if mood=="proud"{"M88 226Q42 211 73 182"}else{"M88 226Q45 237 49 263"}} fill="none" stroke="#c45f66" stroke-width="22" stroke-linecap="round"/></g>
-            <path d="M218 227Q253 249 252 267" fill="none" stroke="#c45f66" stroke-width="22" stroke-linecap="round"/>
-            <rect x="62" y="109" width="186" height="111" rx="37" fill="#193d3c" stroke="#cbbd94" stroke-width="5"/>
-            <rect x="74" y="123" width="162" height="78" rx="25" fill="#0d272c"/>
-            <g fill="#7df4ff">
-              <ellipse class="tiny-eye" cx="114" cy="160" rx={if mood=="curious"{"17"}else{"14"}} ry={if mood=="sleepy"{"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
-              <ellipse class="tiny-eye" cx="197" cy="160" rx="14" ry={if matches!(mood,"sleepy"|"wink"){"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
+          <ellipse class="tiny-shadow" cx="155" cy="316" rx="95" ry="13" fill="#071b1b" opacity=".35"/>
+          <g class="tiny-bob">
+            <g class="tiny-motion">
+              <g class="tiny-arm-right">
+                <path d="M230 220Q290 178 302 240L300 296Q265 320 232 293Z" fill="#a4424e" stroke="#d28b79" stroke-width="3"/>
+                <path d="M258 218 251 202 277 202 270 218" fill="none" stroke="#ddbb79" stroke-width="6"/>
+              </g>
+              <g class="tiny-body">
+                <path d="M88 213Q152 187 222 213L231 287Q155 315 78 287Z" fill="#a6424e"/>
+                <path d="M90 276Q158 295 221 275" fill="none" stroke="#f2e8d1" stroke-width="12"/>
+                <path d="M80 206Q107 195 130 218Q155 207 178 218Q205 195 232 206Q226 269 155 279Q84 263 80 206Z" fill="#f1ead8"/>
+                <path d="M111 230Q154 250 199 229" fill="none" stroke="#d2d3bc" stroke-width="3"/>
+              </g>
+              <g class="tiny-arm-left"><path d={if matches!(mood,"cheerful"|"excited"|"wink"){ "M88 226Q36 236 38 164" }else if mood=="proud"{"M88 226Q42 211 73 182"}else{"M88 226Q45 237 49 263"}} fill="none" stroke="#c45f66" stroke-width="22" stroke-linecap="round"/></g>
+              <g class="tiny-head">
+                <rect x="62" y="109" width="186" height="111" rx="37" fill="#193d3c" stroke="#cbbd94" stroke-width="5"/>
+                <rect x="74" y="123" width="162" height="78" rx="25" fill="#0d272c"/>
+                <g fill="#7df4ff">
+                  <ellipse class="tiny-eye" cx="114" cy="160" rx={if mood=="curious"{"17"}else{"14"}} ry={if mood=="sleepy"{"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
+                  <ellipse class="tiny-eye" cx="197" cy="160" rx="14" ry={if matches!(mood,"sleepy"|"wink"){"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
+                </g>
+                <path class="tiny-mouth" d={if matches!(mood,"surprised"|"wow"){ "M150 191a6 7 0 1 0 12 0a6 7 0 1 0-12 0" }else{"M145 187Q156 199 168 187"}} fill="none" stroke="#e7a29c" stroke-width="3" stroke-linecap="round"/>
+                <g class="tiny-hat"><path d="M76 114Q92 25 182 38Q234 42 252 85L227 94Q209 59 183 76L218 116Z" fill="#b34854" stroke="#d97876" stroke-width="3"/><path d="M74 111Q154 93 237 111L236 131Q155 116 74 132Z" fill="#f8efda"/><circle cx="251" cy="88" r="17" fill="#f8efda"/></g>
+              </g>
+              <g class="tiny-scarf"><g stroke-linejoin="round"><path d="M178 215q8 30 40 48l14-20q-26-11-35-34" fill="#aa3346"/><path d="M80 202Q146 225 230 202l-1 16Q156 241 80 219Z" fill="#bd4151"/><path d="M86 213q72 20 136 0m-22 29 13-14m-6 21 14-15" fill="none" stroke="#f6ce90" stroke-width="4" stroke-dasharray="6 4"/></g></g>
+              <g class="tiny-feet"><path d="M107 301 102 315M200 301 207 315" stroke="#cca969" stroke-width="15" stroke-linecap="round"/></g>
+              <g class="tiny-gift"><path d="M259 257h29v27h-29z" fill="#dbb773"/><path d="M273 253v32M257 261h33" stroke="#f6e4bb" stroke-width="4"/></g>
+              if matches!(mood,"sparkle"|"excited") { <path class="tiny-spark" d="m43 94 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#e9c374"/> }
             </g>
-            <path d={if matches!(mood,"surprised"|"wow"){ "M150 191a6 7 0 1 0 12 0a6 7 0 1 0-12 0" }else{"M145 187Q156 199 168 187"}} fill="none" stroke="#e7a29c" stroke-width="3" stroke-linecap="round"/>
-            <path d="M80 206Q107 195 130 218Q155 207 178 218Q205 195 232 206Q226 269 155 279Q84 263 80 206Z" fill="#f1ead8"/>
-            <path d="M111 230Q154 250 199 229" fill="none" stroke="#d2d3bc" stroke-width="3"/>
-            <g stroke-linejoin="round"><path d="M178 215q8 30 40 48l14-20q-26-11-35-34" fill="#aa3346"/><path d="M80 202Q146 225 230 202l-1 16Q156 241 80 219Z" fill="#bd4151"/><path d="M86 213q72 20 136 0m-22 29 13-14m-6 21 14-15" fill="none" stroke="#f6ce90" stroke-width="4" stroke-dasharray="6 4"/></g>
-            <g class="tiny-hat"><path d="M76 114Q92 25 182 38Q234 42 252 85L227 94Q209 59 183 76L218 116Z" fill="#b34854" stroke="#d97876" stroke-width="3"/><path d="M74 111Q154 93 237 111L236 131Q155 116 74 132Z" fill="#f8efda"/><circle cx="251" cy="88" r="17" fill="#f8efda"/></g>
-            <path d="M107 301 102 315M200 301 207 315" stroke="#cca969" stroke-width="15" stroke-linecap="round"/>
-            <path d="M259 257h29v27h-29z" fill="#dbb773"/><path d="M273 253v32M257 261h33" stroke="#f6e4bb" stroke-width="4"/>
-            if matches!(mood,"sparkle"|"excited") { <path d="m43 94 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#e9c374"/> }
           </g>
         </svg>
     }
