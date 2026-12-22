@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="112" viewBox="0 0 240 112">
+  <defs>
+    <linearGradient id="clay" x2="0" y2="1">
+      <stop stop-color="#cf9a70"/>
+      <stop offset="1" stop-color="#b87d57"/>
+    </linearGradient>
+    <linearGradient id="pale-clay" x2="0" y2="1">
+      <stop stop-color="#d8a87d"/>
+      <stop offset="1" stop-color="#c08a61"/>
+    </linearGradient>
+  </defs>
+  <path fill="#a9714f" d="M0 0h240v112H0z"/>
+  <g stroke="#7d4f35" stroke-opacity=".28" stroke-width="1">
+    <rect x="3" y="3" width="114" height="49" rx="3" fill="url(#clay)"/>
+    <rect x="123" y="3" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
+    <rect x="-57" y="59" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
+    <rect x="63" y="59" width="114" height="49" rx="3" fill="url(#clay)"/>
+    <rect x="183" y="59" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
+  </g>
+  <g fill="none" stroke="#ffe3bb" stroke-opacity=".38" stroke-linecap="round">
+    <path d="M8 7h102M128 7h102M2 63h48M68 63h102M188 63h48"/>
+  </g>
+  <g fill="none" stroke="#5e3a26" stroke-opacity=".16" stroke-linecap="round">
+    <path d="m14 39 29-1m32-19 25 1m37 21 33-1m-99 55 35 1m20-17 24-1m48 17 24 1M10 81l22 1"/>
+  </g>
+</svg>

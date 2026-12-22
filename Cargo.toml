@@ -1,0 +1,24 @@
+[package]
+name = "noel"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+yew = { version = "0.23", features = ["csr"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+gloo-timers = { version = "0.3", features = ["futures"] }
+web-sys = { version = "0.3", features = [
+  "Window", "Document", "Element", "HtmlElement", "Node", "Event", "MouseEvent",
+  "PointerEvent", "KeyboardEvent", "InputEvent", "HtmlCanvasElement", "CanvasRenderingContext2d",
+  "HtmlAudioElement", "HtmlMediaElement", "HtmlInputElement", "HtmlDialogElement", "FileList", "File",
+  "Blob", "Url", "Storage", "Performance", "MediaQueryList", "CssStyleDeclaration",
+  "DomTokenList", "DomRect", "MediaError", "Location", "HtmlAnchorElement", "HtmlTextAreaElement",
+  "Navigator", "Clipboard", "FontFaceSet", "HtmlSelectElement",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

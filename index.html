@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#102b2c">
+  <meta name="description" content="Một món quà Giáng sinh nhỏ, gửi đến bạn từ DEV Phong.">
+  <title>Một món quà dành cho bạn · Noël</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="Một món quà dành cho bạn · Noël">
+  <meta property="og:description" content="Một giai điệu quen, sáu lời chúc và một Noël thật ấm áp cùng Tiny.">
+  <meta property="og:image" content="./assets/share-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Noël — Một món quà dành cho bạn, cùng sáu lời chúc dịu dàng.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Một món quà dành cho bạn · Noël">
+  <meta name="twitter:description" content="Một giai điệu quen và sáu lời chúc dịu dàng cùng Tiny.">
+  <meta name="twitter:image" content="./assets/share-preview.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='32' font-size='32'%3E🎄%3C/text%3E%3C/svg%3E">
+  <link data-trunk rel="copy-dir" href="assets">
+  <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <link data-trunk rel="css" href="styles.css">
+  <link data-trunk rel="css" href="decor.css">
+  <link data-trunk rel="css" href="winter.css">
+  <script type="module" src="./assets/winter.js"></script>
+  <style>
+    .boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:28px;background:#102b2c;color:#f8f0df;font:16px/1.8 system-ui,sans-serif;z-index:200}.boot p{max-width:440px;margin:10px auto}.boot-mark{font:48px Georgia,serif;color:#e3bd7c}.boot button{min-height:44px;padding:10px 22px;border:1px solid #e3bd7c;border-radius:24px;background:#204e40;color:#f8f0df;font:inherit;cursor:pointer}.boot [hidden]{display:none}.boot a{color:#e3bd7c}html[data-app-ready=true] .boot{display:none}noscript .boot{z-index:201}
+  </style>
+</head>
+<body>
+  <div class="boot" id="boot" role="status" aria-live="polite"><div class="boot-mark">noël.</div><p id="boot-message">Tiny đang chuẩn bị một chút diệu kỳ cho bạn…</p><p id="boot-recovery" hidden>Trang chưa khởi động được. Kiểm tra kết nối rồi thử tải lại nhé.</p><button id="boot-retry" hidden onclick="location.reload()">Thử tải lại</button></div>
+  <noscript><div class="boot"><div class="boot-mark">noël.</div><p>Bật JavaScript để mở cây thông và sáu lời chúc cùng Tiny, sau đó tải lại trang.</p><p>Một mùa an yên, thật nhiều tiếng cười. Gửi bạn, với tất cả dịu dàng · DEV Phong.</p></div></noscript>
+  <div id="root"></div>
+  <script>
+    (() => {
+      let failed = false;
+      const fail = message => {
+        if (document.documentElement.dataset.appReady || failed) return;
+        failed = true;
+        document.getElementById('boot-message').textContent = message;
+        document.getElementById('boot-recovery').hidden = false;
+        document.getElementById('boot-retry').hidden = false;
+      };
+      if (typeof WebAssembly !== 'object') fail('Trình duyệt này chưa hỗ trợ WebAssembly. Hãy mở bằng trình duyệt mới hơn.');
+      addEventListener('error', () => fail('Tiny chưa tải được một phần của trang.'), {once:true});
+      addEventListener('unhandledrejection', () => fail('Chưa khởi động được món quà Noël.'), {once:true});
+      setTimeout(() => fail('Trang đang mất nhiều thời gian hơn dự kiến để tải.'), 20000);
+    })();
+  </script>
+</body>
+</html>

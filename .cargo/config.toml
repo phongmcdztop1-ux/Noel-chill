@@ -1,0 +1,3 @@
+# No machine-specific linker. Rust uses the toolchain's default linker.
+# Windows: MSVC + Build Tools (recommended), or install MinGW-w64 on PATH
+# when using x86_64-pc-windows-gnu. See README.md.
