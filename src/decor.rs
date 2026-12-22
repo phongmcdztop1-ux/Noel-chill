@@ -81,6 +81,15 @@ fn choice_icon(field: &str, index: usize, color: &str) -> Html {
         _ => "M6 22c12 27 38 27 52 0M14 31v9m12-1v9m13-9v9m12-17v9",
     };
     if field == "species" {
+        let index = match index {
+            6 | 10 => 1,
+            7..=9 | 21 | 22 => 0,
+            11 | 13 | 14 => 3,
+            12 | 15 | 16 => 2,
+            17 | 18 | 20 => 4,
+            19 | 23 => 5,
+            old => old,
+        };
         let needles = match index {
             1 => "m17 47-1-14m4 11 9 1m-6-4-1-15m4 12 10-1m-7-3-1-15m4 12 10-1m-6-3-1-14m4 11 10-2m-7-3V16m3 9 9-3m-5-2 1-11m3 8 6-3",
             2 => "m15 49-6-9m9 6 10 4m-7-7-7-12m11 9 11 6m-8-9-8-13m11 9 12 7m-9-10-8-12m11 8 13 5m-10-8-7-12m10 8 12 3m-8-7-5-10m9 6 8 2",
@@ -111,7 +120,8 @@ fn choices(
                 {for options.iter().enumerate().map(|(i,(title,description,color))| {
                     let draft=draft.clone();
                     let onchange=Callback::from(move |_:Event| {let mut d=(*draft).clone();d.set_choice(field,i as u8);draft.set(d);});
-                    html!{<label class={classes!("decor-choice", (selected as usize==i).then_some("is-selected"))} style={format!("--choice-color:{color}")}>
+                    let family = if field == "species" { match i { 0|1|6..=11=>"fir",2|3|12..=16=>"spruce",4|5|17..=20=>"pine",_=>"soft" } } else { "" };
+                    html!{<label data-tree-family={family} class={classes!("decor-choice", (selected as usize==i).then_some("is-selected"))} style={format!("--choice-color:{color}")}>
                         <input type="radio" name={format!("decor-{field}")} id={format!("decor-{field}-{i}")} value={i.to_string()} checked={selected as usize==i} {onchange}/>
                         if !compact { {choice_icon(field,i,color)} }
                         <span class="decor-choice-copy"><strong>{title.to_string()}</strong>if !description.is_empty() {<small>{description.to_string()}</small>}</span>
@@ -162,6 +172,7 @@ pub struct TreeStudioProps {
 #[function_component]
 pub fn TreeStudio(props: &TreeStudioProps) -> Html {
     let draft = use_state_eq(|| (*props.design).clone());
+    let species_filter = use_state_eq(|| "all");
     let step = use_state_eq(|| 0_usize);
     let furthest = use_state_eq(|| if props.editing { 5_usize } else { 0 });
     let finishing = use_state_eq(|| false);
@@ -308,14 +319,28 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                     })}</div><small>{"Bộ phối thay màu lá, đèn và đồ treo. Cậu vẫn có thể đổi từng món ở các bước sau."}</small></div>
                                 </>},
                                 1=>html!{<>
-                                    {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,false)}
+                                    <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{"Chọn một loài, rồi phối cùng bốn dáng cây. Các mẫu được cách điệu cho thiệp Noel."}</small></p>
+                                    <div class="decor-species-library" data-species-filter={*species_filter}>
+                                        <div class="decor-species-filters" role="group" aria-label="Lọc nhóm cây">
+                                            {for [("all","Tất cả · 24"),("fir","Linh sam · 8"),("spruce","Vân sam · 7"),("pine","Thông chùm · 6"),("soft","Tán mềm · 3")].into_iter().map(|(value,label)|{
+                                                let filter=species_filter.clone();
+                                                let active=*filter==value;
+                                                html!{<button type="button" aria-pressed={active.to_string()} onclick={Callback::from(move |_:MouseEvent|filter.set(value))}>{label}</button>}
+                                            })}
+                                        </div>
+                                        {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,false)}
+                                    </div>
                                     <p class="decor-species-note" aria-live="polite">{match draft.species {
                                         1=>"Fraser · Abies fraseri. Kim ngắn cong lên, mặt dưới ánh bạc, cành xếp tầng hướng lên.",
                                         2=>"Vân sam Na Uy · Picea abies. Kim ngắn tỏa quanh nhánh, cành con rủ mềm xuống.",
                                         3=>"Vân sam xanh · Picea pungens. Kim cứng nhọn tỏa tròn, sắc xanh bạc tự nhiên.",
                                         4=>"Scots · Pinus sylvestris. Lá mọc từng đôi, hơi xoắn, thành cụm ở đầu nhánh.",
                                         5=>"Thông trắng · Pinus strobus. Mỗi chùm năm lá dài mảnh, uốn nhẹ như lông vũ.",
-                                        _=>"Nordmann · Abies nordmanniana. Lá dẹt xếp hai bên nhánh, xanh bóng với mặt dưới ánh bạc.",
+                                        0=>"Nordmann · Abies nordmanniana. Lá dẹt xếp hai bên nhánh, xanh bóng với mặt dưới ánh bạc.",
+                                        6..=11=>"Nhóm linh sam: mỗi mẫu có độ xòe, hướng cành, chiều dài lá và màu tự nhiên riêng. Hình cây là bản cách điệu, không phải mô hình nhận diện thực vật.",
+                                        12..=16=>"Nhóm vân sam: kim ngắn tỏa quanh nhánh, thay đổi độ rủ và độ rộng tán theo mẫu. Thử màu tự nhiên để thấy rõ khác biệt.",
+                                        17..=20=>"Nhóm thông chùm: kim dài, độ cong và số lá mỗi chùm riêng. Máy yếu dùng ít cụm hơn để giữ chuyển động nhẹ.",
+                                        _=>"Nhóm tán mềm: nhánh nhẹ, kim mảnh và đầu cành rủ. Xoay cây để xem độ sâu của từng tầng lá.",
                                     }}</p>
                                     {choices("foliage","Sắc lá",FOLIAGE,draft.foliage,&draft,true)}
                                     {slider("density","Độ đầy của tán lá",draft.density,45,100,&draft)}

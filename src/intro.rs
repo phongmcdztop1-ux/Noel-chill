@@ -467,7 +467,9 @@ pub fn Intro(props: &IntroProps) -> Html {
                 if !story_done {
                     <div class="story-layer" data-step={step.to_string()} data-mood={story_mood(*step)}>
                         <div class={classes!("story-character", if !*revealed && !*story_leaving { "is-speaking" } else { "" })}>
+                            <span class="tiny-stage-orbit" aria-hidden="true"></span>
                             { crate::art::tiny_actor(story_mood(*step)) }
+                            <span class="tiny-stage-name" aria-hidden="true">{"TINY"}<small>{"người giữ những điều ấm áp"}</small></span>
                             <div class="tiny-story-props" aria-hidden="true">
                                 <span class="tiny-prop tiny-prop-sleep">{"z z"}</span>
                                 <span class="tiny-prop tiny-prop-hello">{"✧"}</span>
@@ -479,7 +481,9 @@ pub fn Intro(props: &IntroProps) -> Html {
                             <span class="story-character-glow" aria-hidden="true"></span>
                         </div>
                         <div class="story-copy" aria-live="polite" aria-atomic="true">
+                            <span class="story-speaker" aria-hidden="true">{"TINY NÓI NHỎ"}<span>{format!("{:02} / {:02}", *step + 1, INTRO_STORY.len())}</span></span>
                             { story_line(*step, &text, *revealed, *story_leaving) }
+                            <span class="story-continue" aria-hidden="true">{if *revealed { "Chạm để nghe Tiny kể tiếp  →" } else { "Tiny đang kể…" }}</span>
                             if *step == TREE_STORY_STEP {
                                 <button id="decor-story-open" class="decor-story-open" type="button" aria-haspopup="dialog" onclick={open_decor.reform(|e:MouseEvent|{e.stop_propagation();})}>{"✧ Decor my tree"}<span>{"Cùng Tiny trang trí cây của riêng mình"}</span></button>
                             }

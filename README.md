@@ -117,3 +117,11 @@ Repository: https://github.com/phongmcdztop1-ux/Noel-chill. Website: https://pho
 - Mỗi lần bấm phát từ trạng thái tạm dừng đều đưa bài hát về giây 0.
 - Danh sách 30 gợi ý Noel Việt mở tìm kiếm YouTube, không tự phát các bài đó trong thiệp.
 - Các đoạn mô tả giảm chuyển động “của hệ thống” phía trên thuộc hành vi cũ; hiện công tắc trong ứng dụng điều khiển việc dừng hiệu ứng/tự xoay.
+
+### Cập nhật 23/12/2026 · Tiny và bộ sưu tập cây
+
+- Màn đầu ưu tiên Tiny ở giữa, lời thoại nằm dưới với số câu và hướng dẫn tiếp tục; màn ngang thấp dùng hai cột.
+- 24 mẫu cây thuộc bốn nhóm, có nút lọc trong bước Tán lá. Kết hợp với bốn dáng tạo 96 tổ hợp dáng/loài. Sáu chỉ số loài cũ được giữ nguyên.
+- Mỗi mẫu có thông số cành/lá riêng và dùng chung pipeline dựng mesh. Máy yếu/màn nhỏ giảm số mẫu lá và nhánh phụ; không phải cơ chế bảo đảm FPS.
+- `node tests/species-geometry.mjs` kiểm tra hình học 96 tổ hợp và 24 cây chi tiết đầy đủ. `tests/tiny-collection.mjs` kiểm tra bố cục, bộ lọc, 24 preview và Canvas2D fallback qua Chrome CDP.
+- [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) ghi rõ phần đã làm và ý tưởng cho các màn sau. Cây được cách điệu; không dùng làm tài liệu nhận diện loài.

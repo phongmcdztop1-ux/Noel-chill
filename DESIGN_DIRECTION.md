@@ -1,0 +1,91 @@
+# Noël · Theo chân Tiny
+
+## Direction visuelle
+
+Tiny là nhân vật chính xuyên suốt. Nền xanh đêm, ánh vàng ấm, điểm nhấn đỏ rượu.
+Ưu tiên nét mặt, cử chỉ và khoảng trống quanh nhân vật. Chữ đủ lớn, ít khối thông tin
+cùng lúc. Mỗi màn có một thao tác rõ ràng. Giữ mười lời dẫn và dữ liệu cá nhân hóa cũ.
+
+## Đã triển khai ở lượt này
+
+- Màn đầu: Tiny đứng giữa sân khấu, lớn hơn; vòng sáng dưới chân và tên nhân vật.
+- Lời thoại nằm trong thẻ bên dưới, có nhãn người kể, số câu và hướng dẫn tiếp tục.
+- Màn ngang thấp: Tiny bên trái, lời thoại bên phải để không bị mất nội dung.
+- Xưởng: 24 mẫu cây × 4 dáng = 96 tổ hợp dáng/loài trước khi đổi màu và trang trí;
+  có bộ lọc bốn nhóm ngay trong bước Tán lá.
+- Giữ nguyên ID 0–5 và định dạng lưu cây cũ. Cây mới vẫn dùng `tree-v2`.
+- Loại lá phẳng/tỏa tròn/theo chùm được xử lý theo nhóm, không dựa vào thứ tự ID.
+- Mẫu nhiều lá mỗi chùm giảm mật độ lấy mẫu; mobile và máy yếu giảm nhánh phụ,
+  số điểm gắn lá. Không dựng sẵn 24 cây cùng lúc, không tạo một DOM node cho mỗi lá.
+- Mức chi tiết chọn khi khởi tạo renderer, giữ ổn định khi xoay/resize. Chưa phải
+  hệ thống tự đo FPS. Ảnh xuất dùng hình học theo mức chi tiết của renderer hiện tại.
+
+Các mẫu mới là diễn họa cách điệu từ đặc điểm nhóm cây. Chưa phải bộ mô hình thực vật
+đã được chuyên gia xác thực. Không cam kết tốc độ 60 FPS trên mọi điện thoại.
+
+## Ý tưởng các màn tiếp theo — chưa triển khai
+
+### 1. Tiny chào bạn
+
+Một đốm sáng nhỏ, Tiny bước vào giữa và nhìn về phía người xem. Câu đầu xuất hiện
+sau cử chỉ chào. Nút giảm chuyển động luôn hiện trên đầu trang.
+
+### 2. Tiny nhận nhiệm vụ
+
+Tiny giơ phong bì mang tên người nhận; con dấu vàng sáng lên khi nhắc người gửi.
+Lời thoại vẫn dùng cùng một thẻ, chuyển bằng opacity/transform để tránh nhảy bố cục.
+
+### 3. Cửa vào khu rừng
+
+Tiny chỉ vào cửa vòm làm bằng cành thông. Bốn bóng cây xuất hiện phía sau,
+người xem chọn “Cùng Tiny chọn cây”. Không tự phát thêm âm thanh trước tương tác.
+
+### 4. Vườn ươm Noel
+
+Chọn nhóm linh sam / vân sam / thông chùm / tán mềm. Danh sách là thẻ nhỏ,
+chỉ cây đang chọn được dựng 3D lớn. Có bộ lọc, tìm tên và mục yêu thích.
+Tiny đứng nhỏ ở cạnh preview, giải thích một đặc điểm của cây đang chọn.
+
+### 5. Bàn trang trí
+
+Preview chiếm khoảng 60% màn desktop; các lựa chọn nằm trong khay bên cạnh.
+Mobile giữ preview ở trên, khay chọn cuộn dưới. Đổi đèn hiện tức thì, thay cây
+có chuyển mờ ngắn. Các thao tác nặng được gộp khi kéo slider.
+
+### 6. Gói điều ước
+
+Tiny đặt cây vào một quả cầu ký ức, giơ hộp quà. Giữ để mở làm ánh sáng chạy
+dọc ruy-băng. Thả tay giữa chừng thì trở lại nhẹ. Không rung toàn bộ màn hình.
+
+### 7. Căn phòng sáu lời chúc
+
+Cây là tiêu điểm, Tiny ở góc dưới bên cạnh ghế đọc sách. Nhạc nằm trong HUD gọn.
+Sáu quà có nhãn khi focus/chạm; đồ trang trí không chặn vùng bấm. Mở quà đưa
+thiệp ra từ vị trí hộp, Tiny thay biểu cảm theo thông điệp.
+
+### 8. Album cuối đêm
+
+Khi mở đủ quà, Tiny ngồi cạnh cây. Sáu ngôi sao tóm tắt hành trình, cho lưu ảnh,
+đọc lại lời chúc hoặc gói lại quà. Ảnh cá nhân vẫn chỉ lưu trên thiết bị trừ khi
+người dùng chủ động xuất/chia sẻ.
+
+## Hướng mở rộng bộ sưu tập
+
+24 mẫu hiện tại là một mốc có thể kiểm tra toàn bộ. Đợt sau có thể thêm cây tối giản,
+cây gỗ, cây dây đèn, cây giấy, cây pha lê dưới nhóm “sáng tạo”; mỗi nhóm cần renderer
+và kiểm thử riêng. Tránh tăng số lượng chỉ bằng đổi tên hoặc đổi màu của cùng hình.
+
+## Kiểm chứng bản local
+
+- 12 unit test Rust đạt; format và Clippy WASM không có cảnh báo.
+- Release build thành công.
+- Kiểm tra hình học 96 tổ hợp dáng/loài ở mức chi tiết .55 và 24 mẫu ở mức 1 đạt:
+  không có tọa độ không hữu hạn trong dữ liệu được kiểm tra; đủ sáu neo quà;
+  mesh mức giảm chi tiết nhỏ hơn mesh đầy đủ của cùng mẫu.
+- 24 preview WebGL và 24 preview Canvas2D fallback chạy được trong Chrome kiểm thử,
+  không ghi nhận runtime exception. Bộ lọc có đúng 8/7/6/3 mẫu.
+- Bố cục câu đầu vừa màn ở 1440×900, 390×844, 360×640, 320×568, 844×390.
+  Chưa kiểm tra mọi lời thoại tùy chỉnh ở mọi kích thước.
+- Bộ 11 kiểm tra hoạt ảnh/phát nhạc trước đó chạy lại đạt trên bản local.
+- Các phép kiểm tra này không thay thế đo FPS, cảm nhận thị giác và nhiệt độ máy
+  trên điện thoại thật; chưa xác nhận Safari/Firefox hoặc mọi góc xoay/quà ở 96 tổ hợp.

@@ -422,3 +422,51 @@ html[data-lite] .snow-border svg:nth-child(n+7){display:none}
 html[data-lite] .sparkle-field span:nth-child(n+17){display:none}
 html[data-lite] .snowfall i:nth-child(n+15){display:none}
 @media(max-width:760px){.intro-grain,.story-orbit-two{display:none}.snow-border svg:nth-child(n+9){display:none}.scene-intro .sparkle-field span:nth-child(n+25){display:none}}
+
+/* Tiny leads the story; the dialogue lives beneath the character. */
+.has-story .intro-story-content{padding-block:6px;justify-content:center}
+.has-story .story-layer{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;justify-items:center;gap:18px;max-width:820px;text-align:center}
+.has-story .story-character{width:100%;height:clamp(155px,39dvh,430px);padding-bottom:28px}
+.has-story .story-character .tiny-robot{width:min(360px,38dvh);height:auto;max-height:100%;z-index:1}
+.tiny-stage-orbit{position:absolute;width:min(340px,35dvh);aspect-ratio:1;border:1px solid #dfc38426;border-radius:50%;background:radial-gradient(circle,#bad8c00d,transparent 68%);transform:rotateX(55deg);bottom:-12%;pointer-events:none}
+.tiny-stage-orbit:after{content:'';position:absolute;inset:14%;border:1px dashed #dfc38433;border-radius:50%;animation:orbit-spin 36s linear infinite}
+.tiny-stage-name{position:absolute;bottom:0;font-size:.58rem;letter-spacing:.32em;color:var(--gold);line-height:1.6}
+.tiny-stage-name small{display:block;font-size:.58rem;letter-spacing:.06em;color:var(--muted)}
+.has-story .story-copy{width:min(100%,720px);max-width:720px;min-height:clamp(140px,23dvh,245px);justify-content:flex-start;padding:20px 26px 16px;background:linear-gradient(145deg,#284c45ed,#132f31eb);border:1px solid #d4c09340;border-radius:24px;box-shadow:0 14px 45px #061d2438;text-align:left;contain:layout style}
+.has-story .story-copy:before{content:'';position:absolute;top:-8px;left:calc(50% - 8px);width:14px;height:14px;background:#284c45;border-left:1px solid #d4c09340;border-top:1px solid #d4c09340;transform:rotate(45deg)}
+.story-speaker{display:flex;justify-content:space-between;gap:12px;font-size:.6rem;letter-spacing:.16em;color:var(--gold);margin-bottom:10px;line-height:1.5}
+.story-speaker>span{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:var(--muted)}
+.has-story .story-line{font-size:clamp(1.15rem,min(2.7vw,3.5dvh),2rem);line-height:1.55;min-height:2.9em;letter-spacing:-.025em}
+.story-continue{display:block;margin-top:12px;font-size:.66rem;line-height:1.5;letter-spacing:.02em;color:var(--muted)}
+.has-story .tiny-story-props{inset:0 calc(50% - min(200px,22dvh)) 24px}
+.decor-collection-heading{font-size:1rem;color:var(--gold);margin:4px 0 16px}
+.decor-collection-heading small{display:block;font-size:.72rem;line-height:1.7;color:var(--muted);margin-top:5px}
+.decor-choices-species{grid-template-columns:repeat(2,minmax(0,1fr))}
+.decor-choices-species .decor-choice{min-height:84px}
+.decor-species-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.decor-species-filters button{font-size:.66rem;padding:6px 11px;border:1px solid var(--line);border-radius:999px;min-height:44px}
+.decor-species-filters button[aria-pressed=true]{color:var(--gold);background:#e3bd7c17;border-color:var(--gold)}
+[data-species-filter="fir"] .decor-choice:not([data-tree-family="fir"]),[data-species-filter="spruce"] .decor-choice:not([data-tree-family="spruce"]),[data-species-filter="pine"] .decor-choice:not([data-tree-family="pine"]),[data-species-filter="soft"] .decor-choice:not([data-tree-family="soft"]){display:none}
+@media(max-width:760px){
+  .has-story .story-layer{gap:14px;max-width:520px}
+  .has-story .story-character{height:clamp(150px,35dvh,310px);padding-bottom:25px}
+  .has-story .story-character .tiny-robot{width:min(290px,33dvh)}
+  .has-story .story-copy{padding:16px 18px;min-height:180px;border-radius:20px}
+  .has-story .story-line{font-size:clamp(1.08rem,4.5vw,1.45rem)}
+  .story-speaker{font-size:.55rem}
+}
+@media(max-height:600px) and (orientation:landscape){
+  .has-story .story-layer{grid-template-columns:minmax(130px,.8fr) minmax(0,1.3fr);grid-template-rows:auto;gap:25px;max-width:900px}
+  .has-story .story-character{height:65dvh;max-height:310px}
+  .has-story .story-character .tiny-robot{width:min(270px,57dvh)}
+  .has-story .story-copy{min-height:0;padding:16px 20px}
+  .has-story .story-copy:before{display:none}
+  .has-story .story-line{font-size:clamp(1rem,3.7dvh,1.6rem)}
+}
+@media(max-height:600px) and (orientation:portrait){
+  .has-story .story-character{height:29dvh;padding-bottom:22px}
+  .has-story .story-copy{min-height:0;padding:12px 16px}
+  .has-story .story-layer{gap:10px}
+  .tiny-stage-name small{display:none}
+  .story-continue{margin-top:6px}
+}

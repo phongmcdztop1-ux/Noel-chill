@@ -9,8 +9,6 @@ const palettes = [
   ['#284f64', '#69aeb5', '#c0badb'], ['#67354d', '#b77694', '#edbacb'],
   ['#70542b', '#b99558', '#eed69e'], ['#607e80', '#acc7c6', '#e5eddf'],
 ];
-// Branch habits and needle arrangements follow the NC State plant profiles.
-// Lengths are slightly enlarged so a single needle remains readable in a small preview.
 const species = [
   { tiers: 18, arms: 7, pairs: 4, spread: 1, rise: .065, droop: .02, length: .074, width: .0049, rows: 2, curl: .003, blunt: .16, colors: ['#092f29', '#347554', '#b5cd7b'] },
   { tiers: 18, arms: 7, pairs: 4, spread: .9, rise: .16, droop: 0, length: .058, width: .0042, rows: 2, curl: .007, blunt: .12, colors: ['#1c4437', '#568a6a', '#b4c9a4'] },
@@ -19,6 +17,31 @@ const species = [
   { tiers: 14, arms: 7, pairs: 4, spread: 1.01, rise: .10, droop: .035, length: .135, width: .0027, rows: 2, curl: -.014, blunt: 0, colors: ['#294b35', '#6c965e', '#bcc58a'] },
   { tiers: 14, arms: 6, pairs: 3, spread: 1.02, rise: .12, droop: .07, length: .175, width: .0025, rows: 5, curl: -.037, blunt: 0, colors: ['#244c43', '#669a81', '#afc7ad'] },
 ];
+// Stable indices 0–5 preserve saved trees. New profiles share the mesh pipeline
+// with explicit needle families; these are stylized interpretations of the species.
+species.forEach((s,i)=>Object.assign(s,{kind:i<2?'flat':i<4?'radial':'bundle',core:[.56,.62,.56,.56,.75,.67][i]}));
+const profile=(base,options)=>({...species[base],...options});
+species.push(
+  profile(1,{tiers:16,arms:7,spread:.95,rise:.22,length:.078,core:.60,colors:['#183d35','#69988a','#bcd6ca']}),
+  profile(0,{tiers:19,arms:6,spread:.82,rise:.11,length:.055,colors:['#102f25','#3d7655','#9fbb8a']}),
+  profile(0,{tiers:16,arms:8,spread:1.08,rise:.035,length:.092,width:.0045,colors:['#153b24','#518d48','#bad38b']}),
+  profile(0,{tiers:18,arms:7,spread:.96,length:.065,rise:.09,colors:['#204338','#709b80','#d0dfcc']}),
+  profile(1,{tiers:20,arms:6,spread:.78,length:.048,rise:.19,colors:['#183e34','#608f77','#b7cfba']}),
+  profile(3,{tiers:17,arms:7,spread:.90,length:.042,width:.0041,rows:4,rise:.08,colors:['#234b43','#669d92','#adcac0']}),
+  profile(2,{tiers:20,arms:6,spread:.74,droop:.17,length:.050,colors:['#173c37','#608e91','#bed2cb']}),
+  profile(3,{tiers:18,arms:7,spread:.88,length:.046,rows:3,colors:['#345047','#85a591','#c5d7c7']}),
+  profile(3,{tiers:16,arms:6,spread:.92,droop:.065,length:.057,width:.0031,colors:['#34595a','#86afb2','#d4e5df']}),
+  profile(2,{tiers:16,arms:8,spread:1.09,rise:.09,droop:.08,length:.076,colors:['#16483b','#569583','#b6d5ae']}),
+  profile(2,{tiers:20,arms:6,spread:.86,length:.034,width:.0031,droop:.055,colors:['#0f3027','#356b48','#8eae78']}),
+  profile(4,{tiers:13,arms:6,spread:1.08,length:.158,curl:-.022,rise:.14,colors:['#354f2c','#87a566','#d2cf95']}),
+  profile(4,{tiers:14,arms:7,spread:1.02,length:.19,width:.0033,curl:-.009,rise:.08,colors:['#193626','#527348','#a4af76']}),
+  profile(5,{tiers:16,arms:6,spread:.87,length:.103,curl:-.012,rows:5,droop:.025,colors:['#2e4d38','#769578','#b8c6a2']}),
+  profile(4,{tiers:19,arms:5,spread:.71,length:.109,curl:-.017,rise:.18,colors:['#264529','#769452','#becb83']}),
+  profile(0,{tiers:16,arms:7,spread:1.04,length:.070,width:.0031,droop:.07,curl:-.012,colors:['#274333','#69916d','#b1c58f']}),
+  profile(0,{tiers:17,arms:6,spread:.94,length:.041,width:.0029,droop:.20,rise:.01,colors:['#183d30','#578668','#a3bd8e']}),
+  profile(5,{tiers:13,arms:7,spread:1.12,length:.115,rows:5,droop:.23,rise:.015,curl:-.046,colors:['#304c45','#7f9e90','#c5d5c1']})
+);
+export const TREE_SPECIES_COUNT = species.length;
 const lightColors = [
   ['#ff9d36', '#ffca68', '#ffe2a3'], ['#84baff', '#c2eeff', '#f0fcff'],
   ['#ff676b', '#7ce6a1', '#ffde88'], ['#69f2b1', '#73d8ff', '#c495ff'],
@@ -132,7 +155,7 @@ function meshBuilder(recordFaces = false) {
   return { triangle, tube, sphere, faces, hang:y=>{pivotY=y;}, finish: () => bytes.slice(0,used) };
 }
 
-function botanicalGeometry(d) {
+function botanicalGeometry(d, detail = 1) {
   const mesh=meshBuilder(),{triangle}=mesh,needles=[],wood=[];
   const s = species[d.species], colors = (d.foliage === 0 ? s.colors : palettes[d.foliage]).map(rgb);
   const bark = rgb(d.species === 4 ? '#a67443' : '#83532f');
@@ -159,7 +182,7 @@ function botanicalGeometry(d) {
     needles.push(...root, ...tip, ...mix(color, rim, .4), width, shade, rank);
   }
   function spray(path, length, seed, primary = false, bud = false) {
-    const steps = primary ? Math.round(6 + length*9) : bud ? 6 : Math.round(8 + length*15);
+    const steps = Math.max(3, Math.round((primary ? 6 + length*9 : bud ? 6 : 8 + length*15) * detail));
     const tip = path(1), depth = Math.hypot(tip[0],tip[2]) / radius(clamp((CROWN_TOP-tip[1])/CROWN_HEIGHT),d.shape,d.species);
     const exposure = .52 + .37*smooth(clamp((depth-.3)/.63)) + random(seed+51)*.19;
     for (let j = 0; j < steps; j++) {
@@ -169,15 +192,15 @@ function botanicalGeometry(d) {
       for (let k = 0; k < s.rows; k++) {
         const id = seed + j*37 + k*311;
         let direction, normal;
-        if (d.species < 2) {
+        if (s.kind === 'flat') {
           const sign = k ? 1 : -1;
           const pitch = (d.species === 1 ? .58 : .20) + (random(id+31)-.5)*.56;
           direction = plus(times(dir, .2 + random(id)*.32 + f*f*.86), plus(times(side, sign), times(up, pitch)));
           normal = plus(up, times(side, sign * (.3 + random(id+50)*.55)));
         } else {
-          const angle = k / s.rows * TAU + (d.species >= 4 ? random(seed+j)*TAU : j * 2.399963);
+          const angle = k / s.rows * TAU + (s.kind === 'bundle' ? random(seed+j)*TAU : j * 2.399963);
           const outward = plus(times(side, Math.cos(angle)), times(up, Math.sin(angle)));
-          direction = plus(times(dir, d.species >= 4 ? 1.0 : .28), times(outward, d.species >= 4 ? .72 : .95));
+          direction = plus(times(dir, s.kind === 'bundle' ? 1.0 : .28), times(outward, s.kind === 'bundle' ? .72 : .95));
           normal = plus(times(up, .25), outward);
           // Each pine fascicle has a common root, two or five individually curved needles.
         }
@@ -189,7 +212,7 @@ function botanicalGeometry(d) {
     }
   }
   // Recess the continuous shadow well behind the tips and avoid horizontal rims.
-  const coreScale = d.shape === 3 ? .44 : [.56,.62,.56,.56,.75,.67][d.species];
+  const coreScale = d.shape === 3 ? .44 : s.core;
   const shadow = times(colors[0],.66), moss = mix(colors[0],colors[1],.22);
   let previousRing;
   for (let row=0;row<=36;row++) {
@@ -235,7 +258,7 @@ function botanicalGeometry(d) {
         triangle(origin,flank,middle,colors[0],stem,stem,0,shade,normal,1,true);
         triangle(middle,flank,end,stem,stem,fresh,0,shade,normal,1,true);
       }
-      const steps = k ? 8 : 15;
+      const steps = Math.max(4, Math.round((k ? 8 : 15) * detail));
       for (let j=0;j<steps;j++) {
         const f = (j+.45)/steps, base = path(f);
         const length = tipLength*(k ? .86 : 1)*(.94-.34*f*f);
@@ -288,13 +311,13 @@ function botanicalGeometry(d) {
       spray(path, r, seed, true);
       const span = Math.min(.35,r*.41)*(1-.28*smooth(clamp((t-.77)/.18)));
       fan(path(.78),dir,side,t,span,seed+10003,true);
-      if (t>.22) {
+      if (t>.22 && (detail >= .9 || level % 2 === 0)) {
         for (const sign of [-1,1]) {
           const heading=unit(plus(dir,times(side,sign*.81)));
           fan(path(.61),heading,cross([0,1,0],heading),t,span*1.11,seed+20003+sign*371,false);
         }
       }
-      const pairs = s.pairs + Math.floor(t*2);
+      const pairs = Math.max(2, Math.round((s.pairs + Math.floor(t*2)) * detail));
       for (let j = 0; j < pairs; j++) {
         for (const sign of [-1,1]) {
           const twigSeed = seed + j*71 + (sign+1)*177;
@@ -310,7 +333,7 @@ function botanicalGeometry(d) {
           branchCount++;
           spray(twig, reach, twigSeed);
           // Short, upward forks break the comb-like outline of the longer sprays.
-          if (reach > .105 && f > .3 && f < .7 && d.species < 4) {
+          if (reach > .105 && f > .3 && f < .7 && s.kind !== 'bundle' && detail >= .9) {
             const origin=twig(.56), size=reach*.52, height=.035+random(twigSeed+63)*.054;
             const fork=q=>plus(origin,plus(times(dir,size*q),[0,height*q*q,0]));
             tube(origin,fork(.5),.002,.0015,twigColor,3);
@@ -860,6 +883,9 @@ function compile(gl, kind, source) {
 }
 
 export function createTreeScene(canvas, roomGifts = false) {
+  // Choose once per renderer, avoiding geometry rebuilds during resize/rotation.
+  // Dense fascicles get fewer samples but retain their defining needle count.
+  const detail = document.documentElement.hasAttribute('data-lite') ? .55 : matchMedia('(max-width: 760px)').matches ? .72 : 1;
   let gl = null, ctx = null, program = null, buffer = null, uniforms = {}, attributes = {};
   let meshProgram = null, meshBuffer = null, meshUniforms = {}, meshAttributes = {}, botanical = null, botanicalKey = '', lastDensity = -1;
   let solidBuffer = null, solids = null, lightTexture, lightMap, lightKey;
@@ -1158,7 +1184,8 @@ export function createTreeScene(canvas, roomGifts = false) {
     if (geometryDirty) {
       const start=performance.now(), key=[design.shape,design.species,design.foliage,design.frost].join(':');
       if (key!==botanicalKey) {
-        botanical=botanicalGeometry(design);botanicalKey=key;uploadBotanical();stats.foliageBuilds++;lastDensity=-1;
+        const sampling = detail * (species[design.species].rows >= 5 ? .88 : 1);
+        botanical=botanicalGeometry(design,sampling);botanicalKey=key;uploadBotanical();stats.foliageBuilds++;lastDensity=-1;
         stats.branches=botanical.branches;
         pegs=[.39,.62,.78,.49,.25].map((t,i)=>botanical.surface.support(design.shape===3?t*TAU*SPIRAL_TURNS+.13:[-.7,.9,-.2,1.42,.35][i],CROWN_TOP-t*CROWN_HEIGHT));
       }
@@ -1200,6 +1227,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     canvas.dataset.ledParticles=String(stats.ledParticles);canvas.dataset.snowParticles=String(stats.snowParticles);
     canvas.dataset.needles=String(stats.needles);canvas.dataset.triangles=String(stats.triangles);canvas.dataset.branches=String(stats.branches);
     canvas.dataset.foliageBuilds=String(stats.foliageBuilds);canvas.dataset.geometryMs=String(stats.geometryMs);canvas.dataset.species=String(design.species);
+    canvas.dataset.detail=String(detail);canvas.dataset.speciesCount=String(species.length);
   }
   function loop(time) {
     if (disposed || document.hidden) { frame = 0; return; }

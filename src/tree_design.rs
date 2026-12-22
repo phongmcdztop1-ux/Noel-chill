@@ -110,7 +110,11 @@ impl TreeDesign {
         }
         Ok(Self {
             shape: n(1, 0, 3)?,
-            species: if legacy { 0 } else { n(14, 0, 5)? },
+            species: if legacy {
+                0
+            } else {
+                n(14, 0, (SPECIES.len() - 1) as u8)?
+            },
             foliage: n(2, 0, 5)?,
             density: n(3, 45, 100)?,
             lights: n(4, 0, 6)?,
@@ -153,7 +157,7 @@ impl TreeDesign {
     pub fn set_choice(&mut self, field: &str, value: u8) {
         match field {
             "shape" => self.shape = value.min(3),
-            "species" => self.species = value.min(5),
+            "species" => self.species = value.min((SPECIES.len() - 1) as u8),
             "foliage" => self.foliage = value.min(5),
             "lights" => self.lights = value.min(6),
             "light_motion" => self.light_motion = value.min(3),
@@ -234,6 +238,40 @@ pub const SPECIES: &[Choice] = &[
     ("Vân sam xanh", "Kim nhọn · xanh bạc", "#8bb8bf"),
     ("Thông Scots", "Lá dài xoắn · từng đôi", "#a5ba78"),
     ("Thông trắng", "Chùm năm lá · mềm rủ", "#99bdb0"),
+    ("Thông Noble", "Linh sam · cành cứng xanh bạc", "#8aafa5"),
+    ("Thông Balsam", "Linh sam · tán hẹp xanh sâu", "#598c72"),
+    ("Thông Grand", "Linh sam · lá phẳng hai hàng", "#7eae70"),
+    (
+        "Thông bạc châu Âu",
+        "Linh sam · lá sáng đầu cành",
+        "#a7c5b3",
+    ),
+    ("Thông Hàn Quốc", "Linh sam · tán gọn kim ngắn", "#91b6a4"),
+    (
+        "Thông Tây Ban Nha",
+        "Linh sam · kim ngắn tỏa tròn",
+        "#7daba4",
+    ),
+    ("Vân sam Serbia", "Vân sam · dáng hẹp thanh lịch", "#779eab"),
+    ("Vân sam trắng", "Vân sam · kim ngắn xanh xám", "#adc1b3"),
+    (
+        "Vân sam Engelmann",
+        "Vân sam · cành mảnh xanh bạc",
+        "#a4c7ca",
+    ),
+    ("Vân sam Sitka", "Vân sam · kim nhọn tán rộng", "#6caa9d"),
+    (
+        "Vân sam phương Đông",
+        "Vân sam · kim rất ngắn xanh đậm",
+        "#608873",
+    ),
+    ("Thông đỏ Nhật", "Thông chùm · đôi kim mảnh", "#a3ba78"),
+    ("Thông đen Áo", "Thông chùm · kim dài xanh sâu", "#688b68"),
+    ("Thông đá Thụy Sĩ", "Thông chùm · năm kim dày", "#8fad91"),
+    ("Thông Lodgepole", "Thông chùm · đôi kim tán hẹp", "#9bb573"),
+    ("Thông Douglas", "Tán mềm · cành xòe tự nhiên", "#83a58a"),
+    ("Thiết sam Canada", "Tán mềm · đầu cành rủ", "#719b85"),
+    ("Tuyết tùng Deodar", "Tán mềm · chùm kim rủ dài", "#9cb7aa"),
 ];
 pub const FOLIAGE: &[Choice] = &[
     ("Màu tự nhiên", "Theo từng loại thông", "#7fa765"),
@@ -364,7 +402,25 @@ mod tests {
         assert_eq!(tree.density, 91);
         assert_eq!(tree.name, "Cây cũ");
         assert_eq!(TreeDesign::decode(&tree.encode()).unwrap(), tree);
-        let invalid = tree.encode().trim_end_matches('0').to_owned() + "6";
+        let invalid = tree.encode().trim_end_matches('0').to_owned() + "255";
         assert!(TreeDesign::decode(&invalid).is_err());
+    }
+
+    #[test]
+    fn every_species_round_trips_and_preserves_legacy_indices() {
+        assert_eq!(SPECIES.len(), 24);
+        for species in 0..SPECIES.len() as u8 {
+            for shape in 0..4 {
+                let tree = TreeDesign {
+                    species,
+                    shape,
+                    ..TreeDesign::default()
+                };
+                assert_eq!(TreeDesign::decode(&tree.encode()).unwrap(), tree);
+            }
+        }
+        let mut tree = TreeDesign::default();
+        tree.set_choice("species", 255);
+        assert_eq!(tree.species as usize, SPECIES.len() - 1);
     }
 }
