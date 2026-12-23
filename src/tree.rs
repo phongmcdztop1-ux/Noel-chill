@@ -80,7 +80,7 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
         let view = view.clone();
         let renderer = renderer.clone();
         let error = error.clone();
-        let design = design_key.clone();
+        let design = props.design.clone();
         let stage = props.stage;
         let studio = props.studio;
         use_effect_with((), move |_| {
@@ -173,7 +173,7 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
             (props.design.clone(), props.stage),
             move |(design, stage)| {
                 if let Some(scene) = renderer.borrow().as_ref() {
-                    scene.update(&design.encode(), *stage);
+                    scene.update(design, *stage);
                 }
             },
         );

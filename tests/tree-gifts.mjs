@@ -44,7 +44,7 @@ try{
   await api.viewport(320,568,true);await reduced(true);await api.goto(base);
   await api.until('document.documentElement?.dataset.appReady === "true"');await reduced(true); await api.eval('document.getElementById("intro").focus()');
   const layouts=[];
-  for(let shape=0;shape<4;shape++){
+  for(let shape=0;shape<12;shape++){
     await room(shape);const result=await sample();report.layouts.push(result);layouts.push(result);
     const centers=result.gifts.map(g=>g.center),branches=result.gifts.map(g=>g.branch);
     const separate=centers.every((a,i)=>centers.slice(i+1).every(b=>Math.abs(a[0]-b[0])>=43.9||Math.abs(a[1]-b[1])>=43.9));
@@ -60,7 +60,7 @@ try{
     ok(`Tree form ${shape} shows a shaded 3D gift, bow and hanging loop`,await api.eval(`(()=>{const s=document.querySelector('#tree-gift-art-0 .tree-gift-art');return !!s&&['.gift-front','.gift-side','.gift-top','.gift-bow','.gift-loop'].every(q=>s.querySelector(q))&&getComputedStyle(s.querySelector('.gift-front')).fill!==getComputedStyle(s.querySelector('.gift-side')).fill})()`));
   }
   const signatures=layouts.map(s=>s.gifts.map(g=>g.hanger.map(v=>v.toFixed(1)).join(',')).join('|'));
-  ok('All four tree forms have their own stable gift placements',new Set(signatures).size===4);
+  ok('All twelve tree forms have their own stable gift placements',new Set(signatures).size===12);
 
   await api.viewport(1440,900);await delay(180);const large=await sample();
   const aligned=large.gifts.every(g=>Math.abs(g.art[0]+g.art[2]/2-(large.layer[0]+g.hanger[0]))<.1

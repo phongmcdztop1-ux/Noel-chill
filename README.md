@@ -6,7 +6,7 @@ Thiệp Giáng sinh chạy hoàn toàn trên trình duyệt, viết bằng Rust 
 
 ## Trải nghiệm
 
-- Chạm vào lời kể hoặc dùng Enter/Space. Câu thứ tám mở xưởng sáu bước với tám bộ phối, bốn dáng và 24 loài cây. Có thể tìm kiếm, lọc, đánh dấu yêu thích và lưu ảnh cây PNG 1.200 × 1.600.
+- Chạm vào lời kể hoặc dùng Enter/Space. Câu thứ tám mở xưởng sáu bước với tám bộ phối, 12 dáng và 24 loài cây (288 tổ hợp). Có thể tìm kiếm, lọc, đánh dấu yêu thích và lưu ảnh cây PNG 1.200 × 1.600.
 - Phòng gồm góc đọc sách, cây và trình phát. Trên màn hẹp, người xem cuộn dọc để tới các điều khiển. Kéo ngang hoặc dùng phím mũi tên để xoay cây, Home để đặt lại góc. Mở đủ sáu món quà sẽ hiện album.
 - Nhạc mặc định là Dáng Xinh. Danh sách 42 gợi ý mở tìm kiếm YouTube. Tùy chọn nhạc cho phép chọn tệp riêng và nhập lời LRC. Tiny có thể nhảy theo nhịp phân tích tại máy, không cần micro.
 - Ứng dụng dùng WebGL và có phương án Canvas2D. Sau khi service worker lưu giao diện, có thể mở lại thiệp khi mất mạng. Nhạc và liên kết bên ngoài vẫn có thể cần mạng.

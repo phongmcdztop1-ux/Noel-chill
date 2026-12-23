@@ -65,15 +65,8 @@ const unpack = raw => {
     theme: +f[16]||0, accents: +f[17]||0, frost: f[18]==='1', skirt: +f[19]||0 };
 };
 
-function radius(t, shape, type = 0) {
-  const wave = (t * (shape === 2 ? 6 : 8)) % 1;
-  const tiers = .76 + .24 * Math.sin(wave * Math.PI * .5);
-  const spread = species[type].spread;
-  if (shape === 1) return (.035 + .75 * t ** .87) * (.86 + .14 * tiers) * spread;
-  if (shape === 2) return (.045 + 1.08 * t ** .8) * tiers * spread;
-  if (shape === 3) return (.04 + 1.02 * t ** .84) * spread;
-  return (.04 + 1.04 * t ** .86) * (.85 + .15 * tiers) * spread;
-}
+let skeleton;
+export function installSkeleton(build) { skeleton = build; }
 
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -83,12 +76,6 @@ const unit = a => times(a, 1 / (Math.hypot(...a) || 1));
 
 // Six story gifts are room furniture, not a configurable decoration. Each form has
 // its own permanent branch slots; changing needle color/density never moves them.
-const giftSlots = [
-  [[.23,-1.02],[.28,.98],[.53,-1.16],[.58,1.08],[.84,-1.08],[.90,1.04]],
-  [[.21,-.95],[.28,.94],[.51,-1.03],[.59,1.10],[.83,-1.12],[.92,1.02]],
-  [[.24,-1.10],[.30,.98],[.55,-1.15],[.61,1.03],[.85,-1.08],[.93,1.06]],
-  [[.22,-1.04],[.30,1.02],[.52,-1.12],[.61,1.08],[.84,-1.05],[.93,1.10]],
-];
 const compactGiftLocators = [
   [[-1,0],[1,0],[-1,1],[1,1],[-1,2],[1,2]],
   [[1,0],[-1,0],[1,1],[-1,1],[1,2],[-1,2]],
@@ -156,12 +143,19 @@ function meshBuilder(recordFaces = false) {
 }
 
 function botanicalGeometry(d, detail = 1) {
-  const mesh=meshBuilder(),{triangle}=mesh,needles=[],wood=[];
   const s = species[d.species], colors = (d.foliage === 0 ? s.colors : palettes[d.foliage]).map(rgb);
+  const data = skeleton(d.shape, new Float64Array([s.tiers,s.arms,s.spread,s.rise,s.droop]));
+  const widths = data.subarray(1,1+data[0]);
+  const slots = data.subarray(1+data[0],7+data[0]);
+  const widthAt = t => {
+    const u = clamp(t) * (widths.length - 1), i = Math.floor(u);
+    return widths[i] + ((widths[i+1] ?? widths[i]) - widths[i]) * (u-i);
+  };
+  const mesh=meshBuilder(),{triangle}=mesh,needles=[],wood=[];
   const bark = rgb(d.species === 4 ? '#a67443' : '#83532f');
   const twigColor = mix(bark,colors[0],.65);
   let branchCount = 0;
-  const hangers = giftSlots[d.shape].map(() => ({ score: Infinity }));
+  const hangers = Array.from(slots, () => null);
   function tube(a,b,ra,rb,color,sides=5) {
     wood.push(...a,...b,...color,(ra+rb)/2,0);
     mesh.tube(a,b,ra,rb,color,sides);
@@ -183,7 +177,7 @@ function botanicalGeometry(d, detail = 1) {
   }
   function spray(path, length, seed, primary = false, bud = false) {
     const steps = Math.max(3, Math.round((primary ? 6 + length*9 : bud ? 6 : 8 + length*15) * detail));
-    const tip = path(1), depth = Math.hypot(tip[0],tip[2]) / radius(clamp((CROWN_TOP-tip[1])/CROWN_HEIGHT),d.shape,d.species);
+    const tip = path(1), depth = Math.hypot(tip[0],tip[2]) / widthAt(clamp((CROWN_TOP-tip[1])/CROWN_HEIGHT));
     const exposure = .52 + .37*smooth(clamp((depth-.3)/.63)) + random(seed+51)*.19;
     for (let j = 0; j < steps; j++) {
       const f = (primary ? .48 : .06) + (j+.22+random(seed+j)*.52) / steps * (primary ? .52 : .94);
@@ -219,7 +213,7 @@ function botanicalGeometry(d, detail = 1) {
     const ring=Array.from({length:48},(_,i)=>{
       const a=i*TAU/48, seed=row*97+i;
       const t=.012+row*.027+(random(seed)-.5)*.022;
-      const r=radius(t,d.shape,d.species)*coreScale*(.93+random(seed+23)*.15);
+      const r=widthAt(t)*coreScale*(.93+random(seed+23)*.15);
       return [Math.sin(a)*r,CROWN_TOP-CROWN_HEIGHT*t,Math.cos(a)*r];
     });
     if (previousRing) for(let i=0;i<ring.length;i++) {
@@ -284,26 +278,16 @@ function botanicalGeometry(d, detail = 1) {
     const f = i/18, g = (i+1)/18;
     tube([0,-1.45+f*2.93,0],[0,-1.45+g*2.93,0],.061*(1-f)+.004,.061*(1-g)+.004,bark,12);
   }
-  const tiers = d.shape === 3 ? 36 : d.shape === 2 ? Math.max(9, s.tiers-3) : s.tiers;
-  for (let level = 0; level < tiers; level++) {
-    const t = .035 + level/(tiers-1)*.93;
-    const arms = d.shape === 3 ? 2 : s.arms + (level%3 === 0 ? 1 : 0);
-    for (let arm = 0; arm < arms; arm++) {
-      const seed = level*1709 + arm*101 + 47;
-      const angle = d.shape === 3 ? t*TAU*SPIRAL_TURNS + arm*.33 : arm/arms*TAU + level*2.399963 + (random(seed)-.5)*.18;
-      const r = radius(t, d.shape, d.species) * (.84 + random(seed+3)*.15);
-      const y = CROWN_TOP - t*CROWN_HEIGHT + (random(seed+71)-.5)*.075;
-      const rise=s.rise + (random(seed+307)-.5)*.09;
+  for (let i=7+data[0], branch=0; i<data.length; i+=10, branch++) {
+      const [level,arm,seed,t,angle,r,y,rise,bend,weight] = data.subarray(i,i+10);
       const dir = [Math.sin(angle),0,Math.cos(angle)], side = [Math.cos(angle),0,-Math.sin(angle)];
-      const bend = (random(seed+201)-.5)*r*.22, weight = t*(s.droop + .06 + random(seed+53)*.08);
       const path = f => {
         const bow = Math.sin(f*Math.PI*.8);
         const h = y - weight*bow + rise*f*f*(.4+t*.6);
         return plus(plus(times(dir,r*f),times(side,bend*bow)),[0,h,0]);
       };
-      giftSlots[d.shape].forEach(([height, heading], index) => {
-        const score = Math.abs(t-height)*16 + (1-Math.cos(angle-heading))*.65;
-        if (score < hangers[index].score) hangers[index] = { score, anchor:path(.96), angle, level, arm };
+      slots.forEach((selected, index) => {
+        if (selected === branch) hangers[index] = { anchor:path(.96), angle, level, arm };
       });
       const segments = 5;
       for (let j = 0; j < segments; j++) tube(path(j/segments),path((j+1)/segments),(.012*t+.002)*(1-j/segments)+.001,(.012*t+.002)*(1-(j+1)/segments)+.001,bark);
@@ -343,7 +327,6 @@ function botanicalGeometry(d, detail = 1) {
           }
         }
       }
-    }
   }
   const leader = f => [Math.sin(f*4)*.008,1.10+f*.28,0];
   spray(leader,.28,90071); spray(f=>[.018,1.12+f*.20,.006],.20,91091);
@@ -1311,7 +1294,7 @@ export function createTreeScene(canvas, roomGifts = false) {
       const xx=x*cy+z*sy,zz=z*cy-x*sy,yy=y*cp-zz*sp,depth=zz*cp+y*sp,p=5.5/(5.5-depth);
       return [drawing.width/2+xx*drawing.height*.2525*p,drawing.height/2-yy*drawing.height*.2525*p,depth];
     };
-    const layout=compactGiftLocators[design.shape];
+    const layout=compactGiftLocators[design.shape] || compactGiftLocators[0];
     const maxX=Math.max(22,drawing.width-22), maxY=Math.max(22,drawing.height-22);
     const standIn=i=>{
       const [side,row]=layout[i];

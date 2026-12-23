@@ -53,7 +53,7 @@ try {
   await api.until('!!document.getElementById("decor-dialog")?.open'); await stage(0); await delay(220);
   ok('Tiny automatically opens Decor my tree at the tree sentence', await api.eval('document.getElementById("decor-title").textContent.includes("Decor my tree")'));
   ok('Studio uses a native modal and focuses its step heading', await api.eval('document.getElementById("decor-dialog").matches(":modal") && document.activeElement.id === "decor-step-title"'));
-  ok('First step has four tree forms and future steps wait for construction', await api.eval('document.querySelectorAll("input[name=decor-shape]").length === 4 && document.getElementById("decor-step-1").disabled'));
+  ok('First step has twelve tree forms and future steps wait for construction', await api.eval('document.querySelectorAll("input[name=decor-shape]").length === 12 && document.getElementById("decor-step-1").disabled'));
   ok('3D preview initializes without a renderer error', await api.eval('!!document.querySelector(".decor-preview canvas").dataset.renderer && !document.querySelector(".tree-render-error") && !document.querySelector(".decor-preview canvas").dataset.renderError'));
   await api.shot(out + '/decor-01-shape.png');
   await api.click('.decor-preset-2'); await choose('decor-shape-2');

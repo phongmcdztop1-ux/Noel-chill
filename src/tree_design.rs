@@ -129,7 +129,7 @@ impl TreeDesign {
             return Err("Tên cây cần từ 1 đến 40 ký tự.".into());
         }
         Ok(Self {
-            shape: choice(1, 0, 3)?,
+            shape: choice(1, 0, if legacy { 3 } else { max_choice(SHAPES) })?,
             species: if legacy {
                 0
             } else {
@@ -322,6 +322,14 @@ pub const SHAPES: &[Choice] = &[
     ("Tùng thanh mảnh", "Cao vút & thanh thoát", "#a6d8bd"),
     ("Thông xòe tầng", "Từng tầng cành mềm", "#82c9c1"),
     ("Thông xoắn ốc", "Cành lá ôm vòng", "#c4b8ed"),
+    ("Quả châu", "Vòm tròn ôm thân", "#f4b9af"),
+    ("Chuông ngân", "Chân váy loe rộng", "#efc579"),
+    ("Nến đêm", "Thân thẳng, ngọn thon", "#ebd5a2"),
+    ("Ba tầng mây", "Ba vòm lá nối nhau", "#afe3dc"),
+    ("Kim cương", "Hai chóp gặp nhau", "#a5d8fb"),
+    ("Mái tuyết", "Vòm lớn phủ chân", "#b3dfbc"),
+    ("Tháp đèn", "Bốn mái xếp tầng", "#ebaf90"),
+    ("Sóng cực quang", "Viền lá lượn mềm", "#cbaee9"),
 ];
 pub const SPECIES: &[Choice] = &[
     ("Thông Nordmann", "Lá dẹt · tán xòe đầy", "#7da768"),
@@ -470,7 +478,7 @@ mod tests {
         for raw in [
             "broken".into(),
             good.replace("tree-v2", "tree-v9"),
-            good.replacen("~0~0~78", "~9~0~78", 1),
+            good.replacen("~0~0~78", &format!("~{}~0~78", SHAPES.len()), 1),
             good.replacen("~0~0~78", "~0~0~255", 1),
             good.replacen("~32~", "~255~", 1),
             format!("{}~extra", good),
@@ -502,7 +510,7 @@ mod tests {
     fn every_species_round_trips_and_preserves_legacy_indices() {
         assert_eq!(SPECIES.len(), 24);
         for species in 0..SPECIES.len() as u8 {
-            for shape in 0..4 {
+            for shape in 0..SHAPES.len() as u8 {
                 let tree = TreeDesign {
                     species,
                     shape,

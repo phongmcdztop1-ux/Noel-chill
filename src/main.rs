@@ -1,5 +1,6 @@
 mod art;
 mod config;
+mod crown;
 mod decor;
 mod export;
 mod intro;
@@ -290,6 +291,7 @@ fn App() -> Html {
 }
 
 fn main() {
+    tree_render::install_geometry();
     if let Some(root) = util::window()
         .and_then(|w| w.document())
         .and_then(|d| d.get_element_by_id("root"))

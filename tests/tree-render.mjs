@@ -41,7 +41,7 @@ async function group(field, at, count) {
 try {
   await api.viewport(1440, 900); await reduced(true); await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8080/'); await ready(); await reduced(true);
   await studio();
-   await group('shape', 0, 4); await choose('shape', 0);
+   await group('shape', 0, 12); await choose('shape', 0);
    await group('species', 1, 6); await choose('species', 0);
   await group('foliage', 1, 6); await choose('foliage', 0);
   await group('lights', 2, 7); await choose('lights', 0);

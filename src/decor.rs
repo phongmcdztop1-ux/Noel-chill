@@ -143,6 +143,14 @@ const STEPS: &[(&str, &str, &str, &str)] = &[
 fn choice_icon(field: &str, index: usize, color: &str) -> Html {
     let paths = match field {
         "shape" => match index {
+            4 => "M32 5C9 14 1 51 32 54C63 51 55 14 32 5ZM32 54v6",
+            5 => "M32 6C17 25 25 42 6 54Q32 61 58 54C39 42 47 25 32 6Z",
+            6 => "M32 5Q17 20 20 55H44Q47 20 32 5Z",
+            7 => "M32 5Q10 16 25 22Q4 31 20 39Q-4 55 32 57Q68 55 44 39Q60 31 39 22Q54 16 32 5Z",
+            8 => "M32 5 6 32 32 57 58 32ZM32 57v4",
+            9 => "M32 5Q8 18 7 55H57Q56 18 32 5Z",
+            10 => "M32 4 20 17H26L15 29H22L9 42H19L5 56H59L45 42H55L42 29H49L38 17H44Z",
+            11 => "M32 5Q12 11 22 20Q2 29 14 38Q1 51 32 56Q63 51 50 38Q62 29 42 20Q52 11 32 5Z",
             1 => "M32 5 20 24h6L14 43h12L17 57h30L38 43h12L38 24h6Z",
             2 => "M32 5 18 23h9L10 40h13L5 56h54L41 40h13L37 23h9Z",
             3 => "M33 5C3 18 56 20 25 31S3 46 44 48 33 58 17 58M31 14C56 20 4 30 37 36S57 49 21 52",
@@ -508,7 +516,7 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                     })}</div><small>{"Bộ phối thay màu lá, đèn và đồ treo. Cậu vẫn có thể đổi từng món ở các bước sau."}</small></div>
                                 </>},
                                 1=>html!{<>
-                                    <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{"Chọn một loài, rồi phối cùng bốn dáng cây. Các mẫu được cách điệu cho thiệp Noel."}</small></p>
+                                    <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{format!("Phối mỗi loài với {} dáng cây. Các mẫu được cách điệu cho thiệp Noel.", SHAPES.len())}</small></p>
                                     <div class="decor-species-library" data-species-filter={*species_filter}>
                                         <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" aria-describedby="species-result" placeholder="Nordmann, Fraser, vân sam, không dấu…" value={(*search).clone()} oninput={search_input}/></label>
                                         <style>{hidden_species}</style>
