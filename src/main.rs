@@ -281,6 +281,7 @@ fn App() -> Html {
         <>
         <audio id="audio" ref={audio_ref.clone()} src={content.music_src.clone()} preload="metadata" loop={model::MUSIC_CONFIG.loop_track} hidden={true}></audio>
         <snow::Atmosphere is_room={*is_room} burst={*burst} burst_event={*burst_event}/>
+        <tiny-rhythm></tiny-rhythm>
         if *is_room {<room::Room audio_ref={audio_ref.clone()} playing={playing.clone()} audio_blocked={blocked.clone()} onback={back} toast={show_toast.clone()} entering={*entering} leaving={*leaving} onburst={onburst} content={(*content).clone()} opened={opened.clone()} design={(*tree_design).clone()} ondecorate={decorate_room}>{tools}</room::Room>}
         else {<intro::Intro onopen={open} onmusicstart={start_music} leaving={*leaving} content={(*content).clone()} ondecorate={decorate_intro} decorating={*studio_open}/>}
         if *studio_open {<decor::TreeStudio design={(*tree_design).clone()} content={(*content).clone()} onapply={apply_tree} onclose={close_studio} editing={*studio_editing}/>}

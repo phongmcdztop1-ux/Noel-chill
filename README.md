@@ -125,3 +125,18 @@ Repository: https://github.com/phongmcdztop1-ux/Noel-chill. Website: https://pho
 - Mỗi mẫu có thông số cành/lá riêng và dùng chung pipeline dựng mesh. Máy yếu/màn nhỏ giảm số mẫu lá và nhánh phụ; không phải cơ chế bảo đảm FPS.
 - `node tests/species-geometry.mjs` kiểm tra hình học 96 tổ hợp và 24 cây chi tiết đầy đủ. `tests/tiny-collection.mjs` kiểm tra bố cục, bộ lọc, 24 preview và Canvas2D fallback qua Chrome CDP.
 - [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) ghi rõ phần đã làm và ý tưởng cho các màn sau. Cây được cách điệu; không dùng làm tài liệu nhận diện loài.
+
+### Theo chân Tiny · xưởng, phòng quà và album
+
+- Tiny mang phong bì theo tên người nhận rồi dẫn tới cửa rừng. Vườn ươm có tìm kiếm
+  kết hợp lọc nhóm; chọn cây sẽ thay lời giới thiệu trong xưởng.
+- Trong phòng, chạm Tiny để đổi lời dẫn; sáu ngôi sao là lối mở quà bổ sung, dùng được
+  bằng bàn phím. Album cuối đêm cho đọc lại từng điều ước, lưu ảnh hoặc gói lại quà.
+- Nút **Nhảy theo nhạc** bật phân tích bass cục bộ tùy chọn, có ba cường độ. Dùng
+  nhịp CSS khi trình duyệt thiếu `captureStream` hoặc phát nhạc từ nguồn khác origin.
+  Công tắc giảm chuyển động ưu tiên hơn chế độ nhảy. Không có ghi âm micro.
+- Renderer bỏ bớt cập nhật neo quà khi hình đứng yên, giảm trần độ phân giải/tần suất
+  vẽ khi thời gian gọi vẽ CPU cao kéo dài. Không thay đổi định dạng cây cũ.
+- `node tests/journey.mjs` kiểm tra tìm kiếm, hội thoại, bố cục phòng, đủ sáu quà,
+  album và reset. `node tests/rhythm.mjs` dùng tín hiệu WAV 90 Hz trong Chrome để
+  kiểm tra capture, nhún theo bass, giảm chuyển động, đổi bài và fallback.

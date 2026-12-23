@@ -11,11 +11,17 @@
 - Giảm số chi tiết nền trên máy yếu/màn nhỏ; Tiny vẫn chuyển động.
 - Ánh trăng dùng opacity/transform để tránh animate box-shadow mỗi khung hình.
 
-Chuyển động Tiny hiện có nhịp cố định, chưa phân tích beat của bài hát.
+Nhịp CSS có sẵn vẫn là mặc định. Bản ngày 23/12 bổ sung nút bật nhún theo năng lượng
+bass thực (45–180 Hz) với ba cường độ; dùng captureStream khi trình duyệt và nguồn
+audio hỗ trợ. Đây là phản ứng theo năng lượng, chưa có bộ phát hiện BPM/phách.
 Mặc định đầy đủ hoạt ảnh là quyết định giao diện hiện tại; người dùng có thể giảm
 chuyển động ngay từ màn đầu. Không tự ép bật nếu trước đó đã chọn giảm.
 
-## Danh sách để duyệt — chưa triển khai
+## Danh sách đề xuất và tình trạng
+
+Đã bổ sung một phần các mục 1, 2, 25, 35, 36: nhún theo bass tùy chọn, cường độ,
+điểm mở thiệp theo quà, giảm chi phí vẽ khi chậm và dừng CSS khi ẩn tab.
+Các mục còn lại là hướng phát triển; không phải danh sách tính năng đã hoàn thành.
 
 ### Ưu tiên 1: Tiny và nhịp nhạc
 

@@ -121,7 +121,7 @@ fn choices(
                     let draft=draft.clone();
                     let onchange=Callback::from(move |_:Event| {let mut d=(*draft).clone();d.set_choice(field,i as u8);draft.set(d);});
                     let family = if field == "species" { match i { 0|1|6..=11=>"fir",2|3|12..=16=>"spruce",4|5|17..=20=>"pine",_=>"soft" } } else { "" };
-                    html!{<label data-tree-family={family} class={classes!("decor-choice", (selected as usize==i).then_some("is-selected"))} style={format!("--choice-color:{color}")}>
+                    html!{<label id={format!("decor-{field}-{i}-choice")} data-tree-family={family} class={classes!("decor-choice", (selected as usize==i).then_some("is-selected"))} style={format!("--choice-color:{color}")}>
                         <input type="radio" name={format!("decor-{field}")} id={format!("decor-{field}-{i}")} value={i.to_string()} checked={selected as usize==i} {onchange}/>
                         if !compact { {choice_icon(field,i,color)} }
                         <span class="decor-choice-copy"><strong>{title.to_string()}</strong>if !description.is_empty() {<small>{description.to_string()}</small>}</span>
@@ -173,6 +173,7 @@ pub struct TreeStudioProps {
 pub fn TreeStudio(props: &TreeStudioProps) -> Html {
     let draft = use_state_eq(|| (*props.design).clone());
     let species_filter = use_state_eq(|| "all");
+    let search = use_state_eq(String::new);
     let step = use_state_eq(|| 0_usize);
     let furthest = use_state_eq(|| if props.editing { 5_usize } else { 0 });
     let finishing = use_state_eq(|| false);
@@ -279,6 +280,41 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
     };
     let empty = use_memo((), |_| Rc::new(HashSet::new()));
     let name_valid = !draft.name.trim().is_empty();
+    let query = search.trim().to_lowercase();
+    let matching = SPECIES
+        .iter()
+        .enumerate()
+        .filter(|(i, (name, description, _))| {
+            let family = match i {
+                0 | 1 | 6..=11 => "fir",
+                2 | 3 | 12..=16 => "spruce",
+                4 | 5 | 17..=20 => "pine",
+                _ => "soft",
+            };
+            (*species_filter == "all" || *species_filter == family)
+                && format!("{name} {description}")
+                    .to_lowercase()
+                    .contains(&query)
+        })
+        .count();
+    let search_input = {
+        let search = search.clone();
+        Callback::from(move |e: InputEvent| {
+            if let Some(input) = e.target_dyn_into::<HtmlInputElement>() {
+                search.set(input.value());
+            }
+        })
+    };
+    let hidden_species = SPECIES
+        .iter()
+        .enumerate()
+        .filter(|(_, (name, description, _))| {
+            !format!("{name} {description}")
+                .to_lowercase()
+                .contains(&query)
+        })
+        .map(|(i, _)| format!(".decor-species-library #decor-species-{i}-choice{{display:none}}"))
+        .collect::<String>();
     html! {
         <dialog ref={dialog} id="decor-dialog" data-theme={draft.theme.to_string()} class={classes!("decor-dialog",(*finishing).then_some("is-celebrating"))} aria-labelledby="decor-title" aria-describedby="decor-introduction" oncancel={cancel} open={*modal_error}>
             <div class="decor-shell" data-step={step.to_string()}>
@@ -296,7 +332,7 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                         <div class="decor-stage-floor" aria-hidden="true"></div>
                         <MagicTree content={props.content.clone()} design={Rc::new((*draft).clone())} opened={(*empty).clone()} opening={None} onopen={Callback::noop()} studio={true} stage={*furthest as u8}/>
                         <div class="decor-tree-caption"><span>{if *furthest==0 {"MỘT KHỞI ĐẦU NHO NHỎ"} else {"TỪNG CÀNH NHỎ · TỪNG LÁ KIM"}}</span><strong>{if *furthest==0 {"Chọn dáng cây, rồi mình chọn màu lá nhé.".to_string()} else {format!("{} · một mùa xanh của riêng cậu",SPECIES[draft.species as usize].0)}}</strong></div>
-                        <div class="decor-tiny"><button type="button" class="decor-tiny-actor" aria-label="Trò chuyện với Tiny">{art::tiny_actor(if *finishing {"wow"}else{"sparkle"})}</button><p aria-live="polite">{if *finishing {"Tớ giữ cây cho cậu rồi. Mình đi mở quà nhé!"}else{STEPS[*step].3}}</p></div>
+                        <div class="decor-tiny"><div class="decor-tiny-actor" aria-hidden="true">{art::tiny_actor(if *finishing {"wow"}else{["curious","happy","sparkle","cheerful","proud","excited"][*step]})}</div><p aria-live="polite">{if *finishing {if props.editing {"Tớ giữ thay đổi rồi. Cùng ngắm cây trong phòng nhé!"} else {"Tớ giữ cây cho cậu rồi. Mình đi mở quà nhé!"}}else if *step==1 {SPECIES[draft.species as usize].1}else{STEPS[*step].3}}</p></div>
                         if *finishing {<div class="decor-celebration" aria-hidden="true">{for (0..32).map(|i|html!{<i style={format!("--i:{i};--angle:{}deg;--distance:{}px;--delay:{}ms",i*137,90+(i*31)%180,i*17)}>{if i%3==0{"✦"}else{"·"}}</i>})}<span>{"Cây của cậu, đẹp theo cách của cậu."}</span></div>}
                     </div>
                     <section class="decor-workspace" aria-labelledby="decor-step-title">
@@ -321,6 +357,8 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                 1=>html!{<>
                                     <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{"Chọn một loài, rồi phối cùng bốn dáng cây. Các mẫu được cách điệu cho thiệp Noel."}</small></p>
                                     <div class="decor-species-library" data-species-filter={*species_filter}>
+                                        <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" placeholder="Nordmann, Fraser, thông…" value={(*search).clone()} oninput={search_input}/></label>
+                                        <style>{hidden_species}</style>
                                         <div class="decor-species-filters" role="group" aria-label="Lọc nhóm cây">
                                             {for [("all","Tất cả · 24"),("fir","Linh sam · 8"),("spruce","Vân sam · 7"),("pine","Thông chùm · 6"),("soft","Tán mềm · 3")].into_iter().map(|(value,label)|{
                                                 let filter=species_filter.clone();
@@ -329,6 +367,7 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                             })}
                                         </div>
                                         {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,false)}
+                                        <p class="species-result" role="status">{if matching==0 {"Chưa thấy cây phù hợp. Thử tên khác hoặc chọn Tất cả nhé.".to_string()} else {format!("{matching} mẫu cây trong vườn ươm")}}</p>
                                     </div>
                                     <p class="decor-species-note" aria-live="polite">{match draft.species {
                                         1=>"Fraser · Abies fraseri. Kim ngắn cong lên, mặt dưới ánh bạc, cành xếp tầng hướng lên.",

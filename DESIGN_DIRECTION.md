@@ -1,6 +1,6 @@
 # Noël · Theo chân Tiny
 
-## Direction visuelle
+## Hướng hình ảnh
 
 Tiny là nhân vật chính xuyên suốt. Nền xanh đêm, ánh vàng ấm, điểm nhấn đỏ rượu.
 Ưu tiên nét mặt, cử chỉ và khoảng trống quanh nhân vật. Chữ đủ lớn, ít khối thông tin
@@ -23,7 +23,11 @@ cùng lúc. Mỗi màn có một thao tác rõ ràng. Giữ mười lời dẫn 
 Các mẫu mới là diễn họa cách điệu từ đặc điểm nhóm cây. Chưa phải bộ mô hình thực vật
 đã được chuyên gia xác thực. Không cam kết tốc độ 60 FPS trên mọi điện thoại.
 
-## Ý tưởng các màn tiếp theo — chưa triển khai
+## Kịch bản và mức hoàn thiện
+
+Bản ngày 23/12 nối các phần dưới đây vào hành trình hiện có. Phong bì, cửa rừng,
+tìm cây, lời dẫn theo bước, trò chuyện trong phòng và album tương tác đã có mã chạy.
+Các động tác dàn dựng chi tiết trong mô tả vẫn được ghi rõ theo từng cảnh.
 
 ### 1. Tiny chào bạn
 
@@ -35,16 +39,25 @@ sau cử chỉ chào. Nút giảm chuyển động luôn hiện trên đầu tra
 Tiny giơ phong bì mang tên người nhận; con dấu vàng sáng lên khi nhắc người gửi.
 Lời thoại vẫn dùng cùng một thẻ, chuyển bằng opacity/transform để tránh nhảy bố cục.
 
+Đã có phong bì mang tên người nhận ở câu 3–5. Chưa có động tác giơ tay giữ phong bì
+hoặc con dấu bắt sáng theo từng từ.
+
 ### 3. Cửa vào khu rừng
 
 Tiny chỉ vào cửa vòm làm bằng cành thông. Bốn bóng cây xuất hiện phía sau,
 người xem chọn “Cùng Tiny chọn cây”. Không tự phát thêm âm thanh trước tương tác.
+
+Đã có cổng vòm, bốn bóng cây và nút vào xưởng tại câu cây thông. Giữ hành vi tự mở
+xưởng sau lời dẫn của phiên bản cũ; người xem có thể đóng để tiếp tục câu chuyện.
 
 ### 4. Vườn ươm Noel
 
 Chọn nhóm linh sam / vân sam / thông chùm / tán mềm. Danh sách là thẻ nhỏ,
 chỉ cây đang chọn được dựng 3D lớn. Có bộ lọc, tìm tên và mục yêu thích.
 Tiny đứng nhỏ ở cạnh preview, giải thích một đặc điểm của cây đang chọn.
+
+Đã có bộ lọc, tìm theo tên/mô tả, thông báo không tìm thấy và lời giới thiệu cây
+đang chọn. Mục yêu thích chưa triển khai.
 
 ### 5. Bàn trang trí
 
@@ -68,6 +81,28 @@ thiệp ra từ vị trí hộp, Tiny thay biểu cảm theo thông điệp.
 Khi mở đủ quà, Tiny ngồi cạnh cây. Sáu ngôi sao tóm tắt hành trình, cho lưu ảnh,
 đọc lại lời chúc hoặc gói lại quà. Ảnh cá nhân vẫn chỉ lưu trên thiết bị trừ khi
 người dùng chủ động xuất/chia sẻ.
+
+Đã có sáu mục album bấm để đọc lại đúng lời chúc, lưu cả sáu thiệp và gói lại quà.
+Trong phòng có sáu ngôi sao mở quà bằng bàn phím/chạm, đánh dấu tiến độ đã lưu.
+Tiny phản hồi khi chạm và đổi lời dẫn khi hoàn tất. Bố cục phòng cho cuộn xuống
+khung hướng dẫn/album để giữ không gian của cây trên màn nhỏ. Chưa có tư thế ngồi
+mới hoặc hoạt ảnh từng ngôi sao bay lên đỉnh cây.
+
+## Chuyển động và chất lượng ngày 23/12
+
+- Nút “Nhảy theo nhạc” bật riêng, ba cường độ. Đo năng lượng 45–180 Hz từ bản sao
+  `captureStream()` của audio cùng nguồn/blob local; không đấu lại đường phát gốc.
+- Khi thiếu API hoặc URL khác origin, dùng nhịp CSS hiện có và hiện giải thích.
+  Tạm dừng phân tích khi dừng nhạc, ẩn tab hoặc giảm chuyển động; đổi bài tạo lại
+  capture. Dữ liệu âm thanh không được gửi lên máy chủ.
+- Thiệp mở với điểm biến đổi tính từ vị trí quà đã bấm; giảm chuyển động bỏ hiệu ứng.
+- Neo quà không còn đọc/ghi bố cục mỗi khung hình khi cây đứng yên. Ở chế độ giảm
+  chuyển động, renderer bỏ sớm công việc khi không có thay đổi.
+- Sau ít nhất 60 mẫu vẽ, trung bình CPU vẽ trên 24 ms sẽ hạ trần pixel ratio xuống 1;
+  sau 90 mẫu, trên 35 ms sẽ tăng khoảng vẽ lên 66 ms. Không dựng lại mesh vì phép đo.
+  Chỉ giảm trong vòng đời renderer để tránh chất lượng dao động. `data-draw-ms`
+  đo thời gian gọi vẽ CPU, không đo GPU hoặc FPS thiết bị thật.
+- Các animation CSS trang trí tạm dừng khi tab ẩn.
 
 ## Hướng mở rộng bộ sưu tập
 

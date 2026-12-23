@@ -16,7 +16,7 @@ export async function launch() {
   const exited=new Promise(r=>proc.once('exit',r));
   const stop=async(graceful=false)=>{const timer=setTimeout(()=>proc.kill('SIGKILL'),5000);if(!graceful)proc.kill();await exited;clearTimeout(timer);await rm(profile,{recursive:true,force:true,maxRetries:10,retryDelay:100});};
   let list;
-  for(let i=0;i<60;i++){try{list=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();if(list.some(t=>t.type==='page'))break;}catch{}await delay(150);}
+  for(let i=0;i<200;i++){try{list=await(await fetch(`http://127.0.0.1:${port}/json/list`,{signal:AbortSignal.timeout(1000)})).json();if(list.some(t=>t.type==='page'))break;}catch{}if(proc.exitCode!==null)break;await delay(150);}
   if(!list?.some(t=>t.type==='page')){await stop();throw Error('Chrome did not start');}
   const ws=new WebSocket(list.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
   let id=0;let navigation=0;const pending=new Map();const errors=[];const responses=[];const downloads=[];

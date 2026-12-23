@@ -890,6 +890,7 @@ export function createTreeScene(canvas, roomGifts = false) {
   let meshProgram = null, meshBuffer = null, meshUniforms = {}, meshAttributes = {}, botanical = null, botanicalKey = '', lastDensity = -1;
   let solidBuffer = null, solids = null, lightTexture, lightMap, lightKey;
   let impulse=0, sway=0, kick=.22;
+  let pixelLimit=2, renderAverage=0, measuredFrames=0, frameInterval=gl ? 30 : 48;
   const viewport=canvas.closest('.tree-viewport');
   const keepsakes=viewport?.querySelector('winter-keepsakes');
   let pegs=[];
@@ -936,6 +937,7 @@ export function createTreeScene(canvas, roomGifts = false) {
   }
   if (!gl) { ctx = canvas.getContext('2d'); canvas.dataset.renderer = 'canvas'; }
   if (!gl && !ctx) throw new Error('Không mở được phần xem cây. Hãy tải lại trang.');
+  frameInterval=gl ? 30 : 48;
   function upload() {
     if (!gl || !buffer || lost) return;
     const vertices = new Float32Array(points.length / 10 * 13);
@@ -968,7 +970,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     // Supersample small in-page trees on standard-density displays, so thin
     // needles and the golden trim do not flicker as the tree rotates.
     const detail = gl && canvas.closest('.decor-preview') && !document.documentElement.hasAttribute('data-lite') ? Math.min(2,800/r.height) : 1;
-    const ratio = clamp(Math.max(devicePixelRatio || 1,detail),1,2);
+    const ratio = clamp(Math.max(devicePixelRatio || 1,detail),1,pixelLimit);
     const w = Math.max(1, Math.round(r.width * ratio)), h = Math.max(1, Math.round(r.height * ratio));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; dirty = true; }
   }
@@ -1181,6 +1183,7 @@ export function createTreeScene(canvas, roomGifts = false) {
   }
   function render(time, force = false) {
     if (disposed || lost || !design) return;
+    if (!force && reduced.matches && !dirty && !geometryDirty) return;
     if (geometryDirty) {
       const start=performance.now(), key=[design.shape,design.species,design.foliage,design.frost].join(':');
       if (key!==botanicalKey) {
@@ -1210,8 +1213,8 @@ export function createTreeScene(canvas, roomGifts = false) {
     const age=(time-impulse)/1000;
     sway=!reduced.matches&&impulse&&age>=0&&age<1.6 ? kick*Math.sin(age*13)*Math.exp(-age*2.85):0;
     resize();
-    positionGifts();
-    positionKeepsakes();
+    // Anchors follow view/geometry/size changes; lights do not move their sockets.
+    if (dirty || force) { positionGifts(); positionKeepsakes(); }
     let building = false;
     for (let i = 0; i < 6; i++) {
       const target = i <= stage ? 1 : 0;
@@ -1220,7 +1223,21 @@ export function createTreeScene(canvas, roomGifts = false) {
     }
     const morph = reduced.matches ? 1 : smooth(clamp((time - changedAt) / 760));
     if (!force && reduced.matches && !dirty && !building) return;
+    const drawStart=performance.now();
     if (gl) drawGL(time, morph); else drawCanvas(time, morph);
+    if (!force && !reduced.matches) {
+      const duration=performance.now()-drawStart;
+      renderAverage=measuredFrames ? renderAverage*.95+duration*.05 : duration;
+      measuredFrames++;
+      // Conservative, one-way changes avoid rebuilding geometry or quality oscillation.
+      if (measuredFrames>=60 && renderAverage>24) pixelLimit=1;
+      if (measuredFrames>=90 && renderAverage>35) frameInterval=66;
+      if (measuredFrames%30===0) {
+        canvas.dataset.drawMs=renderAverage.toFixed(2);
+        canvas.dataset.pixelLimit=String(pixelLimit);
+        canvas.dataset.frameInterval=String(frameInterval);
+      }
+    }
     stats.frames++; dirty = false;
     canvas.dataset.frames = String(stats.frames); canvas.dataset.drawCalls = String(stats.drawCalls);
     canvas.dataset.particles = String(stats.particles); canvas.dataset.stage = String(stage);
@@ -1231,7 +1248,7 @@ export function createTreeScene(canvas, roomGifts = false) {
   }
   function loop(time) {
     if (disposed || document.hidden) { frame = 0; return; }
-    if (time - last > (gl ? 30 : 48)) {
+    if (time - last > frameInterval) {
       const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
       if (!modal || modal.contains(canvas)) render(time);
       last = time;
@@ -1242,6 +1259,8 @@ export function createTreeScene(canvas, roomGifts = false) {
   const motion = () => { dirty = true; };
   const resizeGifts = () => { dirty = true; positionGifts(); };
   const observer = new ResizeObserver(() => { dirty = true; positionGifts(); });
+  const keepsakeObserver = new MutationObserver(() => { dirty=true; });
+  if (keepsakes) keepsakeObserver.observe(keepsakes,{childList:true,subtree:true,attributes:true,attributeFilter:['data-peg']});
   observer.observe(canvas); if (giftLayer) observer.observe(giftLayer);
   window.addEventListener('resize', resizeGifts);
   const motionObserver = new MutationObserver(motion);
@@ -1300,7 +1319,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     destroy() {
       viewport?.removeEventListener('pointerdown',touch);
       if(gl && !lost) gl.deleteTexture(lightTexture);
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
+      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); keepsakeObserver.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', contextRestored);
       if (gl && !lost) { gl.deleteBuffer(buffer); gl.deleteBuffer(meshBuffer); gl.deleteBuffer(solidBuffer); gl.deleteProgram(program); gl.deleteProgram(meshProgram); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     },

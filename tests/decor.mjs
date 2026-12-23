@@ -10,7 +10,9 @@ const downloads = resolve(out, 'decor-downloads'); mkdirSync(downloads, { recurs
 const report = { checks: [], layouts: [], performance: {} };
 const ok = (name, value) => { assert.ok(value, name); report.checks.push(name); console.log('PASS', name); };
 const base = process.env.NOEL_URL || 'http://127.0.0.1:8080/';
-const motion = reduce => api.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+const motion = async reduce => {
+  await api.eval(`document.documentElement.dataset.motion='${reduce?'reduce':'full'}';try{localStorage.setItem('noel-motion-v1','${reduce?'reduce':'full'}')}catch{}`);
+};
 const ready = () => api.until('document.documentElement?.dataset.appReady === "true"');
 const stage = n => api.until(`document.querySelector('.decor-shell')?.dataset.step === '${n}'`);
 const choose = id => api.click(`label:has(#${id})`);
@@ -44,7 +46,7 @@ async function layout(w, h, text = false) {
 }
 try {
   await api.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
-  await api.viewport(1440, 900); await motion(true); await api.goto(base); await ready();
+  await api.viewport(1440, 900); await api.goto(base); await ready();await motion(true);
   await reachTreeLine();
   ok('Tiny reaches the existing tree sentence before the studio opens', await api.eval('document.querySelector(".story-copy").textContent.includes("cây thông")'));
   await api.until('!!document.getElementById("decor-dialog")?.open'); await stage(0); await delay(220);
@@ -56,7 +58,7 @@ try {
   await api.click('.decor-preset-2'); await choose('decor-shape-2');
   await api.click('#decor-next'); await stage(1); await delay(200);
   ok('Preset prepares a coordinated palette for subsequent steps', await api.eval('document.getElementById("decor-foliage-2").checked'));
-  ok('Foliage offers six botanical architectures independently of six colors',await api.eval('document.querySelectorAll("input[name=decor-species]").length===6 && document.querySelectorAll("input[name=decor-foliage]").length===6 && document.getElementById("decor-species-3").checked'));
+  ok('Foliage offers 24 botanical architectures independently of six colors',await api.eval('document.querySelectorAll("input[name=decor-species]").length===24 && document.querySelectorAll("input[name=decor-foliage]").length===6 && document.getElementById("decor-species-3").checked'));
   const low = await api.eval('document.querySelector(".decor-preview canvas").dataset.needles');
   await api.eval('document.getElementById("decor-density").focus()'); await api.key('End', 'End', 35); await delay(100);
   ok('Density slider changes the number of individual needle blades', +(await api.eval('document.querySelector(".decor-preview canvas").dataset.needles')) > +low);

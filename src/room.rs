@@ -39,6 +39,11 @@ pub fn Room(props: &RoomProps) -> Html {
     let finale_ref = use_node_ref();
     let saving = use_state_eq(|| false);
     let portrait_fallback = use_state_eq(|| false);
+    let companion_tip = use_state_eq(|| 0_usize);
+    let talk = {
+        let tip = companion_tip.clone();
+        Callback::from(move |_: MouseEvent| tip.set((*tip + 1) % 4))
+    };
     let alive = use_mut_ref(|| true);
     // The #still SVG target disables only the background illustration loops.
     let lite = use_memo((), |_| {
@@ -136,6 +141,19 @@ pub fn Room(props: &RoomProps) -> Html {
                 .and_then(|d| d.get_element_by_id(&format!("tree-gift-{index}")))
             {
                 let r = el.get_bounding_client_rect();
+                if let Some(dialog) = util::window()
+                    .and_then(|w| w.document())
+                    .and_then(|d| d.get_element_by_id("wish-dialog"))
+                {
+                    let _ = dialog.set_attribute(
+                        "style",
+                        &format!(
+                            "--gift-x:{}px;--gift-y:{}px",
+                            r.x() + r.width() / 2.0,
+                            r.y() + r.height() / 2.0
+                        ),
+                    );
+                }
                 burst.emit((r.x() + r.width() / 2.0, r.y() + r.height() / 2.0, 0));
             }
             let selected = selected.clone();
@@ -356,13 +374,14 @@ pub fn Room(props: &RoomProps) -> Html {
                         <div class="room-nook">
                             <div class="fireplace-scene"><img src={if *lite {"./assets/fireplace.svg#still"} else {"./assets/fireplace.svg"}} alt=""/></div>
                             <div class="reading-corner" aria-hidden="true"></div>
-                            <button type="button" class="room-companion" aria-label="Trò chuyện với Tiny">{art::tiny_actor(if completed{"excited"}else{"happy"})}<span>{if completed{"Đủ sáu món quà rồi, cảm ơn cậu!"}else{"Tớ giấu yêu thương trên cây nè."}}</span></button>
+                            <button type="button" class="room-companion" aria-label="Trò chuyện với Tiny" onclick={talk} aria-describedby="tiny-room-message">{art::tiny_actor(if completed{"excited"}else{["happy","wink","curious","cheerful"][*companion_tip]})}<span aria-hidden="true">{"Chạm Tiny ♡"}</span></button>
                         </div>
                         <div class="window-scene" aria-hidden="true"><img src={if *lite {"./assets/santa-window.svg#still"} else {"./assets/santa-window.svg"}} alt=""/></div>
-                        <div class="tree-scene"><MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift}/><p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p></div>
+                        <div class="tree-scene"><MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.clone()}/><p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p></div>
                     </div>
                 </div>
             </div>
+            <aside class="tiny-room-note"><span aria-hidden="true">{"✧ TINY"}</span><p id="tiny-room-message" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p><ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">{for props.content.wishes.iter().enumerate().map(|(i,w)|html!{<li><button type="button" class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|i)} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>})}</ol></aside>
             <footer class="scene-footer room-footer"><button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button><span>{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
                 if completed{<div class="room-replay-controls"><button id="replay-finale" class="pill-button" onclick={replay}>{"✧ Xem lại đoạn kết"}</button><button id="reset-gifts" class="pill-button" onclick={reset.clone()}>{"↺ Gói lại quà"}</button></div>}
             </footer>
@@ -383,11 +402,15 @@ pub fn Room(props: &RoomProps) -> Html {
                 <p class="wish-number">{selected.map(|i|format!("MÓN QUÀ {:02} / 06 · MERRY CHRISTMAS",i+1)).unwrap_or_default()}</p>
                 <div class="card-actions"><button id="save-wish" class="primary-button" disabled={*saving} onclick={save_card(false,false)}>{if *saving{"Đang tạo ảnh…"}else{"Lưu ảnh thiệp"}}</button><button id="share-wish" class="pill-button" disabled={*saving} onclick={save_card(true,false)}>{"Chia sẻ thiệp"}</button><button class="text-button" onclick={close_wish}>{"Đóng nhẹ món quà này"}</button></div>
             </dialog>
-            <dialog ref={finale_ref} id="finale-dialog" class="wish-dialog finale-dialog" aria-labelledby="finale-title" onclose={on_finale_close}>
+            <dialog ref={finale_ref.clone()} id="finale-dialog" class="wish-dialog finale-dialog" aria-labelledby="finale-title" onclose={on_finale_close}>
                 <button id="close-finale" class="dialog-close" aria-label="Đóng đoạn kết" onclick={close_finale.clone()}>{"×"}</button><div class="finale-mascot" aria-hidden="true">{art::tiny_actor("excited")}</div>
                 <p class="eyebrow">{"CHIẾC CÂY ĐÃ SÁNG ĐẦY YÊU THƯƠNG"}</p><h2 id="finale-title">{"Sáu món quà, gửi riêng cậu."}</h2>
                 <p class="finale-message">{"Mong cậu giữ lại một điều thật nhỏ trong mỗi chiếc hộp: rằng cậu xứng đáng được yêu thương, được nghỉ ngơi và được chờ những ngày rực rỡ phía trước. Cảm ơn cậu đã mở hết điều kỳ diệu cùng Tiny."}</p>
-                <ol class="finale-keepsakes">{for props.content.wishes.iter().map(|w|html!{<li>{w.title.clone()}</li>})}</ol>
+                <p class="album-label">{"ALBUM CUỐI ĐÊM · CHẠM MỘT NGÔI SAO ĐỂ ĐỌC LẠI"}</p>
+                <ol class="finale-keepsakes">{for props.content.wishes.iter().enumerate().map(|(i,w)|{
+                    let dialog=finale_ref.clone();let open_gift=open_gift.clone();
+                    html!{<li><button type="button" class="album-wish" onclick={Callback::from(move |_:MouseEvent|{if let Some(d)=dialog.cast::<HtmlDialogElement>(){d.close();}open_gift.emit(i);})}><span aria-hidden="true">{"✦"}</span><small>{format!("{:02}",i+1)}</small>{w.title.clone()}</button></li>}
+                })}</ol>
                 <div class="card-actions"><button id="save-summary" class="primary-button" disabled={*saving} onclick={save_card(false,true)}>{"Lưu sáu lời chúc"}</button><button class="pill-button" onclick={close_finale}>{"Ở lại căn phòng"}</button><button id="finale-reset" class="text-button" onclick={reset}>{"↺ Cùng Tiny gói lại"}</button></div>
                 <p class="finale-note">{format!("một chút dịu dàng, mang theo đến mai sau · {}",props.content.signature)}</p>
             </dialog>

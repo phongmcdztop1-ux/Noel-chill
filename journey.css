@@ -1,0 +1,29 @@
+/* Tiny's journey: letter, nursery, room and album. */
+.story-character{position:relative;isolation:isolate}
+.tiny-letter{position:absolute;z-index:2;bottom:24%;right:8%;width:clamp(75px,12vw,130px);padding:12px 8px;background:#f6e8cd;color:#704f3a;border:1px solid #d9bb83;border-radius:5px;box-shadow:0 10px 25px #061d2440;transform:rotate(9deg);pointer-events:none;animation:letter-arrive .6s both}
+.tiny-letter span{display:block;color:#a84559;font-size:1.5rem}.tiny-letter small{display:block;font-size:.65rem;overflow-wrap:anywhere}
+.forest-gate{position:absolute;z-index:-1;inset:5% 8% 0;border:9px double #a4c59b66;border-bottom:0;border-radius:50% 50% 0 0;pointer-events:none;background:radial-gradient(ellipse at bottom,#c4b67b18,transparent 70%);animation:letter-arrive .7s both}
+.forest-gate>span{position:absolute;top:-28px;left:calc(50% - 12px);font-size:24px;color:var(--gold)}
+.forest-gate i{position:absolute;bottom:0;width:28%;height:60%;background:#5b94734d;clip-path:polygon(50% 0,90% 50%,75% 50%,100% 100%,0 100%,25% 50%,10% 50%)}
+.forest-gate i:nth-of-type(1){left:-9%}.forest-gate i:nth-of-type(2){left:9%;height:45%}.forest-gate i:nth-of-type(3){right:9%;height:45%}.forest-gate i:nth-of-type(4){right:-9%}
+.species-search{display:grid;gap:8px;font-size:.75rem;color:var(--gold);margin:0 0 14px}.species-search input{width:100%;min-height:44px;padding:10px 14px;background:#0e282c;color:var(--cream);border:1px solid #c9b37b66;border-radius:12px;font:inherit}.species-result{font-size:.72rem;color:var(--muted);line-height:1.8}
+.decor-tiny-actor{display:block}.decor-tiny p{overflow-wrap:anywhere}
+.room-companion{pointer-events:auto;cursor:pointer;min-width:44px;min-height:44px;border-radius:16px}
+.room-companion>span{display:block;position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:.55rem;white-space:nowrap;color:var(--gold)}
+.room-companion:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.scene-room{height:auto;min-height:100dvh;overflow:visible;grid-template-rows:auto auto auto}
+.room-content{grid-template-rows:minmax(420px,68dvh) auto auto;margin-bottom:calc(var(--record-size) * .35 + 48px)}
+.tiny-room-note{position:relative;z-index:4;width:min(660px,calc(100% - 24px));margin:12px auto 24px;padding:18px 22px;border:1px solid #cdb47b40;border-radius:20px;background:#183a35f2;text-align:center}
+.tiny-room-note>span{font-size:.6rem;letter-spacing:.22em;color:var(--gold)}.tiny-room-note p{font-size:.8rem;line-height:1.9;min-height:3.8em;color:var(--muted);margin:8px 0 10px;overflow-wrap:anywhere}
+.journey-stars{display:flex;justify-content:center;gap:9px;list-style:none;padding:0;margin:0}.journey-stars button{display:grid;place-items:center;min-width:44px;min-height:52px;border-radius:12px;color:#a9bdb0;transition:transform .2s,color .2s}.journey-stars button span{font-size:1.5rem}.journey-stars small{font-size:.55rem}.journey-stars button.is-lit{color:var(--gold);background:#e3bd7c0d}.journey-stars button:hover{transform:translateY(-3px)}
+#wish-dialog[open]{transform-origin:calc(var(--gift-x,50vw) - (100vw - 100%)/2) calc(var(--gift-y,50vh) - (100vh - 100%)/2);animation:wish-unfold .42s cubic-bezier(.2,.8,.3,1) both}
+.album-label{font-size:.6rem;line-height:1.8;letter-spacing:.12em;color:#805c35;margin-top:26px}.finale-keepsakes{list-style:none;padding:0;counter-reset:none}.finale-keepsakes li:before{display:none}.album-wish{display:grid;grid-template-columns:24px 1fr;gap:4px 8px;align-items:center;text-align:left;width:100%;min-height:68px;padding:12px;border:1px solid #a7885544;border-radius:12px;font-size:.75rem;line-height:1.6;color:#594936;background:#f0dfbc55}.album-wish>span{grid-row:span 2;color:#977143;font-size:1.4rem}.album-wish small{font-size:.55rem;color:#8c6b40}.album-wish:hover{background:#e7cf9e66}
+tiny-rhythm{position:fixed;z-index:8;right:20px;bottom:12px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:4px 8px;border:1px solid #ccb17a44;border-radius:16px;background:#112e2deb;backdrop-filter:blur(8px);font-size:.62rem;color:#c6d4bf}
+.rhythm-toggle{min-height:36px;padding:4px 8px;color:var(--gold)}.rhythm-toggle[aria-pressed=true]{background:#e3bd7c1c;border-radius:10px}.rhythm-level{display:flex;align-items:center;gap:5px}.rhythm-level select{min-height:36px;background:#193e35;color:#f6e8cd;border:1px solid #bbab7c44;border-radius:8px;font:inherit}.rhythm-status{max-width:160px;line-height:1.5}.rhythm-status:empty{display:none}
+html[data-tiny-rhythm=live] .tiny-robot .tiny-bob{animation:none;transform:translateY(var(--tiny-lift,0px)) scale(var(--tiny-scale,1))}
+html[data-page-hidden] *,html[data-page-hidden] *:before,html[data-page-hidden] *:after{animation-play-state:paused!important}
+@keyframes letter-arrive{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes wish-unfold{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media(max-width:760px){.tiny-letter{right:4%;bottom:26%;padding:6px}.tiny-letter span{font-size:1.1rem}.tiny-room-note{padding:16px 12px}.journey-stars{gap:3px}tiny-rhythm{bottom:8px;right:8px;font-size:.58rem;gap:4px;flex-wrap:wrap;max-width:calc(100vw - 16px)}.rhythm-status{max-width:120px}}
+html[data-motion=reduce] .tiny-letter,html[data-motion=reduce] .forest-gate,html[data-motion=reduce] #wish-dialog[open]{animation:none}
+html[data-motion=reduce] .journey-stars button{transition:none}
