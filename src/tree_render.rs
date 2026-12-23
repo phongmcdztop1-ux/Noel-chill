@@ -7,8 +7,8 @@ extern "C" {
     fn create(canvas: &HtmlCanvasElement, room_gifts: bool) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = updateTreeScene)]
     fn update(scene: &JsValue, design: &str, stage: u8);
-    #[wasm_bindgen(js_name = installSkeleton)]
-    fn install_skeleton(callback: JsValue);
+    #[wasm_bindgen(js_name = installBotanical)]
+    fn install_botanical(callback: JsValue, project: JsValue);
     #[wasm_bindgen(js_name = viewTreeScene)]
     fn view(scene: &JsValue, yaw: f64, pitch: f64);
     #[wasm_bindgen(js_name = destroyTreeScene)]
@@ -18,10 +18,26 @@ extern "C" {
 }
 
 pub fn install_geometry() {
-    let callback = Closure::<dyn Fn(u8, Vec<f64>) -> Vec<f64>>::new(|shape, params: Vec<f64>| {
-        crate::crown::skeleton(shape, &params)
+    let callback = Closure::<dyn Fn(u8, Vec<f64>) -> JsValue>::new(|shape, params: Vec<f64>| {
+        let Some(mesh) = crate::foliage::build(shape, &params) else {
+            return JsValue::NULL;
+        };
+        let buffers = js_sys::Array::new();
+        buffers.push(&js_sys::Uint8Array::from(mesh.vertices.as_slice()));
+        drop(mesh.vertices);
+        for values in [&mesh.faces, &mesh.needles, &mesh.wood] {
+            buffers.push(&js_sys::Float32Array::from(values.as_slice()));
+        }
+        buffers.push(&js_sys::Float32Array::from(mesh.hangers.as_flattened()));
+        buffers.push(&JsValue::from(mesh.branches as u32));
+        buffers.into()
     });
-    install_skeleton(callback.into_js_value());
+    let project = Closure::<dyn Fn(u8, Vec<f64>, Vec<f32>) -> Vec<f64>>::new(
+        |shape, camera: Vec<f64>, anchors: Vec<f32>| {
+            crate::gift_layout::project(shape, &camera, &anchors)
+        },
+    );
+    install_botanical(callback.into_js_value(), project.into_js_value());
 }
 
 pub struct TreeRenderer(JsValue);

@@ -3,6 +3,8 @@ mod config;
 mod crown;
 mod decor;
 mod export;
+mod foliage;
+mod gift_layout;
 mod intro;
 mod lyrics;
 mod model;

@@ -65,8 +65,8 @@ const unpack = raw => {
     theme: +f[16]||0, accents: +f[17]||0, frost: f[18]==='1', skirt: +f[19]||0 };
 };
 
-let skeleton;
-export function installSkeleton(build) { skeleton = build; }
+let buildBotanical, projectGifts;
+export function installBotanical(build, project) { buildBotanical = build; projectGifts = project; }
 
 const plus = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -74,14 +74,6 @@ const times = (a, n) => [a[0] * n, a[1] * n, a[2] * n];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const unit = a => times(a, 1 / (Math.hypot(...a) || 1));
 
-// Six story gifts are room furniture, not a configurable decoration. Each form has
-// its own permanent branch slots; changing needle color/density never moves them.
-const compactGiftLocators = [
-  [[-1,0],[1,0],[-1,1],[1,1],[-1,2],[1,2]],
-  [[1,0],[-1,0],[1,1],[-1,1],[1,2],[-1,2]],
-  [[-1,1],[1,0],[1,1],[-1,0],[-1,2],[1,2]],
-  [[1,1],[-1,0],[-1,1],[1,0],[1,2],[-1,2]],
-];
 
 function meshBuilder(recordFaces = false) {
   // 20-byte vertices: float position, byte normal/color, density rank and stage/shade.
@@ -144,194 +136,15 @@ function meshBuilder(recordFaces = false) {
 
 function botanicalGeometry(d, detail = 1) {
   const s = species[d.species], colors = (d.foliage === 0 ? s.colors : palettes[d.foliage]).map(rgb);
-  const data = skeleton(d.shape, new Float64Array([s.tiers,s.arms,s.spread,s.rise,s.droop]));
-  const widths = data.subarray(1,1+data[0]);
-  const slots = data.subarray(1+data[0],7+data[0]);
-  const widthAt = t => {
-    const u = clamp(t) * (widths.length - 1), i = Math.floor(u);
-    return widths[i] + ((widths[i+1] ?? widths[i]) - widths[i]) * (u-i);
-  };
-  const mesh=meshBuilder(),{triangle}=mesh,needles=[],wood=[];
-  const bark = rgb(d.species === 4 ? '#a67443' : '#83532f');
-  const twigColor = mix(bark,colors[0],.65);
-  let branchCount = 0;
-  const hangers = Array.from(slots, () => null);
-  function tube(a,b,ra,rb,color,sides=5) {
-    wood.push(...a,...b,...color,(ra+rb)/2,0);
-    mesh.tube(a,b,ra,rb,color,sides);
-  }
-  function needle(root, direction, normal, length, width, seed, age, rank, exposure) {
-    const dir = unit(direction), n = unit(normal), edge = times(unit(cross(n, dir)), width);
-    const tip = plus(plus(root, times(dir, length)), times(n, s.curl));
-    const center = plus(mix(root, tip, .44+s.blunt*.5), times(n, width * .6 + Math.abs(s.curl) * .24));
-    const left = minus(center, edge), right = plus(center, edge);
-    const tone = .14 + random(seed + 733) * .4 + age * .38;
-    const color = mix(colors[0], colors[1], tone);
-    const base = mix(colors[0], color, .27), rim = mix(color, colors[2], .2 + age*.18 + random(seed+19)*.22);
-    const ridge = mix(color, colors[2], .10 + age*.14), shade = clamp(exposure * (.82 + age*.24));
-    // Reserve the most geometry for the outer shoots, where individual needles show.
-    triangle(root, left, right, base, color, ridge, rank, shade, n);
-    triangle(left, tip, right, color, rim, ridge, rank, shade, n);
-    // The fallback uses the same roots and tips, with a tapered, opaque needle stroke.
-    needles.push(...root, ...tip, ...mix(color, rim, .4), width, shade, rank);
-  }
-  function spray(path, length, seed, primary = false, bud = false) {
-    const steps = Math.max(3, Math.round((primary ? 6 + length*9 : bud ? 6 : 8 + length*15) * detail));
-    const tip = path(1), depth = Math.hypot(tip[0],tip[2]) / widthAt(clamp((CROWN_TOP-tip[1])/CROWN_HEIGHT));
-    const exposure = .52 + .37*smooth(clamp((depth-.3)/.63)) + random(seed+51)*.19;
-    for (let j = 0; j < steps; j++) {
-      const f = (primary ? .48 : .06) + (j+.22+random(seed+j)*.52) / steps * (primary ? .52 : .94);
-      const root = path(f), dir = unit(minus(path(Math.min(1, f+.025)), path(Math.max(0, f-.025))));
-      const side = unit(cross(dir, Math.abs(dir[1]) > .95 ? [1,0,0] : [0,1,0])), up = unit(cross(side, dir));
-      for (let k = 0; k < s.rows; k++) {
-        const id = seed + j*37 + k*311;
-        let direction, normal;
-        if (s.kind === 'flat') {
-          const sign = k ? 1 : -1;
-          const pitch = (d.species === 1 ? .58 : .20) + (random(id+31)-.5)*.56;
-          direction = plus(times(dir, .2 + random(id)*.32 + f*f*.86), plus(times(side, sign), times(up, pitch)));
-          normal = plus(up, times(side, sign * (.3 + random(id+50)*.55)));
-        } else {
-          const angle = k / s.rows * TAU + (s.kind === 'bundle' ? random(seed+j)*TAU : j * 2.399963);
-          const outward = plus(times(side, Math.cos(angle)), times(up, Math.sin(angle)));
-          direction = plus(times(dir, s.kind === 'bundle' ? 1.0 : .28), times(outward, s.kind === 'bundle' ? .72 : .95));
-          normal = plus(times(up, .25), outward);
-          // Each pine fascicle has a common root, two or five individually curved needles.
-        }
-        const crown=clamp((1.52-root[1])/.25,.35,1);
-        const l = s.length * (.74 + random(id+23)*.51) * (bud ? .76 : 1) * crown;
-        const rank=1+Math.floor(random(seed+j*37+877)*254);
-        needle(root, direction, normal, l, s.width * (.98 + random(id+11)*.4), id, f, rank, exposure);
-      }
-    }
-  }
-  // Recess the continuous shadow well behind the tips and avoid horizontal rims.
-  const coreScale = d.shape === 3 ? .44 : s.core;
-  const shadow = times(colors[0],.66), moss = mix(colors[0],colors[1],.22);
-  let previousRing;
-  for (let row=0;row<=36;row++) {
-    const ring=Array.from({length:48},(_,i)=>{
-      const a=i*TAU/48, seed=row*97+i;
-      const t=.012+row*.027+(random(seed)-.5)*.022;
-      const r=widthAt(t)*coreScale*(.93+random(seed+23)*.15);
-      return [Math.sin(a)*r,CROWN_TOP-CROWN_HEIGHT*t,Math.cos(a)*r];
-    });
-    if (previousRing) for(let i=0;i<ring.length;i++) {
-      const j=(i+1)%ring.length;
-      triangle(previousRing[i],ring[i],ring[j],shadow,moss,shadow,0,.86,null,1,true);
-      triangle(previousRing[i],ring[j],previousRing[j],shadow,shadow,moss,0,.86,null,1,true);
-    }
-    previousRing=ring;
-  }
-  // Each bough carries overlapping fans. Tilt the growing plane down so the
-  // branching pattern reads from the front as well as the side of the tree.
-  function fan(root, dir, side, t, span, seed, outer) {
-    const lean = (random(seed+64)-.5)*.48;
-    // The lowest whorl spreads out above the pot and curls up at the ends.
-    const skirt = smooth(clamp((t-.77)/.18));
-    const fall = .45 + .33*t + s.droop*1.7 - s.rise + .29*random(seed+38) - .83*skirt;
-    const axis = unit(plus(plus(dir,times(side,lean)),[0,-fall,0]));
-    const normal = unit(cross(axis,side)), across = cross(normal,axis);
-    const shade = (outer ? .83 : .54) + .17*random(seed+18);
-    const stem = mix(colors[0],colors[1],.38), fresh = mix(colors[1],colors[2],.35);
-    const tipLength = clamp(s.length*1.15,.065,.115)*clamp(span/.22,.55,1.15);
-    for (let k=0;k<(outer?7:5);k++) {
-      const pair = Math.ceil(k/2), sign = k%2 ? 1 : -1, id = seed+197*k;
-      const start = k ? .09+.18*(pair-1)+.07*random(id+21) : 0;
-      const spread = k ? sign*(1.11-.19*pair+.11*random(id+4)) : 0;
-      const along = plus(times(axis,Math.cos(spread)),times(across,Math.sin(spread)));
-      const lateral = cross(normal,along);
-      const origin = plus(root,times(axis,start*span));
-      const reach = span*(k ? .52-.073*pair+.12*random(id+16) : 1);
-      const arch = .18+.18*random(id+9);
-      const path = f => plus(origin,plus(times(along,f*reach),times(normal,reach*f*(arch*(1-f)+.15*skirt*f))));
-      const end = path(1), edge = times(lateral,.013);
-      const middle=path(.5);
-      for (const sign of [-1,1]) {
-        const flank=plus(middle,times(edge,sign));
-        triangle(origin,flank,middle,colors[0],stem,stem,0,shade,normal,1,true);
-        triangle(middle,flank,end,stem,stem,fresh,0,shade,normal,1,true);
-      }
-      const steps = Math.max(4, Math.round((k ? 8 : 15) * detail));
-      for (let j=0;j<steps;j++) {
-        const f = (j+.45)/steps, base = path(f);
-        const length = tipLength*(k ? .86 : 1)*(.94-.34*f*f);
-        const ridge = mix(stem,fresh,.19+.69*f);
-        for (const direction of [-1,1]) {
-          const n = id+31*j+direction, sweep = .35+.66*f+.18*random(n+12);
-          const blade = unit(plus(plus(times(along,sweep),times(lateral,direction)),times(normal,.06+.34*random(n+3))));
-          const tip = plus(base,times(blade,length*(.82+.34*random(n+5))));
-          const width = (.005+s.width*.55)*clamp(span/.23,.63,1);
-          const edge = times(unit(cross(normal,blade)),width);
-          const rank = 1+Math.floor(254*random(n+36));
-          const frosted=d.frost && outer && normal[1]>.42 && random(id+125)>.33 && f>.23;
-          const tint = frosted ? [.97,1,1] : mix(colors[1],colors[2],.22+.36*f+.24*random(n+1));
-          const middleColor=frosted ? mix(ridge,[.69,.84,.90],.82) : ridge;
-          triangle(minus(base,edge),plus(base,edge),tip,stem,middleColor,tint,rank,shade,normal);
-          needles.push(...base,...tip,...mix(middleColor,tint,.35),width,shade,rank);
-        }
-      }
-    }
-  }
-  // A substantial tapered trunk remains brown and readable, even without any LEDs.
-  for (let i = 0; i < 18; i++) {
-    const f = i/18, g = (i+1)/18;
-    tube([0,-1.45+f*2.93,0],[0,-1.45+g*2.93,0],.061*(1-f)+.004,.061*(1-g)+.004,bark,12);
-  }
-  for (let i=7+data[0], branch=0; i<data.length; i+=10, branch++) {
-      const [level,arm,seed,t,angle,r,y,rise,bend,weight] = data.subarray(i,i+10);
-      const dir = [Math.sin(angle),0,Math.cos(angle)], side = [Math.cos(angle),0,-Math.sin(angle)];
-      const path = f => {
-        const bow = Math.sin(f*Math.PI*.8);
-        const h = y - weight*bow + rise*f*f*(.4+t*.6);
-        return plus(plus(times(dir,r*f),times(side,bend*bow)),[0,h,0]);
-      };
-      slots.forEach((selected, index) => {
-        if (selected === branch) hangers[index] = { anchor:path(.96), angle, level, arm };
-      });
-      const segments = 5;
-      for (let j = 0; j < segments; j++) tube(path(j/segments),path((j+1)/segments),(.012*t+.002)*(1-j/segments)+.001,(.012*t+.002)*(1-(j+1)/segments)+.001,bark);
-      branchCount++;
-      spray(path, r, seed, true);
-      const span = Math.min(.35,r*.41)*(1-.28*smooth(clamp((t-.77)/.18)));
-      fan(path(.78),dir,side,t,span,seed+10003,true);
-      if (t>.22 && (detail >= .9 || level % 2 === 0)) {
-        for (const sign of [-1,1]) {
-          const heading=unit(plus(dir,times(side,sign*.81)));
-          fan(path(.61),heading,cross([0,1,0],heading),t,span*1.11,seed+20003+sign*371,false);
-        }
-      }
-      const pairs = Math.max(2, Math.round((s.pairs + Math.floor(t*2)) * detail));
-      for (let j = 0; j < pairs; j++) {
-        for (const sign of [-1,1]) {
-          const twigSeed = seed + j*71 + (sign+1)*177;
-          const f = .22 + j/(pairs-1)*.69 + (random(twigSeed+7)-.5)*.075, root = path(f);
-          const reach = (r * (.52 * (1-f)**.62) + .021) * (.85 + random(twigSeed)*.3);
-          const lift=(s.rise*.44+.018+(random(twigSeed+45)-.4)*.12)*clamp(reach*9,.32,1);
-          const twig = q => {
-            const forward = reach*q*(.52+.25*q), lateral = sign*reach*q*(1-.28*q);
-            const h = lift*q*q - (s.droop*.65+.027)*t*q*(2-q);
-            return plus(root,plus(plus(times(dir,forward),times(side,lateral)),[0,h,0]));
-          };
-          for (let k = 0; k < 3; k++) tube(twig(k/3),twig((k+1)/3),.0035*(1-k/3)+.0007,.0035*(1-(k+1)/3)+.0007,twigColor,4);
-          branchCount++;
-          spray(twig, reach, twigSeed);
-          // Short, upward forks break the comb-like outline of the longer sprays.
-          if (reach > .105 && f > .3 && f < .7 && s.kind !== 'bundle' && detail >= .9) {
-            const origin=twig(.56), size=reach*.52, height=.035+random(twigSeed+63)*.054;
-            const fork=q=>plus(origin,plus(times(dir,size*q),[0,height*q*q,0]));
-            tube(origin,fork(.5),.002,.0015,twigColor,3);
-            tube(fork(.5),fork(1),.0015,.0006,twigColor,3);
-            spray(fork,size,twigSeed+41011,false,true);
-            branchCount++;
-          }
-        }
-      }
-  }
-  const leader = f => [Math.sin(f*4)*.008,1.10+f*.28,0];
-  spray(leader,.28,90071); spray(f=>[.018,1.12+f*.20,.006],.20,91091);
-  const blades = new Float32Array(needles);
-  return { mesh:mesh.finish(), faces:new Float32Array(mesh.faces), needles:blades, wood:new Float32Array(wood), branches:branchCount, hangers, surface:canopySurface(blades) };
+  const family = ['flat','radial','bundle'].indexOf(s.kind);
+  const traits = new Float64Array([s.tiers,s.arms,s.spread,s.rise,s.droop,detail,d.species,
+    s.pairs,s.length,s.width,s.rows,s.curl,s.blunt,family,s.core,Number(!!d.frost),...colors.flat()]);
+  const [mesh,faces,needles,wood,anchors,branches] = buildBotanical(d.shape,traits);
+  const hangers = Array.from({length:6},(_,i)=>{
+    const [x,y,z,angle,level,arm] = anchors.subarray(i*6,i*6+6);
+    return {anchor:[x,y,z],angle,level,arm};
+  });
+  return {mesh,faces,needles,wood,branches,hangers,anchors,surface:canopySurface(needles)};
 }
 
 // Map the actual canopy by height and azimuth once per tree. Use only needles
@@ -1286,48 +1099,24 @@ export function createTreeScene(canvas, roomGifts = false) {
     const drawing = canvas.getBoundingClientRect(), layer = giftLayer.getBoundingClientRect();
     if (!drawing.width || !drawing.height || !layer.width || !layer.height) return;
     const artHeight=parseFloat(getComputedStyle(giftArt[0]).height)||45;
-    const small = drawing.height < 440, step = Math.max(46, drawing.height * .23);
-    const top = Math.max(22, Math.min(drawing.height * .36, drawing.height - 22 - 2 * step));
-    const spread = Math.max(24, drawing.width * .17);
-    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-    const project = ([x,y,z]) => {
-      const xx=x*cy+z*sy,zz=z*cy-x*sy,yy=y*cp-zz*sp,depth=zz*cp+y*sp,p=5.5/(5.5-depth);
-      return [drawing.width/2+xx*drawing.height*.2525*p,drawing.height/2-yy*drawing.height*.2525*p,depth];
-    };
-    const layout=compactGiftLocators[design.shape] || compactGiftLocators[0];
-    const maxX=Math.max(22,drawing.width-22), maxY=Math.max(22,drawing.height-22);
-    const standIn=i=>{
-      const [side,row]=layout[i];
-      return [clamp(drawing.width*.5+side*spread*(1+row*.22),22,maxX),clamp(top+row*step,22,maxY)];
-    };
-    const items=[];
+    const camera=new Float64Array([drawing.width,drawing.height,drawing.left-layer.left,
+      drawing.top-layer.top,layer.width,layer.height,yaw,pitch]);
+    const points=projectGifts(design.shape,camera,botanical.anchors);
     for (let i=0;i<6;i++) {
       const hanger=botanical.hangers[i];
-      const [anchorX,anchorY,depth]=project(hanger.anchor);
-      const artX=drawing.left-layer.left+anchorX,artY=drawing.top-layer.top+anchorY;
+      const [artX,artY,depth,targetX,targetY]=points.subarray(i*5,i*5+5);
       const artStyle=giftArt[i].style;
       artStyle.left=`${artX}px`;artStyle.top=`${artY}px`;artStyle.zIndex=depth>=0?'2':'1';
       giftArt[i].dataset.hanger=`${artX.toFixed(2)},${artY.toFixed(2)}`;
       giftArt[i].dataset.branch=`${hanger.level}-${hanger.arm}`;
       giftArt[i].dataset.side=depth>=0?'front':'back';
-      let [x,y]=small?standIn(i):[clamp(anchorX,22,maxX),clamp(anchorY+57,22,maxY)];
-      items.push({i,depth,artX,artY,x,y});
-    }
-    // Branch projections can line up at some yaw angles. If two 44px touch
-    // targets would overlap, fall back to the tidy two-column gift layout so
-    // every gift stays reachable and hit-testable while the tree turns.
-    const overlapping=items.some((a,ai)=>items.slice(ai+1).some(b=>Math.abs(a.x-b.x)<44&&Math.abs(a.y-b.y)<44));
-    for (const item of items) {
-      if (overlapping) [item.x,item.y]=standIn(item.i);
-      const targetX=clamp(drawing.left-layer.left+item.x,22,Math.max(22,layer.width-22));
-      const targetY=clamp(drawing.top-layer.top+item.y,22,Math.max(22,layer.height-22));
-      const style=giftButtons[item.i].style;
-      style.left=`${targetX}px`;style.top=`${targetY}px`;style.zIndex=item.depth>=0?'4':'3';
-      giftButtons[item.i].dataset.side=item.depth>=0?'front':'back';
-      const leader=giftLeaders[item.i];
+      const style=giftButtons[i].style;
+      style.left=`${targetX}px`;style.top=`${targetY}px`;style.zIndex=depth>=0?'4':'3';
+      giftButtons[i].dataset.side=depth>=0?'front':'back';
+      const leader=giftLeaders[i];
       if (leader) {
-        leader.setAttribute('x1',`${item.artX}`);
-        leader.setAttribute('y1',`${item.artY+artHeight-6}`);
+        leader.setAttribute('x1',`${artX}`);
+        leader.setAttribute('y1',`${artY+artHeight-6}`);
         leader.setAttribute('x2',`${targetX}`);
         leader.setAttribute('y2',`${targetY}`);
       }

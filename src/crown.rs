@@ -64,18 +64,31 @@ const SLOTS: [[(f64, f64); 6]; 4] = [
     ],
 ];
 
-fn noise(seed: f64) -> f64 {
+pub(crate) fn noise(seed: f64) -> f64 {
     let x = (seed * 127.1 + 311.7).sin() * 43758.5453123;
     x - x.floor()
 }
 
-/// One contiguous transfer per mesh: width count, widths, six branch indices,
-/// then records of level, arm, seed, t, heading, length, y, rise, bend and weight.
-pub fn skeleton(shape: u8, params: &[f64]) -> Vec<f64> {
+pub struct Skeleton {
+    pub widths: Vec<f64>,
+    pub slots: [usize; 6],
+    pub branches: Vec<Branch>,
+}
+pub struct Branch {
+    pub level: usize,
+    pub arm: usize,
+    pub seed: f64,
+    pub t: f64,
+    pub angle: f64,
+    pub r: f64,
+    pub y: f64,
+    pub lift: f64,
+    pub bend: f64,
+    pub weight: f64,
+}
+pub fn skeleton(shape: u8, params: [f64; 5]) -> Skeleton {
     use std::f64::consts::TAU;
-    let &[tiers, arms, spread, rise, droop] = params else {
-        return Vec::new();
-    };
+    let [tiers, arms, spread, rise, droop] = params;
     let tiers = match shape {
         3 => 36,
         2 => (tiers as usize).saturating_sub(3).max(9),
@@ -84,10 +97,14 @@ pub fn skeleton(shape: u8, params: &[f64]) -> Vec<f64> {
     .min(36);
     let slots = SLOTS.get(shape as usize).unwrap_or(&SLOTS[0]);
     let mut scores = [f64::INFINITY; 6];
-    let mut data = vec![(STEPS + 1) as f64];
-    data.extend(profile(shape).into_iter().map(|w| f64::from(w) * spread));
-    let first = data.len();
-    data.extend([0.0; 6]);
+    let mut data = Skeleton {
+        widths: profile(shape)
+            .into_iter()
+            .map(|w| f64::from(w) * spread)
+            .collect(),
+        slots: [0; 6],
+        branches: Vec::with_capacity(tiers * 8),
+    };
     for level in 0..tiers {
         let t = 0.035 + level as f64 / (tiers - 1) as f64 * 0.93;
         let count = if shape == 3 {
@@ -109,17 +126,17 @@ pub fn skeleton(shape: u8, params: &[f64]) -> Vec<f64> {
             let lift = rise + (noise(seed + 307.0) - 0.5) * 0.09;
             let bend = (noise(seed + 201.0) - 0.5) * r * 0.22;
             let weight = t * (droop + 0.06 + noise(seed + 53.0) * 0.08);
-            let index = (data.len() - first - 6) / 10;
+            let index = data.branches.len();
             for (i, &(height, heading)) in slots.iter().enumerate() {
                 let score = (t - height).abs() * 16.0 + (1.0 - (angle - heading).cos()) * 0.65;
                 if score < scores[i] {
                     scores[i] = score;
-                    data[first + i] = index as f64;
+                    data.slots[i] = index;
                 }
             }
-            data.extend([
-                level as f64,
-                arm as f64,
+            data.branches.push(Branch {
+                level,
+                arm,
                 seed,
                 t,
                 angle,
@@ -128,7 +145,7 @@ pub fn skeleton(shape: u8, params: &[f64]) -> Vec<f64> {
                 lift,
                 bend,
                 weight,
-            ]);
+            });
         }
     }
     data

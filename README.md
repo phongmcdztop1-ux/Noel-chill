@@ -113,7 +113,7 @@ Mỗi lời chúc có **Lưu ảnh thiệp** và **Chia sẻ thiệp**; đoạn 
 - `intro.rs`, `art.rs`: lời dẫn, giữ quà, Tiny SVG và làng mùa đông.
 - `room.rs`, `tree.rs`, `snow.rs`: điều phối quà/dialog/finale, tương tác cây + nút HTML và tuyết.
 - `decor.rs`, `tree_design.rs`: xưởng sáu bước, bộ lựa chọn, dữ liệu có phiên bản và validation.
-- `tree_scene.js`, `tree_render.rs`: thân/cành và từng lá kim 3D WebGL/Canvas2D, ánh LED, chuyển động, phục hồi context và xuất ảnh cây; Rust gọi renderer qua wasm-bindgen.
+- `crown.rs`, `foliage.rs`: Rust tính biên dạng 12 tán cây, cành, thân, lá kim, sương giá và sáu móc treo quà. `gift_layout.rs` chiếu tọa độ và tách vùng chạm khi các món quà chồng lên nhau. `tree_render.rs` chuyển các bộ đệm qua wasm-bindgen. `tree_scene.js` còn giữ thông số loài, bề mặt đặt đồ trang trí, ánh LED, WebGL/Canvas2D, chuyển động, phục hồi context và xuất ảnh cây.
 - `assets/winter.js` quản lý ảnh, thư, cầu tuyết, Tiny và chế độ ngắm cây. `assets/winter-audio.js` tạo âm thanh bằng Web Audio. `winter.css` nối màu của bộ phối với xưởng, phòng và các bảng điều khiển.
 - `decor.css`: bố cục xưởng vừa màn hình, khung xem, bộ lựa chọn và giao diện điện thoại/màn ngang thấp.
 - `player.rs`, `lyrics.rs`: audio, seek và parse/đồng bộ lời.
