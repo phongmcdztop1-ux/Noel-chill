@@ -28,8 +28,15 @@ function persist(){
 }
 async function thumbnail(file){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('Chọn ảnh JPG, PNG hoặc WebP tối đa 8 MB.');
-  const bitmap=await createImageBitmap(file).catch(()=>{throw Error('Ảnh không đọc được. Cậu thử ảnh khác nhé.');});
+  let bitmap, objectURL;
   try {
+    if(typeof createImageBitmap==='function') bitmap=await createImageBitmap(file);
+    else {
+      bitmap=new Image();
+      objectURL=URL.createObjectURL(file);
+      bitmap.src=objectURL;
+      await bitmap.decode();
+    }
     const ratio=Math.min(1,800/Math.max(bitmap.width,bitmap.height));
     const c=document.createElement('canvas');
     c.width=Math.max(1,Math.round(bitmap.width*ratio));c.height=Math.max(1,Math.round(bitmap.height*ratio));
@@ -38,7 +45,12 @@ async function thumbnail(file){
     if(url.length>=850000)url=c.toDataURL('image/jpeg',.6);
     if(url.length>=850000||!url.startsWith('data:image/jpeg;base64,'))throw Error('Ảnh chưa thu nhỏ được. Cậu thử ảnh khác nhé.');
     return {url,caption:''};
-  } finally {bitmap.close();}
+  } catch {
+    throw Error('Ảnh không đọc được hoặc quá lớn. Cậu thử ảnh khác nhé.');
+  } finally {
+    bitmap?.close?.();
+    if(objectURL)URL.revokeObjectURL(objectURL);
+  }
 }
 
 class Keepsakes extends HTMLElement {
@@ -135,8 +147,8 @@ class WinterTools extends HTMLElement {
         const photo=await thumbnail(file);
         if(!this.isConnected||!this.panel.open||epoch!==this.epoch||this.draft.photos.length>=3)return;
         this.draft.photos.push(photo);this.renderAlbum();this.status.textContent='Ảnh đã sẵn sàng. Chọn Lưu để treo lên cây.';
-      }catch(e){this.status.textContent=e.message;}
-      finally{this.picker.disabled=false;this.querySelector('[data-action=save]').disabled=false;}
+      }catch(e){if(epoch===this.epoch)this.status.textContent=e.message;}
+      finally{if(epoch===this.epoch){this.picker.disabled=false;this.querySelector('[data-action=save]').disabled=false;}}
     };
     this.querySelector('[name=sounds]').onchange=async e=>{
       try {await enableSound(e.target.checked);this.status.textContent=e.target.checked?'Đã bật âm thanh.':'Đã tắt âm thanh.';}
@@ -158,9 +170,22 @@ class WinterTools extends HTMLElement {
     wake();for(const type of ['pointerdown','keydown','pointermove'])this.scene.addEventListener(type,wake,options);
     this.scene.addEventListener('pointermove',event=>this.sparkle(event),options);
     this.observeGifts();
+    if(this.scene.id==='room'){
+      const syncArt=()=>{
+        const still=reduced.matches||motionRoot.hasAttribute('data-lite');
+        for(const img of this.scene.querySelectorAll('.fireplace-scene img,.window-scene img')){
+          const src=img.src.split('#')[0]+(still?'#still':'');
+          if(img.src!==src)img.src=src;
+        }
+      };
+      this.artObserver=new MutationObserver(syncArt);
+      this.artObserver.observe(motionRoot,{attributes:true,attributeFilter:['data-motion','data-lite']});
+      queueMicrotask(syncArt);
+    }
   }
   disconnectedCallback(){
     this.epoch++;this.controller.abort();this.stopSensor();this.observer?.disconnect();
+    this.artObserver?.disconnect();
     for(const id of [this.sleep,this.offering,this.talk])clearTimeout(id);
     clearTimeout(this.studioTipTimer);cancelAnimationFrame(this.tipFrame);
     this.scene?.querySelectorAll('.studio-tip').forEach(tip=>tip.remove());
@@ -195,6 +220,7 @@ class WinterTools extends HTMLElement {
   open(tab='memories',peg){
     if(this.scene.classList.contains('is-celebrating'))return;
     this.epoch++;
+    this.picker.disabled=false;this.querySelector('[data-action=save]').disabled=false;
     this.draft={photos:memories.photos.map(p=>({...p}))};
     this.querySelector('[name=letter]').value=memories.letter;
     this.querySelector('[name=wish]').value=memories.wish;

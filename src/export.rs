@@ -238,14 +238,16 @@ export async function exportCards(encoded, share) {
   try { data = JSON.parse(encoded); } catch { throw Error('Dữ liệu thiệp chưa hợp lệ. Hãy thử lại nhé.'); }
   const sourceWishes = data && Array.isArray(data.wishes) ? data.wishes.slice(0, 6) : [];
   if (!sourceWishes.length) throw Error('Chưa có lời chúc nào để tạo ảnh. Hãy mở một món quà rồi thử lại nhé.');
+  let fontDeadline;
   try {
-    await Promise.all([
+    const fonts = Promise.all([
       document.fonts.load('600 44px "Be Vietnam Pro"', 'Chúc Giáng sinh an yên'),
       document.fonts.load('30px "Be Vietnam Pro"', 'Chúc Giáng sinh an yên'),
       document.fonts.load('36px "Pattaya"', 'Phong thương gửi')
     ]);
-    await document.fonts.ready;
-  } catch {}
+    await Promise.race([fonts, new Promise(resolve => { fontDeadline = setTimeout(resolve, 2500); })]);
+  } catch { /* Layout uses the same available fonts for measurement and drawing. */ }
+  finally { clearTimeout(fontDeadline); }
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = 1350;
   const ctx = canvas.getContext('2d');
@@ -452,7 +454,7 @@ export async function exportCards(encoded, share) {
   }
   setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1000);
   return share
-    ? 'Trình duyệt chưa chia sẻ ảnh trực tiếp được. Mình đã tải ảnh về máy để bạn gửi cho người thương nhé.'
+    ? 'Chưa thể chia sẻ trực tiếp. Mình đã yêu cầu trình duyệt tải ảnh xuống. Bạn kiểm tra mục Tải xuống nhé.'
     : 'Đã tạo ảnh thiệp và yêu cầu trình duyệt tải xuống.';
 }
 "#)]

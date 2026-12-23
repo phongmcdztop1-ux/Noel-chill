@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { launch, delay } from './cdp.mjs';
@@ -134,7 +134,14 @@ try{
   await media(true);await delay(150);await api.eval('window.canvasCounts={};window.treeFrames=document.querySelector(".tree-canvas").dataset.frames');await delay(220);ok('Reduced motion stops repeated tree and snow drawing',await api.eval('document.querySelector(".tree-canvas").dataset.frames===treeFrames&&!canvasCounts.snow?.frames'));
   await media(false);if(await api.eval('document.querySelector(".tree-rotation-toggle").getAttribute("aria-pressed")==="true"'))await api.click('.tree-rotation-toggle');await api.eval('document.getElementById("room-title").focus()');await api.mouse('mouseMoved',5,5);await api.eval('window.canvasCounts={};window.treeFrames=+document.querySelector(".tree-canvas").dataset.frames');await api.until('+document.querySelector(".tree-canvas").dataset.frames > window.treeFrames',6000).catch(()=>{});await delay(80);results.canvas=await api.eval('({atmosphere:canvasCounts.snow,tree:{backend:document.querySelector(".tree-canvas").dataset.renderer,frames:+document.querySelector(".tree-canvas").dataset.frames-treeFrames,drawCalls:+document.querySelector(".tree-canvas").dataset.drawCalls,needles:+document.querySelector(".tree-canvas").dataset.needles,triangles:+document.querySelector(".tree-canvas").dataset.triangles}})');ok('Active 3D tree renders over ten thousand solid needles in three GPU draws',results.canvas.tree.backend==='webgl'&&results.canvas.tree.frames>0&&results.canvas.tree.drawCalls===3&&results.canvas.tree.needles>10000&&results.canvas.tree.triangles>40000);
   await api.eval('Promise.all([document.fonts.load(\'600 44px "Be Vietnam Pro"\',"Chúc Giáng sinh an yên"),document.fonts.load(\'36px "Pattaya"\',"Phong thương gửi")])');ok('Local font files load with Vietnamese faces',await api.eval('document.fonts.check(\'600 44px "Be Vietnam Pro"\')&&document.fonts.check(\'36px "Pattaya"\')'));
-  const images=readdirSync(out+'/downloads').filter(f=>f.endsWith('.png')&&statSync(out+'/downloads/'+f).mtimeMs>=startedAt);ok('PNG files really downloaded',images.length>=2);results.downloads=images.map(f=>({name:f,bytes:statSync(out+'/downloads/'+f).size}));
+  const images=readdirSync(out+'/downloads').filter(f=>f.endsWith('.png')&&statSync(out+'/downloads/'+f).mtimeMs>=startedAt);
+  ok('PNG files really downloaded',images.length>=2);
+  results.downloads=images.map(name=>{
+    const file=readFileSync(resolve(out,'downloads',name));
+    const width=file.readUInt32BE(16),height=file.readUInt32BE(20);
+    ok(`Complete card PNG: ${name}`,file.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&file.subarray(-8,-4).toString()==='IEND'&&width===1080&&height>=1350&&height<=16000);
+    return {name,width,height,bytes:file.length};
+  });
   ok('Full effects are enabled without a settings selector',await api.eval('document.documentElement.dataset.effects==="full"&&!document.getElementById("effects")'));
   ok('Browser has no uncaught app errors',api.errors.length===0);
   results.httpErrors=api.responses;results.errors=api.errors;results.complete=true;

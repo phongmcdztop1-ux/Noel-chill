@@ -34,7 +34,7 @@ pub fn tiny_actor(mood: &str) -> Html {
     };
 
     html! {
-        <svg class={classes!("tiny-robot", mood_class)} viewBox="0 0 320 340" aria-hidden="true">
+        <svg class={classes!("tiny-robot", mood_class)} viewBox="0 0 320 340" aria-hidden="true" focusable="false">
           <ellipse class="tiny-shadow" cx="155" cy="316" rx="95" ry="13" fill="#071b1b" opacity=".35"/>
           <g class="tiny-bob">
             <g class="tiny-motion">
@@ -56,7 +56,13 @@ pub fn tiny_actor(mood: &str) -> Html {
                   <ellipse class="tiny-eye" cx="114" cy="160" rx={if mood=="curious"{"17"}else{"14"}} ry={if mood=="sleepy"{"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
                   <ellipse class="tiny-eye" cx="197" cy="160" rx="14" ry={if matches!(mood,"sleepy"|"wink"){"4"}else if matches!(mood,"surprised"|"wow"){"24"}else{"19"}}/>
                 </g>
-                <path class="tiny-mouth" d={if matches!(mood,"surprised"|"wow"){ "M150 191a6 7 0 1 0 12 0a6 7 0 1 0-12 0" }else{"M145 187Q156 199 168 187"}} fill="none" stroke="#e7a29c" stroke-width="3" stroke-linecap="round"/>
+                <path class="tiny-mouth" d={match mood {
+                    "surprised" | "wow" => "M150 191a6 7 0 1 0 12 0a6 7 0 1 0-12 0",
+                    "sleepy" => "M150 189q6 2 12 0",
+                    "curious" => "M149 191q7-5 14-3",
+                    "excited" | "cheerful" => "M140 184Q156 207 172 184Z",
+                    _ => "M145 187Q156 199 168 187",
+                }} fill="none" stroke="#e7a29c" stroke-width="3" stroke-linecap="round"/>
                 <g class="tiny-hat"><path d="M76 114Q92 25 182 38Q234 42 252 85L227 94Q209 59 183 76L218 116Z" fill="#b34854" stroke="#d97876" stroke-width="3"/><path d="M74 111Q154 93 237 111L236 131Q155 116 74 132Z" fill="#f8efda"/><circle cx="251" cy="88" r="17" fill="#f8efda"/></g>
               </g>
               <g class="tiny-scarf"><g stroke-linejoin="round"><path d="M178 215q8 30 40 48l14-20q-26-11-35-34" fill="#aa3346"/><path d="M80 202Q146 225 230 202l-1 16Q156 241 80 219Z" fill="#bd4151"/><path d="M86 213q72 20 136 0m-22 29 13-14m-6 21 14-15" fill="none" stroke="#f6ce90" stroke-width="4" stroke-dasharray="6 4"/></g></g>

@@ -53,9 +53,35 @@ node tests/species-geometry.mjs
 NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, chỉ để đo lại baseline âm thanh
 ```
 
-Mỗi lúc chỉ một Chrome thử nghiệm được chạy: `tests/cdp.mjs` giữ khóa `artifacts/.chrome-launch.lock`, các tiến trình khác tự xếp hàng thay vì mở thêm Chrome song song (đặt `NOEL_CHROME_LOCK=0` để tắt khóa). Khi script kết thúc, gặp lỗi hoặc nhận tín hiệu dừng, toàn bộ cây tiến trình Chrome của nó bị đóng. Script dùng profile Chrome riêng trên ổ đĩa trong `artifacts/` và xóa profile đó sau khi Chrome kết thúc; điều khiển chuột/phím/chạm bằng CDP, lưu báo cáo và screenshot ở `artifacts/`; không bật cờ ẩn thanh cuộn của Chrome. Bộ responsive kiểm tra bố cục phòng ba vùng (góc đọc sách | cây 3D | trình phát nhạc), dạng dải ngang ở tablet và một cột cuộn dọc ở mobile: không tràn ngang, các khối không đè nhau, ảnh tải đủ và nằm trong khung, sáu vùng bấm quà 44 px luôn nằm trong sân cây khi xoay và đổi kích thước, chữ 200% và năm lời hát dài nhất không che điều khiển. Đây là giả lập trình duyệt, không thay thế kiểm tra điện thoại thật, đọc màn hình hoặc nghe căn nhạc. Có thể đặt `CHROME_BIN` và `NOEL_URL` nếu đường dẫn/port khác. `NOEL_GPU=1` dùng ANGLE/OpenGL; mặc định tắt GPU để chạy được trong CI/container. FPS chỉ so sánh khi môi trường và chế độ GPU giống nhau.
+`tests/cdp.mjs` dùng khóa `artifacts/.chrome-launch.lock` để chạy từng Chrome với hồ sơ riêng. Ảnh chụp và báo cáo nằm trong `artifacts/`. Trình kiểm thử mặc định tắt GPU; `NOEL_GPU=1` bật ANGLE. Chỉ so sánh FPS khi môi trường và chế độ GPU giống nhau.
 
 Trên Windows, `NOEL_GPU=1` dùng ANGLE với Direct3D 11. Đặt `NOEL_ANGLE=gl` để kiểm tra OpenGL nếu máy hỗ trợ.
+
+### OhMyRust trong OpenCode
+
+OpenCode tự tìm skill trong `.agents/skills/ohmyrust/`. `AGENTS.md` áp dụng cho cả dự án. `opencode.json` khai báo MCP cục bộ qua `tools/ohmyrust.mjs`, dùng thư mục `bin` của Cargo. Trên máy mới, cài đúng bản nguồn của [OhMyRust](https://github.com/agnogad/ohmyrust) (MIT), rồi mở OpenCode tại gốc repo:
+
+```sh
+cargo install --locked --git https://github.com/agnogad/ohmyrust --rev 78782d4efc517cc932921fc3313a1239f5812d09 ohmyrust
+cargo install --locked cargo-machete --version 0.10.1
+opencode mcp list
+node tools/ohmyrust.mjs doctor
+node tools/ohmyrust.mjs audit --summary
+node tools/ohmyrust.mjs gate --receipt
+node tools/ohmyrust.mjs inspect
+```
+
+`.ohmyrust/project.json` đặt Clippy cho WASM và chạy unit test trên máy phát triển, mỗi lần một luồng Cargo. Các báo cáo cục bộ của OhMyRust không đưa vào Git. Kiểm tra `degraded_steps` để biết công cụ còn thiếu. Ba khối `extern` nối Rust với JavaScript khiến biên nhận có thể ghi `tainted` dù các bước đều đạt. Cần kiểm tra riêng các luồng trình duyệt. Gói skill, MCP và CLI chỉ dùng lúc phát triển.
+
+### Phạm vi kiểm tra và rủi ro còn lại
+
+| Ưu tiên | Phần rà soát | Cách kiểm tra và giới hạn |
+| --- | --- | --- |
+| P1 | Hành trình, bàn phím, mobile | `journey` kiểm tra trả tiêu điểm về đúng sao trong `src/room.rs`; `ui` kiểm tra quà trên cây, album và cá nhân hóa. `responsive` đo sáu vùng chạm 44 px, xoay, đổi kích thước, chữ 200% và lời dài. `intro-motion` kiểm tra phím điều hướng danh sách nhạc ở năm kích thước màn hình. |
+| P1 | Cập nhật ngoại tuyến | `sw.js` dùng chung yêu cầu tải khi HTML và JS tham chiếu cùng mô-đun. `site-audit` kiểm tra manifest, metadata, tệp JS/WASM, rồi xóa HTTP cache trong hồ sơ thử và mở lại ngoại tuyến. MP3 không nằm trong danh sách tải trước. |
+| P1 | Quyền riêng tư và dữ liệu | `winter` kiểm tra ảnh lỗi, chú thích dạng văn bản, cảm biến và trình duyệt thiếu `createImageBitmap`. `resilience` thử dữ liệu hỏng, lỗi lưu và đo chữ khi xuất PNG. HTTPS chỉ là điều kiện định dạng; máy chủ nhạc bên ngoài có thể nhận yêu cầu từ trình duyệt người xem. Không đưa địa chỉ nhạc riêng tư vào liên kết. |
+| P2 | Chuyển động và tải máy | `story.css` đặt kích thước nút quay lại sau các quy tắc màn thấp. `room.css` và `assets/winter.js` dùng `#still` cho sáu hình động. `tree-render`, `tree-gifts`, `foliage`, `solid-tree` kiểm tra WebGL, Canvas2D, phục hồi và vị trí quà. Các phép đo CPU trong `winter-baseline` cần Linux. |
+| P2 | Độ phủ | Các phép đo DOM và PNG không đánh giá được cảm nhận về màu sắc, nét chữ, độ khớp nhạc hoặc cách đọc của trình đọc màn hình. Khi phát hành lớn, kiểm tra thêm Safari/iOS, Firefox, bàn phím ảo, chia sẻ hệ thống và điện thoại thật. |
 
 ## Nội dung và lưu trữ
 

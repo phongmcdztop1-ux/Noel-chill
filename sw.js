@@ -18,7 +18,7 @@
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-23';
+const VERSION = 'noel-shell-v3-2026-12-23-modules';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)
@@ -70,7 +70,7 @@ const FRESH_FIRST = /\.(?:js|mjs|css|json|webmanifest|lrc)$/i;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    const seen = new Set();
+    const pending = new Map();
     // Tolerant single-file precache: one missing optional file must not abort the install.
     const remember = async (url, init) => {
       let key;
@@ -79,28 +79,48 @@ self.addEventListener('install', event => {
         resolved.hash = '';
         key = resolved.href;
       } catch { return null; }
-      if (seen.has(key)) return null;
-      seen.add(key);
-      try {
-        // Always store under the absolute URL so relative keys never depend on caller context.
-        const response = await fetch(new Request(key, init));
-        if (!isCacheable(response)) return null;
-        await cache.put(key, response.clone());
-        return response;
-      } catch { return null; }
+      // A modulepreload and a JS import can request the same file concurrently.
+      if (!pending.has(key)) pending.set(key, (async () => {
+        try {
+          const response = await fetch(new Request(key, init));
+          if (!isCacheable(response)) return null;
+          await cache.put(key, response.clone());
+          return response;
+        } catch { return null; }
+      })());
+      return pending.get(key);
     };
     // 1. Current shell HTML (bypass HTTP cache so a fresh deploy is picked up).
     const shell = await remember(NAV_KEY, { cache: 'reload' });
     // 2. Fingerprinted JS/CSS/WASM referenced by that HTML (Trunk names are unknown here).
-    const shellAssets = shell ? extractShellAssets(await shell.text()) : [];
+    if (!shell || !isHtml(shell)) throw Error('Missing Noël shell');
+    const shellAssets = extractShellAssets(await shell.text());
     // 3. Stable core files: manifest, icons, fonts, room art and the unhashed module chain.
     await Promise.all([
-      ...shellAssets.map(url => remember(url)),
+      ...shellAssets.map(async url => {
+        const file = await remember(url, { cache: 'reload' });
+        if (!SWR_HASHED.test(url)) return;
+        if (!file) throw Error('Missing build file: ' + url);
+        if (!url.endsWith('.js')) return;
+        // Also support builds without modulepreload links.
+        for (const dependency of moduleFiles(await file.text(), url)) {
+          if (!await remember(dependency, { cache: 'reload' })) throw Error('Missing module: ' + dependency);
+        }
+      }),
       ...CORE_ASSETS.map(url => remember(url)),
     ]);
     await self.skipWaiting();
   })());
 });
+
+function moduleFiles(source, entry) {
+  const modules = new Set();
+  for (const match of source.matchAll(/\bfrom\s*['"](\.\/snippets\/[^'"\s]+\.js)['"]/g)) {
+    const url = new URL(match[1], entry);
+    if (url.href.startsWith(new URL('./snippets/', self.location.href).href)) modules.add(url.href);
+  }
+  return modules;
+}
 
 // Same-origin .js/.css/.wasm URLs referenced by the built index.html.
 function extractShellAssets(html) {
@@ -194,7 +214,13 @@ async function shellKeys(cache) {
   try {
     const shell = await cache.match(NAV_URL);
     if (shell) {
-      for (const url of extractShellAssets(await shell.text())) keep.add(url);
+      for (const url of extractShellAssets(await shell.text())) {
+        keep.add(url);
+        if (SWR_HASHED.test(url) && url.endsWith('.js')) {
+          const file = await cache.match(url);
+          if (file) for (const dependency of moduleFiles(await file.text(), url)) keep.add(dependency);
+        }
+      }
     }
   } catch { /* no readable shell: fall back to the core list */ }
   return keep;

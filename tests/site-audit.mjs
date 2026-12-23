@@ -767,13 +767,15 @@ async function run() {
         return {
           cache: name, count: relative.length, keys,
           nav: relative.includes('./') || relative.includes('./index.html'),
+          renderer: has(/tree_scene\\.js$/),
+          bindings: relative.filter(p => /inline\\d+\\.js$/.test(p)).length >= 2,
           js: has(/\\.js$/), css: has(/\\.css$/), wasm: has(/\\.wasm$/),
           fonts: has(/fonts\\/font-\\d+\\.ttf$/),
           sample: relative.filter(path => /\\.(js|css|wasm)$/.test(path)).slice(0, 8),
         };
       })()`);
       if (!info.cache) return { ok: false, detail: `no noel-shell-* cache found (keys: ${JSON.stringify(info.keys)})` };
-      const missing = ['nav', 'js', 'css', 'wasm'].filter(key => !info[key]);
+      const missing = ['nav', 'js', 'css', 'wasm', 'renderer', 'bindings'].filter(key => !info[key]);
       if (missing.length) return { ok: false, detail: `cache "${info.cache}" missing ${missing.join(', ')}; entries: ${JSON.stringify(info.sample)}` };
       return { detail: `cache "${info.cache}": ${info.count} entries; nav + js + css + wasm${info.fonts ? ' + fonts' : ''}` };
     });
@@ -802,6 +804,7 @@ async function run() {
       if (!controlled) return { skip: true, detail: 'page not controlled; offline fetch would bypass the worker' };
       let result = null;
       try {
+        await api.send('Network.clearBrowserCache');
         await api.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
         result = await api.eval(`new Promise(resolve => {
           const frame = document.createElement('iframe');

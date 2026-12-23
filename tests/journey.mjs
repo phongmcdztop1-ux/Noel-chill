@@ -10,6 +10,12 @@ try {
   await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8081/');
   await api.until('document.documentElement.dataset.appReady==="true"');
   await api.eval(`document.documentElement.dataset.motion='reduce';localStorage.setItem('noel-motion-v1','reduce')`);
+  await check('Modified keys and IME input leave the story alone',`(()=>{
+    const intro=document.getElementById('intro');
+    return [{altKey:true},{isComposing:true},{ctrlKey:true},{metaKey:true}].every(options=>
+      intro.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight',bubbles:true,cancelable:true,...options}))
+    ) && !+intro.dataset.act && !!document.querySelector('.story-meta .sr-only');
+  })()`);
   for(let i=0;i<3;i++){await api.eval(`document.querySelector('#intro').focus()`);await api.key('Enter','Enter',13);await delay(80);}
   await check('Tiny carries a personalized envelope',`document.querySelector('.tiny-letter small').textContent.startsWith('Gửi ')`);
   for(let i=0;i<4;i++){await api.eval(`document.querySelector('#intro').focus()`);await api.key('Enter','Enter',13);await delay(80);}
@@ -41,6 +47,10 @@ try {
     await api.until('document.querySelector("#wish-dialog").open');
     await check(`Gift ${i+1} sets its opening origin`,`document.querySelector('#wish-dialog').style.getPropertyValue('--gift-x').endsWith('px')`);
     await api.click('#close-wish');
+    if(i<5) {
+      await api.until(`document.activeElement.id==='wish-star-${i}'`);
+      await check(`Star ${i+1} retains keyboard focus on mobile`,`document.activeElement.matches('.journey-stars button')`);
+    }
   }
   await api.until('document.querySelector("#finale-dialog").open');
   await check('Completing all gifts opens an album with six readable entries',`document.querySelectorAll('.album-wish').length===6 && document.querySelectorAll('.journey-stars .is-lit').length===6`);

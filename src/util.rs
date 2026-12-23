@@ -49,13 +49,16 @@ pub fn load_opened() -> Result<HashSet<usize>, String> {
     let storage = window()
         .and_then(|w| w.local_storage().ok().flatten())
         .ok_or("Trình duyệt đang chặn lưu trữ. Tiến trình quà chỉ giữ trong lần xem này.")?;
-    let raw = storage
+    let raw = match storage
         .get_item("noel-opened-gifts-v1")
         .map_err(|_| "Không đọc được tiến trình đã lưu.")?
-        .or(storage
+    {
+        Some(current) => current,
+        None => storage
             .get_item("noel-opened-gifts")
-            .map_err(|_| "Không đọc được tiến trình cũ.")?)
-        .unwrap_or_default();
+            .map_err(|_| "Không đọc được tiến trình cũ.")?
+            .unwrap_or_default(),
+    };
     crate::model::parse_opened(&raw)
 }
 
@@ -122,11 +125,13 @@ pub fn animated_text_parts(parts: &[(&str, &str)]) -> Html {
                         let whitespace = &segment[word.len()..];
                         let mut glyphs: Vec<String> = Vec::new();
                         for character in word.chars() {
-                            if is_combining_mark(character) && !glyphs.is_empty() {
-                                glyphs.last_mut().unwrap().push(character);
-                            } else {
-                                glyphs.push(character.to_string());
+                            if is_combining_mark(character) {
+                                if let Some(base) = glyphs.last_mut() {
+                                    base.push(character);
+                                    continue;
+                                }
                             }
+                            glyphs.push(character.to_string());
                         }
                         let word_start = char_index;
                         char_index += glyphs.len();
@@ -134,9 +139,9 @@ pub fn animated_text_parts(parts: &[(&str, &str)]) -> Html {
                             <>
                                 if !glyphs.is_empty() {
                                     <span class="dancing-word">
-                                        { for glyphs.iter().enumerate().map(|(index, glyph)| html! {
+                                        { for glyphs.into_iter().enumerate().map(|(index, glyph)| html! {
                                             <span class="dancing-char" style={format!("--char-delay:{:.2}ms", (word_start + index) as f64 * stagger)}>
-                                                { glyph.clone() }
+                                                { glyph }
                                             </span>
                                         }) }
                                     </span>

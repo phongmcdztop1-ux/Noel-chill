@@ -202,7 +202,10 @@ fn choice_icon(field: &str, index: usize, color: &str) -> Html {
     </svg>}
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The choice groups share Yew state handles but have separate labels, selection and layout options"
+)]
 fn choices(
     field: &'static str,
     label: &str,
@@ -507,7 +510,7 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                 1=>html!{<>
                                     <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{"Chọn một loài, rồi phối cùng bốn dáng cây. Các mẫu được cách điệu cho thiệp Noel."}</small></p>
                                     <div class="decor-species-library" data-species-filter={*species_filter}>
-                                        <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" placeholder="Nordmann, Fraser, vân sam, không dấu…" value={(*search).clone()} oninput={search_input}/></label>
+                                        <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" aria-describedby="species-result" placeholder="Nordmann, Fraser, vân sam, không dấu…" value={(*search).clone()} oninput={search_input}/></label>
                                         <style>{hidden_species}</style>
                                         <div class="decor-species-filters" role="group" aria-label="Lọc nhóm cây">
                                             {for [("all","Tất cả · 24"),("fir","Linh sam · 8"),("spruce","Vân sam · 7"),("pine","Thông chùm · 6"),("soft","Tán mềm · 3")].into_iter().map(|(value,label)|{
@@ -523,7 +526,7 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                             }}
                                         </div>
                                         {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,&history,Some(&favorites),false)}
-                                        <p class="species-result" role="status">{if matching==0 {
+                                        <p id="species-result" class="species-result" role="status" aria-atomic="true">{if matching==0 {
                                             if *species_filter=="favorites" && favorites_empty {"Chưa thấy cây yêu thích nào. Chạm ♡ trên một mẫu cây để giữ lại nhé.".to_string()}
                                             else if *species_filter=="favorites" {"Chưa thấy cây yêu thích nào khớp tìm kiếm. Thử tên khác hoặc chọn Tất cả nhé.".to_string()}
                                             else {"Chưa thấy cây phù hợp. Thử tên khác hoặc chọn Tất cả nhé.".to_string()}

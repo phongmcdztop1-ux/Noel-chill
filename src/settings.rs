@@ -351,7 +351,7 @@ pub fn Settings(props: &SettingsProps) -> Html {
             <button class="dialog-close" type="button" aria-label="Đóng cá nhân hóa" onclick={close}>{"×"}</button>
             <p class="eyebrow">{"MỘT MÓN QUÀ MANG TÊN BẠN"}</p>
             <h2 id="settings-title">{"Viết một "}<em>{"Noël"}</em>{" riêng"}</h2>
-            <p id="settings-lead" class="settings-lead">{"Chỉnh vài dòng thơ, thêm tên người thương rồi xem thiệp đổi sắc theo từng chữ. Mọi thứ được giữ trên máy bạn; chỉ khi bạn chọn chia sẻ, liên kết mới được tạo."}</p>
+            <p id="settings-lead" class="settings-lead">{"Viết lời chúc và xem trước ngay trên máy. Ai có liên kết cũng đọc được nội dung và địa chỉ nhạc bạn nhập. Ảnh kỷ niệm, thư riêng và tệp nhạc trên máy không đi kèm."}</p>
             <p class="settings-privacy"><span aria-hidden="true">{"✦"}</span>{" Riêng tư trước tiên: nội dung không rời khỏi thiết bị này."}</p>
 
             <section class="settings-live" aria-label="Xem trước trực tiếp thiệp đang viết">

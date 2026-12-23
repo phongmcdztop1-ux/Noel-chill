@@ -36,6 +36,11 @@ pub fn at(lines: &[Line], time: f64, offset: f64) -> Option<usize> {
 
 fn timestamp(s: &str) -> Option<f64> {
     let (m, s) = s.split_once(':')?;
+    let digits = |v: &str| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit());
+    let mut seconds = s.split('.');
+    if !digits(m) || !digits(seconds.next()?) || seconds.next().is_some_and(|v| !digits(v)) {
+        return None;
+    }
     let m: u32 = m.parse().ok()?;
     let s: f64 = s.parse().ok()?;
     (s.is_finite() && (0.0..60.0).contains(&s)).then_some(m as f64 * 60.0 + s)
@@ -46,6 +51,7 @@ pub fn parse(raw: &str) -> Result<Vec<Line>, String> {
         return Err("Tệp lời quá lớn (tối đa 500 KB).".into());
     }
     let mut lines = vec![];
+    let mut remaining = 2_048_000;
     let mut offset = 0.0;
     for (n, source) in raw.lines().enumerate() {
         let mut text = source.trim().trim_start_matches('\u{feff}');
@@ -94,7 +100,7 @@ pub fn parse(raw: &str) -> Result<Vec<Line>, String> {
                 words.push((t, word));
                 text = &text[next..];
             }
-            if words.windows(2).any(|w| w[0].0 > w[1].0)
+            if words.windows(2).any(|w| w[0].0 >= w[1].0)
                 || times.len() != 1
                 || words.first().is_some_and(|w| w.0 < times[0])
             {
@@ -106,6 +112,15 @@ pub fn parse(raw: &str) -> Result<Vec<Line>, String> {
         } else {
             plain = text.into();
         }
+        // Repeated LRC timestamps expand a single verse into multiple lines.
+        if lines.len() + times.len() > 5000 {
+            return Err("Tệp lời có quá 5.000 câu.".into());
+        }
+        let expanded = plain.len().saturating_mul(times.len());
+        if expanded > remaining {
+            return Err("Lời bài hát quá dài sau khi lặp các câu.".into());
+        }
+        remaining -= expanded;
         for time in times {
             lines.push(Line {
                 time,
@@ -151,6 +166,16 @@ mod tests {
         let slow = parse("[00:10]<00:10>Xin <00:20>chào").unwrap();
         assert_eq!(at(&slow, 20.0, 0.0), Some(0));
         assert_eq!(at(&slow, 26.0, 0.0), None);
+    }
+    #[test]
+    fn limits_repeated_verses_and_checks_word_order() {
+        assert!(parse("[00:1e1]sai").is_err());
+        assert!(parse("[00:01]<00:01>hai <00:01>từ").is_err());
+        let tags: String = (0..100).map(|n| format!("[{n}:00]")).collect();
+        assert!(parse(&(tags + &"a".repeat(25_000))).is_err());
+        let lines = parse("\u{feff}[01:20][00:12.50]Giáng sinh 🎄").unwrap();
+        assert_eq!(lines[0].time, 12.5);
+        assert_eq!(lines[1].text, "Giáng sinh 🎄");
     }
     #[test]
     fn parses_words_and_offsets() {

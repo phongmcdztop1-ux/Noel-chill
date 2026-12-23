@@ -24,7 +24,9 @@ async function scenery(lite){
   await ok(`${lite?'Light':'Full'} scenery keeps both illustrations and the reading corner`, `(()=>{
     const images=[...document.querySelectorAll('.fireplace-scene img,.window-scene img')];
     const nook=getComputedStyle(document.querySelector('.reading-corner')).backgroundImage;
-    return images.length===2&&images.every(i=>i.src.endsWith('#still')===${lite})&&nook.includes('reading-corner.svg')&&nook.includes('#still')===${lite};
+    const still=${lite}||document.documentElement.dataset.motion==='reduce';
+    const extras=['.room-shelf','.tree-rug','.room-garland'].map(s=>getComputedStyle(document.querySelector(s)).backgroundImage);
+    return images.length===2&&images.every(i=>i.src.endsWith('#still')===still)&&nook.includes('reading-corner.svg')&&nook.includes('#still')===still&&extras.every(src=>src.includes('.svg')&&src.includes('#still')===still);
   })()`);
 }
 const room=async()=>{
@@ -112,6 +114,8 @@ try {
   await api.click('#decor-next');await step(4);await api.click('#decor-next');await step(5);
   await api.click('label:has(#decor-skirt-2)');await api.shot('artifacts/winter-studio.png');
   await api.click('#decor-next');await room();
+  await motion('no-preference');await scenery(false);
+  await motion('reduce');
   await scenery(false);
   await ok('Room restores the full design and memories',`document.querySelector('#room').dataset.theme==='7'&&document.querySelectorAll('.memory-pin').length===3&&localStorage.getItem('noel-tree-v1').endsWith('~7~1023~1~2')`);
   for(const [w,h] of [[1440,900],[768,1024],[390,844],[320,568],[844,390]]){
@@ -150,8 +154,10 @@ try {
   await ok('Files larger than 8 MB are rejected before decoding',`document.querySelector('.winter-status').textContent.includes('8 MB')`);
   await api.eval(`addPhoto(new File(['broken'],'broken.jpg',{type:'image/jpeg'}))`);
   await ok('Invalid JPEG keeps the saved album intact',`document.querySelector('.winter-status').textContent.includes('không đọc được')&&document.querySelectorAll('.winter-album img').length===1`);
+  await api.eval('window.originalBitmap=window.createImageBitmap;window.createImageBitmap=undefined');
   await api.file('.photo-picker input',resolve('assets/share-preview.png'));
   await api.until(`document.querySelectorAll('.winter-album img')[1]?.naturalWidth===800`);
+  await api.eval('window.createImageBitmap=window.originalBitmap;delete window.originalBitmap');
   await api.eval(`(async()=>{
     const canvas=document.createElement('canvas');canvas.width=600;canvas.height=1200;
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp'));

@@ -286,9 +286,12 @@
   background: url('./assets/reading-corner.svg') center bottom / contain no-repeat;
   pointer-events: none;
 }
-html[data-lite] #room .reading-corner {
+html:is([data-lite], [data-motion="reduce"]) #room .reading-corner {
   background-image: url('./assets/reading-corner.svg#still');
 }
+html:is([data-lite], [data-motion="reduce"]) #room .room-shelf { background-image: url('./assets/room-shelf.svg#still'); }
+html:is([data-lite], [data-motion="reduce"]) #room .room-garland { background-image: url('./assets/room-garland.svg#still'); }
+html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image: url('./assets/room-rug.svg#still'); }
 #room .room-shelf {
   position: absolute;
   z-index: 2;

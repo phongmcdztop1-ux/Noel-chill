@@ -413,7 +413,6 @@
   .has-story .decor-story-open:hover{border-color:var(--gold);background:linear-gradient(135deg,#e3bd7c3d,#e3bd7c14);transform:translateY(-1px)}
 }
 .story-prev:focus-visible,.has-story .decor-story-open:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media(pointer:coarse){.story-prev{min-height:44px}}
 
 /* ---------- 3. Gift finale: richer stage lighting ---------- */
 .has-gift .intro-gift-content{gap:clamp(6px,1.2dvh,12px)}
@@ -619,6 +618,8 @@ html[data-motion="reduce"] .story-prev,
 html[data-motion="reduce"] .decor-story-open{animation:none!important;transition:none!important}
 html[data-motion="reduce"] .act-forest .act-fireflies i{opacity:.55}
 html[data-motion="reduce"] .act-night-star{opacity:.85}
+/* Keep the back button tappable after the short-screen overrides. */
+@media (any-pointer:coarse), (max-width:699px){.story-prev{min-height:44px}}
 html[data-motion="reduce"] .has-story .story-line.is-leaving{opacity:1;animation:none!important}
 html[data-page-hidden] #intro *,
 html[data-page-hidden] #intro *:before,

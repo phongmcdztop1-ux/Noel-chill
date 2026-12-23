@@ -1437,23 +1437,30 @@ export function createTreeScene(canvas, roomGifts = false) {
     canvas.dataset.detail=String(detail);canvas.dataset.speciesCount=String(species.length);
   }
   function loop(time) {
-    if (disposed || document.hidden) { frame = 0; return; }
+    frame = 0;
+    if (disposed || lost || document.hidden || !design) return;
     if (time - last > frameInterval) {
       last = time;
       // Auto-rotation only touches the view; while offscreen those frames are
       // deferred. Design/size/motion changes still draw once so state stays fresh.
-      if (onScreen || !viewOnly) {
+      if (onScreen || (dirty && !viewOnly)) {
         const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
         if (!modal || modal.contains(canvas)) render(time);
       }
     }
+    schedule();
+  }
+  function schedule() {
+    if (frame || disposed || lost || document.hidden) return;
+    if (!onScreen && (viewOnly || !dirty)) return;
+    if (reduced.matches && !dirty && !geometryDirty) return;
     frame = requestAnimationFrame(loop);
   }
-  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else if (!frame) { viewOnly = false; dirty = true; frame = requestAnimationFrame(loop); } };
-  const motion = () => { viewOnly = false; dirty = true; };
-  const resizeGifts = () => { viewOnly = false; dirty = true; positionGifts(); };
-  const observer = new ResizeObserver(() => { viewOnly = false; dirty = true; positionGifts(); });
-  const keepsakeObserver = new MutationObserver(() => { viewOnly = false; dirty=true; });
+  const motion = () => { viewOnly = false; dirty = true; schedule(); };
+  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else motion(); };
+  const resizeGifts = () => { motion(); positionGifts(); };
+  const observer = new ResizeObserver(resizeGifts);
+  const keepsakeObserver = new MutationObserver(motion);
   if (keepsakes) keepsakeObserver.observe(keepsakes,{childList:true,subtree:true,attributes:true,attributeFilter:['data-peg']});
   observer.observe(canvas); if (giftLayer) observer.observe(giftLayer);
   window.addEventListener('resize', resizeGifts);
@@ -1465,12 +1472,12 @@ export function createTreeScene(canvas, roomGifts = false) {
       const visible = entries.some(entry => entry.isIntersecting);
       if (visible === onScreen) return;
       onScreen = visible;
-      if (onScreen) { viewOnly = false; dirty = true; if (!frame && !document.hidden) frame = requestAnimationFrame(loop); }
+      if (onScreen) motion();
     }, { rootMargin: '120px' });
     screenObserver.observe(canvas);
   }
   const contextLost = e => { e.preventDefault(); lost = true; canvas.dataset.contextLost = 'true'; };
-  const contextRestored = () => { lost = false; viewOnly = false; setupGL(); uploadBotanical(); geometryDirty = true; dirty = true; delete canvas.dataset.contextLost; };
+  const contextRestored = () => { lost = false; setupGL(); uploadBotanical(); geometryDirty = true; motion(); delete canvas.dataset.contextLost; };
   canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', contextRestored);
   frame = requestAnimationFrame(loop);
   return {
@@ -1481,16 +1488,16 @@ export function createTreeScene(canvas, roomGifts = false) {
         // Coalesce range-input events into one geometry rebuild per rendered frame.
         geometryDirty = true;
       }
-      design = next; viewOnly = false; dirty = true;
+      design = next; motion();
     },
     view(y, p) {
       if (yaw === y && pitch === p) return;
       if(onScreen && Math.abs(y-yaw)>.035){kick=clamp((yaw-y)*3,-.36,.36);impulse=performance.now();}
-      yaw=y;pitch=p;viewOnly=true;dirty=true;
+      yaw=y;pitch=p;viewOnly=true;dirty=true;schedule();
     },
     stats() { return { ...stats }; },
     async save() {
-      await document.fonts.ready;
+      if (document.fonts) await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 2500))]);
       if (disposed || lost) throw new Error('Phần xem cây đang khởi động lại. Hãy thử lại.');
       const time = performance.now();
       render(time, true);

@@ -52,7 +52,24 @@ try {
   await api.click('#open-playlist');
   await api.until(`document.querySelector('#playlist-dialog').open`);
   await check('Forty-two music suggestions use honest search labels', `document.querySelectorAll('.noel-tracklist li').length===42&&!document.querySelector('.playlist-sub').textContent.includes('đang hot')&&!document.querySelector('.playlist-sub').textContent.includes('viral')`);
+  await api.until(`document.activeElement.id==='playlist-search'`);
+  await api.key('ArrowDown','ArrowDown',40);
+  await check('ArrowDown reaches the first track',`document.activeElement===document.querySelector('.track-link')`);
+  await api.key('End','End',35);
+  await check('End reaches the last suggestion',`document.activeElement===document.querySelectorAll('.track-link')[41]`);
+  await api.key('Home','Home',36);await api.key('ArrowUp','ArrowUp',38);
+  await check('Home and ArrowUp return to search',`document.activeElement.id==='playlist-search'`);
+  await api.fill('#playlist-search','zzzz-no-results-0000');
+  await api.until(`!!document.querySelector('#playlist-empty')`);
+  await api.click('#clear-playlist-filter');
+  await api.until(`document.querySelectorAll('.track-link').length===42`);
+  for(const [w,h] of [[1440,900],[390,844],[320,568],[844,390],[768,1024]]) {
+    await api.viewport(w,h,w<500);await delay(120);
+    await check(`Playlist stays inside ${w}×${h}`, `(()=>{const d=document.querySelector('#playlist-dialog'),r=d.getBoundingClientRect();return r.width>0&&r.x>=-1&&r.right<=innerWidth+1&&r.y>=-1&&r.bottom<=innerHeight+1&&d.scrollWidth<=d.clientWidth+1})()`);
+    await api.shot(`artifacts/playlist-${w}.png`);
+  }
   await api.key('Escape', 'Escape', 27);
+  await api.until(`!document.querySelector('#playlist-dialog').open&&document.activeElement.id==='open-playlist'`);
   assert.deepEqual(api.errors, []);
   console.log(`${checks.length} checks passed; no runtime exceptions`);
 } finally {

@@ -130,7 +130,14 @@ impl Content {
         if raw.len() > MAX_CONFIG {
             return Err("Liên kết hoặc tệp nội dung quá dài.".into());
         }
-        let fields: Vec<String> = raw.split('~').map(unescape).collect::<Result<_, _>>()?;
+        let raw = raw
+            .trim_start_matches('\u{feff}')
+            .trim_end_matches(['\r', '\n']);
+        let fields: Vec<String> = raw
+            .split('~')
+            .take(31)
+            .map(unescape)
+            .collect::<Result<_, _>>()?;
         if fields.len() != 30 || fields[0] != "noel-v1" {
             return Err("Nội dung thiếu trường hoặc không đúng phiên bản Noël.".into());
         }
@@ -177,6 +184,9 @@ pub(crate) fn unescape(s: &str) -> Result<String, String> {
     while i < bytes.len() {
         if bytes[i] == b'%' {
             let h = s.get(i + 1..i + 3).ok_or("Mã liên kết bị thiếu.")?;
+            if !h.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err("Mã liên kết không hợp lệ.".into());
+            }
             out.push(u8::from_str_radix(h, 16).map_err(|_| "Mã liên kết không hợp lệ.")?);
             i += 3;
         } else {
@@ -197,6 +207,12 @@ mod tests {
             ..Content::default()
         };
         assert_eq!(Content::decode(&c.encode()).unwrap(), c);
+        assert_eq!(
+            Content::decode(&format!("\u{feff}{}\r\n", c.encode())).unwrap(),
+            c
+        );
+        assert!(Content::decode(&(c.encode() + "~extra")).is_err());
+        assert!(unescape("%+1").is_err());
     }
     #[test]
     fn invalid_is_rejected() {

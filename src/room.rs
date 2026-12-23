@@ -33,7 +33,7 @@ pub fn Room(props: &RoomProps) -> Html {
     let finale = use_state_eq(|| false);
     let busy = use_mut_ref(|| false);
     let pending_finale = use_mut_ref(|| false);
-    let last_gift = use_mut_ref(|| None::<usize>);
+    let last_gift = use_mut_ref(|| None::<String>);
     let timer = use_mut_ref(|| None::<Timeout>);
     let wish_ref = use_node_ref();
     let finale_ref = use_node_ref();
@@ -74,6 +74,7 @@ pub fn Room(props: &RoomProps) -> Html {
         let opened = opened.clone();
         let busy = busy.clone();
         let pending = pending_finale.clone();
+        let trigger = last_gift.clone();
         let toast = props.toast.clone();
         use_effect_with(*selected, move |id| {
             if let Some(dialog) = wish_ref.cast::<HtmlDialogElement>() {
@@ -92,7 +93,9 @@ pub fn Room(props: &RoomProps) -> Html {
                     } else {
                         selected.set(None);
                         *busy.borrow_mut() = false;
-                        util::focus_id(&format!("tree-gift-{index}"));
+                        if let Some(id) = trigger.borrow().as_deref() {
+                            util::focus_id(id);
+                        }
                         toast.emit("Thiệp chưa mở được. Bạn thử chạm lại món quà nhé.".into());
                     }
                 } else if dialog.open() {
@@ -129,16 +132,21 @@ pub fn Room(props: &RoomProps) -> Html {
         let timer = timer.clone();
         let last_gift = last_gift.clone();
         let burst = props.onburst.clone();
-        Callback::from(move |index: usize| {
+        Callback::from(move |(index, from_star): (usize, bool)| {
             if index >= 6 || *busy.borrow() {
                 return;
             }
             *busy.borrow_mut() = true;
-            *last_gift.borrow_mut() = Some(index);
+            let id = if from_star {
+                format!("wish-star-{index}")
+            } else {
+                format!("tree-gift-{index}")
+            };
+            *last_gift.borrow_mut() = Some(id.clone());
             opening.set(Some(index));
             if let Some(el) = util::window()
                 .and_then(|w| w.document())
-                .and_then(|d| d.get_element_by_id(&format!("tree-gift-{index}")))
+                .and_then(|d| d.get_element_by_id(&id))
             {
                 let r = el.get_bounding_client_rect();
                 if let Some(dialog) = util::window()
@@ -204,8 +212,8 @@ pub fn Room(props: &RoomProps) -> Html {
                         * 0.4;
                     burst.emit((x, y, 2));
                 }
-            } else if let Some(i) = *last_gift.borrow() {
-                util::focus_id(&format!("tree-gift-{i}"));
+            } else if let Some(id) = last_gift.borrow().as_deref() {
+                util::focus_id(id);
             } else {
                 util::focus_id("tree-focus");
             }
@@ -251,8 +259,8 @@ pub fn Room(props: &RoomProps) -> Html {
         let opened = opened.clone();
         Callback::from(move |_: Event| {
             finale.set(false);
-            if let Some(i) = *last.borrow() {
-                util::focus_id(&format!("tree-gift-{i}"));
+            if let Some(id) = last.borrow().as_deref() {
+                util::focus_id(id);
             } else if opened.len() == 6 {
                 util::focus_id("replay-finale");
             } else {
@@ -387,13 +395,19 @@ pub fn Room(props: &RoomProps) -> Html {
                         </div>
                         <div class="tree-scene">
                             <div class="tree-rug" aria-hidden="true"></div>
-                            <MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.clone()}/>
+                            <MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.reform(|i| (i,false))}/>
                             <p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p>
                         </div>
                     </div>
                 </div>
             </div>
-            <aside class="tiny-room-note"><span aria-hidden="true">{"✧ TINY"}</span><p id="tiny-room-message" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p><ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">{for props.content.wishes.iter().enumerate().map(|(i,w)|html!{<li><button type="button" class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|i)} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>})}</ol></aside>
+            <aside class="tiny-room-note"><span aria-hidden="true">{"✧ TINY"}</span><p id="tiny-room-message" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p>
+                <ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">
+                    {for props.content.wishes.iter().enumerate().map(|(i,w)|html!{
+                        <li><button type="button" id={format!("wish-star-{i}")} class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|(i,true))} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>
+                    })}
+                </ol>
+            </aside>
             <tiny-rhythm></tiny-rhythm>
             <footer class="scene-footer room-footer"><button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button><span>{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
                 if completed{<div class="room-replay-controls"><button id="replay-finale" class="pill-button" onclick={replay}>{"✧ Xem lại đoạn kết"}</button><button id="reset-gifts" class="pill-button" onclick={reset.clone()}>{"↺ Gói lại quà"}</button></div>}
@@ -414,7 +428,7 @@ pub fn Room(props: &RoomProps) -> Html {
                 <p class="album-label">{"ALBUM CUỐI ĐÊM · CHẠM MỘT NGÔI SAO ĐỂ ĐỌC LẠI"}</p>
                 <ol class="finale-keepsakes">{for props.content.wishes.iter().enumerate().map(|(i,w)|{
                     let dialog=finale_ref.clone();let open_gift=open_gift.clone();
-                    html!{<li><button type="button" class="album-wish" onclick={Callback::from(move |_:MouseEvent|{if let Some(d)=dialog.cast::<HtmlDialogElement>(){d.close();}open_gift.emit(i);})}><span aria-hidden="true">{"✦"}</span><small>{format!("{:02}",i+1)}</small>{w.title.clone()}</button></li>}
+                    html!{<li><button type="button" class="album-wish" onclick={Callback::from(move |_:MouseEvent|{if let Some(d)=dialog.cast::<HtmlDialogElement>(){d.close();}open_gift.emit((i,false));})}><span aria-hidden="true">{"✦"}</span><small>{format!("{:02}",i+1)}</small>{w.title.clone()}</button></li>}
                 })}</ol>
                 <div class="card-actions"><button id="save-summary" class="primary-button" disabled={*saving} onclick={save_card(false,true)}>{"Lưu sáu lời chúc"}</button><button class="pill-button" onclick={close_finale}>{"Ở lại căn phòng"}</button><button id="finale-reset" class="text-button" onclick={reset}>{"↺ Cùng Tiny gói lại"}</button></div>
                 <p class="finale-note">{format!("một chút dịu dàng, mang theo đến mai sau · {}",props.content.signature)}</p>

@@ -386,7 +386,12 @@ pub fn Intro(props: &IntroProps) -> Html {
     let on_key_down = {
         let start = start.clone();
         Callback::from(move |e: KeyboardEvent| {
-            if e.code() != "Space" && e.code() != "Enter" {
+            if e.is_composing()
+                || e.alt_key()
+                || e.ctrl_key()
+                || e.meta_key()
+                || (e.code() != "Space" && e.code() != "Enter")
+            {
                 return;
             }
             e.prevent_default();
@@ -479,6 +484,9 @@ pub fn Intro(props: &IntroProps) -> Html {
         let previous = previous.clone();
         let can_advance = *step < INTRO_STORY.len();
         Callback::from(move |e: KeyboardEvent| {
+            if e.is_composing() || e.alt_key() || e.ctrl_key() || e.meta_key() {
+                return;
+            }
             let target_id = e
                 .target_dyn_into::<Element>()
                 .map(|el| el.id())
@@ -597,6 +605,7 @@ pub fn Intro(props: &IntroProps) -> Html {
                         <div class="story-copy" aria-live="polite" aria-atomic="true">
                             <span class="story-quote" aria-hidden="true">{"“"}</span>
                             <div class="story-meta">
+                                <span class="sr-only">{format!("Tiny, câu {} trên {}. ", *step + 1, story_total)}</span>
                                 <span class="story-speaker" aria-hidden="true"><i class="story-speaker-mark"></i>{"TINY NÓI NHỎ"}<span>{format!("{:02} / {:02}", *step + 1, story_total)}</span></span>
                             </div>
                             <div class="story-line-slot">

@@ -1,0 +1,8 @@
+{
+  "kind": "Yew WASM",
+  "ci": "github",
+  "fmt_args": ["fmt", "--check"],
+  "clippy_args": ["clippy", "--locked", "-j", "1", "--target", "wasm32-unknown-unknown", "--", "-D", "warnings"],
+  "test_args": ["test", "--locked", "-j", "1"],
+  "gate_timeout_secs": 600
+}
