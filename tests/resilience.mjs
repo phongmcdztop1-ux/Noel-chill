@@ -1,13 +1,14 @@
 // Focused error recovery, export bounds, and media lifecycle checks.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { launch, delay } from './cdp.mjs';
 import { finishStory } from './story.mjs';
 
 const out = resolve('artifacts');
 mkdirSync(out, { recursive: true });
-mkdirSync(out + '/downloads', { recursive: true });
+const downloadDir = process.env.NOEL_DOWNLOAD_DIR || mkdtempSync(join(tmpdir(), 'noel-resilience-'));
 const base = process.env.NOEL_URL || 'http://127.0.0.1:8080/';
 const api = await launch();
 const report = { checks: [] };
@@ -16,9 +17,12 @@ const ok = (name, condition) => {
   report.checks.push(name);
   console.log('PASS', name);
 };
-const media = value => api.send('Emulation.setEmulatedMedia', {
-  features: [{ name: 'prefers-reduced-motion', value: value ? 'reduce' : 'no-preference' }],
-});
+const media = async value => {
+  await api.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: value ? 'reduce' : 'no-preference' }],
+  });
+  try { await api.eval(`document.documentElement.dataset.motion='${value ? 'reduce' : 'full'}';try{localStorage.setItem('noel-motion-v1','${value ? 'reduce' : 'full'}')}catch{}`); } catch {}
+};
 const ready = () => api.until('document.documentElement?.dataset.appReady === "true"');
 async function enter() {
   await media(true);
@@ -30,21 +34,59 @@ async function enter() {
   await api.until('!!document.getElementById("room")');
   await delay(120); await media(false);
 }
+async function settled(selector, timeout = 6000) {
+  await api.until(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return !!el&&el.getAnimations().every(a=>a.playState==='finished'||a.playState==='idle')})()`, timeout);
+}
 async function settings() {
   await api.click('#personalize-button');
   await api.until('document.getElementById("settings-dialog").open');
+  await settled('#settings-dialog');
 }
 async function closeWish() {
   await api.key('Escape', 'Escape', 27);
   await api.until('!document.getElementById("wish-dialog").open && !document.getElementById("wish-title").textContent');
 }
+// Mobile rooms scroll vertically by design; the player itself must still fit its contents,
+// keep its recovery control at a 44px target, and hit-test cleanly once scrolled into view.
+async function playerRecoveryContract(retryId) {
+  let state;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await api.eval(`document.getElementById(${JSON.stringify(retryId)}).scrollIntoView({block:'center',behavior:'instant'})`);
+    await delay(60);
+    state = await api.eval(`(()=>{
+      const c=document.querySelector('.music-card'),b=document.getElementById(${JSON.stringify(retryId)}),r=b.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      const content=document.querySelector('.room-content');
+      const fits=c.scrollHeight<=c.clientHeight+2&&c.scrollWidth<=c.clientWidth+1;
+      const target=r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight;
+      const hits=hit?.closest(${JSON.stringify('#'+retryId)})===b;
+      const noOverflow=document.documentElement.scrollWidth<=innerWidth+1&&content.scrollWidth<=content.clientWidth+1;
+      return {ok:fits&&target&&hits&&noOverflow,fits,target,hits,noOverflow,
+        card:[c.scrollWidth,c.clientWidth,c.scrollHeight,c.clientHeight],rect:[r.x,r.y,r.width,r.height,r.bottom],
+        hit:hit?.id||hit?.className||hit?.tagName,doc:[document.documentElement.scrollWidth,innerWidth,scrollY,innerHeight],
+        content:[content.scrollWidth,content.clientWidth]};
+    })()`);
+    if (state.ok) break;
+  }
+  return state;
+}
+async function waitForNewPng(count, timeout = 10000) {
+  const start = Date.now();
+  let pngs = [];
+  while (Date.now() - start < timeout) {
+    pngs = api.downloads.filter(d => d.suggestedFilename.endsWith('.png'));
+    if (pngs.length > count && pngs.slice(count).every(d => d.state === 'completed')) break;
+    await delay(60);
+  }
+  return pngs;
+}
 
 try {
-  await api.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: out + '/downloads', eventsEnabled: true });
+  await api.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true });
   await api.viewport(1440, 900);
   await api.goto(base); await ready(); await enter();
-  await api.eval('document.getElementById("tree-focus").focus()');
-  await api.click('#tree-gift-0'); await api.click('#back-button');
+  await api.eval(`document.getElementById("tree-focus").focus()`);
+  await api.eval(`new Promise(r=>{document.getElementById('tree-gift-0').click();setTimeout(()=>{document.getElementById('back-button').click();r()},120)})`);
   await api.until('!!document.getElementById("intro")'); await delay(650);
   await enter();
   ok('Leaving during gift animation does not count or open it later', await api.eval(
@@ -67,8 +109,8 @@ try {
   await api.until('!!document.getElementById("retry-audio")');
   ok('Unavailable audio offers retry without claiming autoplay blocking', await api.eval(
     '!document.getElementById("audio-status").textContent.includes("cho phép")'));
-  ok('Audio failure keeps controls visible without scrolling on a short phone', await api.eval(
-    '(()=>{const c=document.querySelector(".music-card"),r=document.getElementById("retry-audio").getBoundingClientRect();return c.scrollHeight<=c.clientHeight+2&&r.width>=44&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("#retry-audio")&&document.documentElement.scrollHeight<=innerHeight+1})()'));
+  report.audioRecovery = await playerRecoveryContract('retry-audio');
+  ok('Audio failure keeps controls and 44px retry reachable inside scrolling short-phone player', report.audioRecovery.ok);
   await api.send('Network.setBlockedURLs', { urls: [] });
   await api.click('#retry-audio');
   await api.until('document.getElementById("audio").readyState >= 3 && !document.getElementById("retry-audio")');
@@ -108,13 +150,17 @@ try {
   writeFileSync(out + '/long.noel', encoded);
   await api.file('#config-file', out + '/long.noel'); await api.click('#apply-settings');
   await api.click('#tree-gift-0'); await api.until('document.getElementById("wish-dialog").open');
+  await settled('#wish-dialog');
   await api.eval(`window.exportText=[];
     const original=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...args){
       if(this.canvas.width===1080){const metrics=this.measureText(text);exportText.push({text,x,y,width:metrics.width,descent:metrics.actualBoundingBoxDescent,font:this.font,height:this.canvas.height});}
       return original.call(this,text,x,y,...args);
     };`);
-  await api.click('#save-wish'); await api.until('!document.getElementById("save-wish").disabled');
+  const pngDownloads = () => api.downloads.filter(d => d.suggestedFilename.endsWith('.png'));
+  const savesBefore = pngDownloads().length;
+  await api.click('#save-wish'); await api.until('!document.getElementById("save-wish").disabled', 15000);
+  await waitForNewPng(savesBefore);
   report.export = await api.eval('exportText');
   ok('Long Vietnamese card includes every word and stays inside paper bounds',
     report.export.every(t => t.x >= 80 && t.x + t.width <= 990 && t.y + t.descent < t.height - 70)
@@ -125,22 +171,25 @@ try {
   await api.eval(`window.shareCalls=0;
     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
     Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{shareCalls++;if(!data.files[0].size)throw Error('empty file');throw new DOMException('cancelled','AbortError')}});`);
-  const pngDownloads = () => api.downloads.filter(d => d.suggestedFilename.endsWith('.png'));
   const count = pngDownloads().length;
-  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled');
+  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled', 15000); await delay(180);
   ok('Share cancellation does not download an unwanted image', pngDownloads().length === count
     && await api.eval('shareCalls===1 && document.getElementById("toast").textContent.includes("hủy")'));
   ok('Toast stays visible above an open dialog', await api.eval(
     'document.getElementById("toast").matches(":popover-open") && document.getElementById("wish-dialog").open'));
   await api.eval('Object.defineProperty(navigator,"share",{configurable:true,value:async()=>{throw new DOMException("unavailable","NotAllowedError")}})');
-  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled'); await delay(180);
-  ok('Failed native sharing falls back to a real PNG download', pngDownloads().length > count
-    && pngDownloads().at(-1).state === 'completed');
+  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled', 15000);
+  const fallbackDownloads = await waitForNewPng(count);
+  report.shareFallback = { before: count, downloads: fallbackDownloads.slice(count) };
+  ok('Failed native sharing falls back to a real PNG download', fallbackDownloads.length > count
+    && fallbackDownloads.slice(count).every(d => d.state === 'completed'));
   await api.eval('Object.defineProperty(navigator,"canShare",{configurable:true,value:()=>{throw new TypeError("unavailable")}})');
   const fallbackCount = pngDownloads().length;
-  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled'); await delay(180);
-  ok('Throwing sharing capability check also falls back to PNG', pngDownloads().length === fallbackCount + 1
-    && pngDownloads().at(-1).state === 'completed');
+  await api.click('#share-wish'); await api.until('!document.getElementById("save-wish").disabled', 15000);
+  const capabilityDownloads = await waitForNewPng(fallbackCount);
+  report.shareCapabilityFallback = { before: fallbackCount, downloads: capabilityDownloads.slice(fallbackCount) };
+  ok('Throwing sharing capability check also falls back to PNG', capabilityDownloads.length === fallbackCount + 1
+    && capabilityDownloads.slice(fallbackCount).every(d => d.state === 'completed'));
   await api.send('CSS.enable');
   const fontFor = async selector => {
     const { root } = await api.send('DOM.getDocument');
@@ -158,8 +207,9 @@ try {
     await closeWish();
   }
   await api.until('document.getElementById("finale-dialog").open');
+  await settled('#finale-dialog');
   await api.eval('window.exportText=[]'); await api.click('#save-summary');
-  await api.until('!document.getElementById("save-summary").disabled');
+  await api.until('!document.getElementById("save-summary").disabled', 15000);
   report.summaryExport = await api.eval('exportText');
   const summaryText = report.summaryExport.map(t => t.text).join('').replace(/\s/g, '');
   ok('Six-card export includes long content and keeps signature inside bounds',
@@ -168,6 +218,9 @@ try {
   await api.key('Escape', 'Escape', 27);
   await api.viewport(390, 844, true);
   await delay(120);
+  // The mobile room scrolls vertically: bring the tree into view before swiping it.
+  await api.eval('document.getElementById("tree-focus").scrollIntoView({block:"center",behavior:"instant"})');
+  await delay(80);
   // Start on the tree itself: gift buttons intentionally reserve taps for opening gifts.
   const tree = await api.eval(`(()=>{
     const root=document.getElementById('tree-focus'),r=root.getBoundingClientRect();
@@ -197,8 +250,8 @@ try {
   await api.reload(); await ready(); await enter();
   await api.until('!!document.getElementById("retry-cover")');
   ok('Missing cover has a readable fallback and retry button', await api.eval('!!document.querySelector(".cover-fallback")'));
-  ok('Cover failure keeps its retry and music controls inside the phone player', await api.eval(
-    '(()=>{const c=document.querySelector(".music-card"),r=document.getElementById("retry-cover").getBoundingClientRect();return c.scrollHeight<=c.clientHeight+2&&r.width>=44&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("#retry-cover")&&document.documentElement.scrollHeight<=innerHeight+1})()'));
+  report.coverRecovery = await playerRecoveryContract('retry-cover');
+  ok('Cover failure keeps its 44px retry and music controls reachable inside scrolling phone player', report.coverRecovery.ok);
   await api.send('Network.setBlockedURLs', { urls: [] }); await api.click('#retry-cover');
   await api.until('!!document.querySelector(".album-cover") && document.querySelector(".album-cover").naturalWidth>0');
   ok('Cover retry recovers after network returns', true);
@@ -251,6 +304,7 @@ try {
 } catch (error) {
   report.failure = error.stack;
   report.errors = api.errors;
+  report.downloads = api.downloads;
   try { await api.shot(out + '/resilience-failure.png'); report.dom = await api.eval('document.body.innerText.slice(0,6000)'); } catch {}
   console.error(error); process.exitCode = 1;
 } finally {

@@ -372,27 +372,32 @@ pub fn Room(props: &RoomProps) -> Html {
                 <div class="room-art">
                     <div class="room-scenery">
                         <div class="room-nook">
-                            <div class="fireplace-scene"><img src={if *lite {"./assets/fireplace.svg#still"} else {"./assets/fireplace.svg"}} alt=""/></div>
+                            <div class="room-garland" aria-hidden="true"></div>
+                            <div class="window-scene" aria-hidden="true"><img src={if *lite {"./assets/santa-window.svg#still"} else {"./assets/santa-window.svg"}} alt=""/></div>
                             <div class="reading-corner" aria-hidden="true"></div>
+                            <div class="room-shelf" aria-hidden="true"></div>
+                            <div class="fireplace-scene" aria-hidden="true"><img src={if *lite {"./assets/fireplace.svg#still"} else {"./assets/fireplace.svg"}} alt=""/></div>
                             <button type="button" class="room-companion" aria-label="Trò chuyện với Tiny" onclick={talk} aria-describedby="tiny-room-message">{art::tiny_actor(if completed{"excited"}else{["happy","wink","curious","cheerful"][*companion_tip]})}<span aria-hidden="true">{"Chạm Tiny ♡"}</span></button>
+                            <div class="record-dock" aria-hidden="true">
+                                <div class="record-stage">
+                                    <div class={classes!("vinyl-record",if *props.playing{"is-playing"}else{"is-paused"})}><span>{"NOËL"}<i></i></span></div>
+                                </div>
+                                <div class="record-portrait-frame"><img class="record-portrait" src={if *portrait_fallback {"./assets/character-original.png"} else {"./assets/character.png"}} alt="" width="290" height="283" onerror={portrait_error}/></div>
+                            </div>
                         </div>
-                        <div class="window-scene" aria-hidden="true"><img src={if *lite {"./assets/santa-window.svg#still"} else {"./assets/santa-window.svg"}} alt=""/></div>
-                        <div class="tree-scene"><MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.clone()}/><p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p></div>
+                        <div class="tree-scene">
+                            <div class="tree-rug" aria-hidden="true"></div>
+                            <MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.clone()}/>
+                            <p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p>
+                        </div>
                     </div>
                 </div>
             </div>
             <aside class="tiny-room-note"><span aria-hidden="true">{"✧ TINY"}</span><p id="tiny-room-message" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p><ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">{for props.content.wishes.iter().enumerate().map(|(i,w)|html!{<li><button type="button" class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|i)} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>})}</ol></aside>
+            <tiny-rhythm></tiny-rhythm>
             <footer class="scene-footer room-footer"><button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button><span>{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
                 if completed{<div class="room-replay-controls"><button id="replay-finale" class="pill-button" onclick={replay}>{"✧ Xem lại đoạn kết"}</button><button id="reset-gifts" class="pill-button" onclick={reset.clone()}>{"↺ Gói lại quà"}</button></div>}
             </footer>
-            </div>
-            <div class="record-dock" aria-hidden="true">
-                <div class="record-stage">
-                    {art::sparkle_field(12, 11)}
-                    <div class={classes!("vinyl-record",if *props.playing{"is-playing"}else{"is-paused"})}><span>{"NOËL"}<i></i></span></div>
-                    <span class="record-note record-note-one">{"♪"}</span><span class="record-note record-note-two">{"♫"}</span><span class="record-note record-note-three">{"♬"}</span>
-                </div>
-                <div class="record-portrait-frame"><img class="record-portrait" src={if *portrait_fallback {"./assets/character-original.png"} else {"./assets/character.png"}} alt="" width="290" height="283" onerror={portrait_error}/></div>
             </div>
             <dialog ref={wish_ref} id="wish-dialog" class={classes!("wish-dialog",format!("is-wish-{}",selected.unwrap_or(0)))} aria-labelledby="wish-title" aria-describedby="wish-message" onclose={on_wish_close} onclick={backdrop}>
                 <button id="close-wish" class="dialog-close" aria-label="Đóng lời chúc" onclick={close_wish.clone()}>{"×"}</button>

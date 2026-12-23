@@ -16,9 +16,11 @@ try {
   await api.until('document.documentElement.dataset.appReady === "true"');
   await check('Full motion starts even with OS reduction; intro has an explicit control', `document.documentElement.dataset.motion === 'full' && !!document.querySelector('#intro-motion-toggle')`);
   await check('Tiny has independently animated body, head, arms, hat and scarf', `['.tiny-bob','.tiny-motion','.tiny-head','.tiny-arm-left','.tiny-arm-right','.tiny-hat','.tiny-scarf'].every(s=>document.querySelector(s).getAnimations().some(a=>a.playState==='running'))`);
-  await api.eval(`window.bob=document.querySelector('.tiny-bob');window.dance=bob.getAnimations()[0];window.phase=dance.currentTime;window.matrix=getComputedStyle(bob).transform`);
-  await delay(180);
-  await check('Tiny transform actually changes over time', `getComputedStyle(bob).transform!==matrix`);
+  await api.eval(`window.bob=document.querySelector('.tiny-bob');window.dance=bob.getAnimations()[0];window.phase=dance.currentTime`);
+  await api.until(`bob.getAnimations()[0]?.currentTime > 80`, 8000);
+  await api.eval(`window.matrix=getComputedStyle(bob).transform;window.phase=dance.currentTime`);
+  await delay(220);
+  await check('Tiny transform actually changes over time', `getComputedStyle(bob).transform!==matrix && dance.currentTime>phase`);
   await api.key('Enter', 'Enter', 13);
   await delay(70);
   await api.key('Enter', 'Enter', 13);
@@ -47,8 +49,10 @@ try {
   await api.eval(`song.currentTime=40`);
   await api.click('#play-button');
   await check('Repeated play also restarts at zero', `!song.paused&&song.currentTime<2`);
-  await api.click('#open-music-settings');
-  await check('Thirty music suggestions use honest search labels', `document.querySelectorAll('.noel-tracklist li').length===30&&!document.querySelector('.noel-playlist summary').textContent.includes('đang hot')`);
+  await api.click('#open-playlist');
+  await api.until(`document.querySelector('#playlist-dialog').open`);
+  await check('Forty-two music suggestions use honest search labels', `document.querySelectorAll('.noel-tracklist li').length===42&&!document.querySelector('.playlist-sub').textContent.includes('đang hot')&&!document.querySelector('.playlist-sub').textContent.includes('viral')`);
+  await api.key('Escape', 'Escape', 27);
   assert.deepEqual(api.errors, []);
   console.log(`${checks.length} checks passed; no runtime exceptions`);
 } finally {

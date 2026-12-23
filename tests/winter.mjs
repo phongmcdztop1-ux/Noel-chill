@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { launch,delay } from './cdp.mjs';
-import { finishStory } from './story.mjs';
+import { finishStory, openStudio } from './story.mjs';
 
 const api=await launch();
 const checks=[];
@@ -13,7 +13,11 @@ const ok=async (name,condition)=>{
 const ready=()=>api.until('document.documentElement.dataset.appReady==="true"');
 const escape=()=>api.key('Escape','Escape',27);
 const step=i=>api.until(`document.querySelector('.decor-shell')?.dataset.step==='${i}'`);
-const motion=value=>api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value}]});
+const motion=async value=>{
+  await api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value}]});
+  const reduce=value==='reduce';
+  try{await api.eval(`document.documentElement.dataset.motion='${reduce?'reduce':'full'}';try{localStorage.setItem('noel-motion-v1','${reduce?'reduce':'full'}')}catch{}`)}catch{}
+};
 const open=async()=>{await api.click('.winter-launch');await api.until('document.querySelector(".winter-panel").open');};
 async function scenery(lite){
   await api.until(`[...document.querySelectorAll('.room-scenery img')].every(i=>i.complete&&i.naturalWidth)`);
@@ -38,9 +42,11 @@ const room=async()=>{
 try {
   await api.viewport(1440,900);await motion('reduce');
   const {identifier}=await api.send('Page.addScriptToEvaluateOnNewDocument',{source:`Object.defineProperties(navigator,{hardwareConcurrency:{value:8},deviceMemory:{value:8},connection:{value:{saveData:false}}})`});
-  await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8080/');await ready();
-  for(let i=0;i<7;i++){await api.key('Enter','Enter',13);await delay(60);}
+  await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8080/');await ready();await motion('reduce');
+  await api.eval('document.getElementById("intro").focus()');
+  await openStudio(api);
   await step(0);
+  await api.eval(`window.studioTiny0=document.querySelector('.decor-tiny p')?.textContent||'';void 0`);
   await api.eval(`window.hit=selector=>{const e=document.querySelector(selector),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}`);
   await api.click('label:has(#decor-shape-1)');
   for(let i=0;i<8;i++){
@@ -91,7 +97,11 @@ try {
   await api.click('#decor-step-3');await step(3);
   await api.until(`document.querySelector('[data-peg="0"]').style.left==='${pinX}'`);
   await ok('All memories rotate into view on spiral branches and return with the original shape',`document.querySelectorAll('.memory-pin:not([hidden])').length===3`);
-  await api.click('.decor-tiny-actor');await ok('Tiny speaks in the studio','!!document.querySelector(".tiny-message")');
+  await ok('Tiny speaks in the studio',`(()=>{
+    const p=document.querySelector('.decor-tiny p');if(!p)return false;
+    const cs=getComputedStyle(p),r=p.getBoundingClientRect(),text=p.textContent.trim();
+    return p.getAttribute('aria-live')==='polite'&&text.length>10&&text!==window.studioTiny0&&r.width>1&&r.height>1&&cs.visibility!=='hidden'&&Number(cs.opacity)>0;
+  })()`);
   await open();await api.click('[data-tab=settings]');await api.click('[name=sounds]');
   await api.until('document.querySelector(".winter-status").textContent.includes("Đã bật")');
   await api.click('[data-action=music]');await api.click('[name=sounds]');

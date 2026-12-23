@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="440" height="600" viewBox="0 0 440 600" fill="none" role="img" aria-label="Cây thông Giáng sinh xanh đậm với ngôi sao vàng và dây đèn ấm">
+<svg id="still" xmlns="http://www.w3.org/2000/svg" width="440" height="600" viewBox="0 0 440 600" fill="none" role="img" aria-label="Cây thông Giáng sinh xanh đậm trong chậu gỗ óc chó với ngôi sao vàng và dây đèn ấm">
   <defs>
     <linearGradient id="ct-pine" x1="130" y1="90" x2="319" y2="532" gradientUnits="userSpaceOnUse">
       <stop stop-color="#315E53"/><stop offset=".48" stop-color="#174A42"/><stop offset="1" stop-color="#123B36"/>
@@ -7,7 +7,7 @@
       <stop stop-color="#477063"/><stop offset="1" stop-color="#1C4941"/>
     </linearGradient>
     <linearGradient id="ct-pot" x1="177" y1="535" x2="269" y2="587" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#AC7360"/><stop offset=".46" stop-color="#8E5245"/><stop offset="1" stop-color="#643A34"/>
+      <stop stop-color="#C18B62"/><stop offset=".46" stop-color="#95603F"/><stop offset="1" stop-color="#583427"/>
     </linearGradient>
     <linearGradient id="ct-gold" x1="201" y1="19" x2="239" y2="69" gradientUnits="userSpaceOnUse">
       <stop stop-color="#FFF0B0"/><stop offset=".48" stop-color="#F6CD68"/><stop offset="1" stop-color="#C38C35"/>
@@ -39,16 +39,17 @@
   <style>
     .ct-star{transform-box:fill-box;transform-origin:center;animation:ct-star-pulse 4.8s ease-in-out infinite}
     @keyframes ct-star-pulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:1;transform:scale(1.045)}}
+    :target .ct-star{animation:none}
     @media(prefers-reduced-motion:reduce){.ct-star{animation:none}}
   </style>
   <ellipse cx="222" cy="585" rx="80" ry="7" fill="#593B2D" opacity=".12" filter="url(#ct-ground-soft)"/>
-  <path d="M205 490C210 517 208 540 206 553L235 553C232 533 235 511 239 490Z" fill="#684B3A"/>
-  <path d="M216 513 217 544M227 508 225 546" stroke="#AA8060" stroke-width="2" opacity=".48" stroke-linecap="round"/>
+  <path d="M205 490C210 517 208 540 206 553L235 553C232 533 235 511 239 490Z" fill="#6E4C37"/>
+  <path d="M216 513 217 544M227 508 225 546" stroke="#C99A74" stroke-width="2" opacity=".5" stroke-linecap="round"/>
   <path d="M174 537 269 537 259 578Q223 594 185 578Z" fill="url(#ct-pot)"/>
-  <path d="M180 542 189 575Q198 580 205 580L199 542Z" fill="#D0977A" opacity=".2"/>
-  <path d="M172 532Q221 523 272 532L271 545Q221 552 173 544Z" fill="#A66F59"/>
-  <path d="M176 533Q222 528 268 534" stroke="#D2A285" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-  <path d="M191 577Q223 586 255 577" stroke="#5D3832" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+  <path d="M180 542 189 575Q198 580 205 580L199 542Z" fill="#E0B48C" opacity=".24"/>
+  <path d="M172 532Q221 523 272 532L271 545Q221 552 173 544Z" fill="#B17B55"/>
+  <path d="M176 533Q222 528 268 534" stroke="#E6BE93" stroke-width="2" stroke-linecap="round" opacity=".72"/>
+  <path d="M191 577Q223 586 255 577" stroke="#4C2B20" stroke-width="2" stroke-linecap="round" opacity=".5"/>
   <g fill="url(#ct-pine)" filter="url(#ct-branch-shadow)">
     <path d="M219 349C188 374 171 397 149 414 121 435 111 462 80 480L92 480C75 497 59 508 39 518 65 523 79 520 99 517L87 528C118 530 137 519 154 518L142 530C174 535 192 526 214 529 240 536 256 532 276 527L292 533C310 530 319 525 328 521L348 530 344 518C365 525 386 523 401 516 374 503 355 481 348 467L360 471C333 450 322 430 300 412 273 390 252 373 237 349Z"/>
     <path d="M218 286C190 307 175 336 151 350 126 369 117 397 93 411L104 412C86 430 77 438 59 448 78 454 98 448 112 443L103 456C128 456 150 446 163 445L151 457C176 459 199 449 217 453 239 458 254 453 270 450L285 457 297 448C315 453 331 451 343 447L359 450C343 436 333 423 327 411L339 416C318 399 308 382 291 365 271 344 253 314 235 288Z"/>

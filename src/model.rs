@@ -47,11 +47,17 @@ pub static MUSIC_CONFIG: MusicConfig = MusicConfig {
     loop_track: true,
 };
 
-/// Curated Vietnamese Christmas playlist for the 2026 season.
+/// Curated Christmas listening suggestions for the 2026 season: 42 entries made up
+/// of the original 30 kept intact plus 12 additions from 2026 (8 Vietnamese /
+/// Vietnamese-artist picks, then 4 international releases).
 ///
-/// Recordings are not bundled with this list. Entries open YouTube search results;
-/// the search provider decides which uploads appear. Sources and limitations are
-/// recorded in MUSIC_SOURCES.md; these suggestions are not a popularity chart.
+/// Recordings are not bundled with this list. Each "Nghe" action opens YouTube
+/// search results in a new tab; the search provider decides which uploads appear,
+/// including covers or unofficial re-uploads. Sources and limitations are recorded
+/// in README.md; these suggestions are not a popularity chart or ranking.
+/// The last four additions are international 2026 releases tagged "QUỐC TẾ 2026";
+/// the Vietnamese additions carry honest labels such as "MỚI 2026" and
+/// "SÁNG TÁC MỚI" (see README.md for the full tag list).
 pub struct NoelTrack {
     pub title: &'static str,
     pub artist: &'static str,
@@ -302,9 +308,107 @@ pub static NOEL_TRACKS: &[NoelTrack] = &[
         note: "Một lựa chọn vui cho các bé, bổ sung bên cạnh nhóm pop và remix.",
         query: "Ông Già Noel Vui Tính Nguyễn Quốc Việt",
     },
+    // 12 mục bổ sung (đối chiếu 23/12/2026, nguồn chi tiết trong README.md).
+    // Không gắn nhãn xếp hạng hay "viral"; mục quốc tế được đánh dấu rõ ở tag.
+    NoelTrack {
+        title: "Thế giới này sẽ dịu dàng với em",
+        artist: "Kai Đinh, MIN & Hoàng Tôn",
+        year: "2026",
+        tag: "MỚI 2026",
+        note: "Phát hành tối 8/12/2026 theo Saobiz; nối tiếp loạt sản phẩm Giáng sinh của Kai Đinh (EP mùa ôm ôm 2025).",
+        query: "Kai Đinh MIN Hoàng Tôn Thế giới này sẽ dịu dàng với em",
+    },
+    NoelTrack {
+        title: "ĐÊM NOEL",
+        artist: "Vương Thảo Như",
+        year: "2026",
+        tag: "MỚI 2026",
+        note: "Đĩa đơn Giáng sinh 2026 trên Spotify; gợi ý cho không khí đêm 24/12.",
+        query: "Vương Thảo Như ĐÊM NOEL 2026",
+    },
+    NoelTrack {
+        title: "MERRY CHRISTMAS!",
+        artist: "Em Như · Vương Thảo Như",
+        year: "2026",
+        tag: "NOEL REMIX 2026",
+        note: "Nằm trong tuyển tập Noel Remix 2026 gồm 6 sáng tác mới, giới thiệu trên trang chính thức của Em Như (kèm hashtag Vương Thảo Như).",
+        query: "Em Như Vương Thảo Như MERRY CHRISTMAS 2026",
+    },
+    NoelTrack {
+        title: "This Christmas",
+        artist: "JYT",
+        year: "2026",
+        tag: "R&B · POP",
+        note: "Đĩa đơn Giáng sinh 2026 trên Apple Music và Spotify; chưa có số liệu xếp hạng tại Việt Nam.",
+        query: "JYT This Christmas 2026",
+    },
+    NoelTrack {
+        title: "Phố Vui Giáng Sinh",
+        artist: "Phan Hằng · Soong Music",
+        year: "2026",
+        tag: "GIÁNG XUÂN",
+        note: "Sản phẩm của Phan Hằng và nhóm sáng tác/hoà âm độc lập Soong Music, phát hành ngày 6/12/2026; chưa có số liệu thị trường.",
+        query: "Phan Hằng Soong Music Phố Vui Giáng Sinh",
+    },
+    NoelTrack {
+        title: "Giáng Sinh Mình Có Nhau",
+        artist: "Võ Thanh Phụng",
+        year: "2026",
+        tag: "SÁNG TÁC MỚI",
+        note: "Sáng tác độc lập đăng trên kênh YouTube cá nhân; lượt xem còn khiêm tốn tại thời điểm đối chiếu, gợi ý để nghe thử.",
+        query: "Võ Thanh Phụng Giáng Sinh Mình Có Nhau 2026",
+    },
+    NoelTrack {
+        title: "Hẹn Em Đêm Giáng Sinh",
+        artist: "Võ Thanh Phụng",
+        year: "2026",
+        tag: "SÁNG TÁC MỚI",
+        note: "Sáng tác độc lập năm 2026 của Võ Thanh Phụng trên kênh YouTube cá nhân; nghe thử trước khi chọn bản thu yêu thích.",
+        query: "Võ Thanh Phụng Hẹn Em Đêm Giáng Sinh 2026",
+    },
+    NoelTrack {
+        title: "Giáng Sinh Trao Yêu Thương",
+        artist: "Võ Thanh Phụng",
+        year: "2026",
+        tag: "SÁNG TÁC MỚI",
+        note: "Sáng tác độc lập năm 2026 trên kênh YouTube cá nhân của tác giả; lượt xem còn khiêm tốn, không phải bản phát hành của nhãn lớn.",
+        query: "Võ Thanh Phụng Giáng Sinh Trao Yêu Thương 2026",
+    },
+    NoelTrack {
+        title: "Calico Christmas",
+        artist: "Lana Del Rey",
+        year: "2026",
+        tag: "QUỐC TẾ 2026",
+        note: "Ca khúc Giáng sinh đầu tiên của Lana Del Rey, phát hành ngày 3/12/2026 theo Tuổi Trẻ; chưa có nguồn về thứ hạng.",
+        query: "Lana Del Rey Calico Christmas",
+    },
+    NoelTrack {
+        title: "take me home (4 christmas)",
+        artist: "Olivia Rodrigo",
+        year: "2026",
+        tag: "QUỐC TẾ 2026",
+        note: "Một trong hai sáng tác Giáng sinh đầu tay của Olivia Rodrigo trong tháng 12/2026, có MV riêng (Tuổi Trẻ); chưa có nguồn về thứ hạng.",
+        query: "Olivia Rodrigo take me home 4 christmas",
+    },
+    NoelTrack {
+        title: "Christmas Came Early",
+        artist: "LISA (BLACKPINK)",
+        year: "2026",
+        tag: "QUỐC TẾ 2026",
+        note: "Ca khúc pop được LISA giới thiệu lần đầu ở phần encore đêm diễn Viva La Lisa tại Las Vegas (Tuổi Trẻ).",
+        query: "LISA Christmas Came Early",
+    },
+    NoelTrack {
+        title: "Christmas Wonderland",
+        artist: "Ava Max",
+        year: "2026",
+        tag: "QUỐC TẾ 2026",
+        note: "Bản dance-pop Giáng sinh 2026 của Ava Max, nối tiếp Christmas Without You (2020) và 1 Wish (2024), theo Tuổi Trẻ.",
+        query: "Ava Max Christmas Wonderland",
+    },
 ];
 
-/// Lời thoại mở đầu, đi từng câu khi người dùng chạm (kiểu mẫu.html).
+/// Lời thoại mở đầu, đi từng câu khi người dùng chạm.
 pub static INTRO_STORY: &[&str] = &[
     "đợi chút xíu nha...",
     "này cậu gì ơi",
@@ -650,7 +754,7 @@ pub static LYRICS: &[Lyric] = &[
     },
     Lyric {
         time: 175.87,
-        text: "U la trời",
+        text: "U là trời",
     },
     Lyric {
         time: 176.90,

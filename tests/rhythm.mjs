@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { launch, delay } from './cdp.mjs';
+import { finishStory } from './story.mjs';
 const api=await launch(),checks=[];
 const check=async(name,expression)=>{assert.ok(await api.eval(expression),name);checks.push(name);console.log('PASS',name);};
 try{
+  await api.viewport(1440,900);
   await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8081/');
   await api.until('document.documentElement.dataset.appReady==="true"');
+  // The rhythm control only exists in the room, so reach it through the real story and gift hold.
+  await api.eval(`document.documentElement.dataset.motion='reduce';try{localStorage.setItem('noel-motion-v1','reduce')}catch{}`);
+  await finishStory(api);
+  const gift=await api.center('#open-gift');
+  await api.mouse('mousePressed',gift.x,gift.y,{button:'left',clickCount:1});await delay(1750);
+  await api.mouse('mouseReleased',gift.x,gift.y,{button:'left',clickCount:1});
+  await api.until('!!document.querySelector("#room") && !!document.querySelector("tiny-rhythm button")');
+  // Bass analysis is suspended while motion is reduced; switch to full motion for the live checks.
+  await api.eval(`document.documentElement.dataset.motion='full';try{localStorage.setItem('noel-motion-v1','full')}catch{}`);await delay(80);
   await api.run(async()=>{
     // Known 90 Hz PCM signal verifies the complete browser audio path.
     const sampleRate=44100,count=sampleRate*8,buffer=new ArrayBuffer(44+count*2),view=new DataView(buffer);

@@ -7,7 +7,10 @@ const api=await launch();
 const report={checks:[],layouts:[],errors:[]};
 const ok=(name,value)=>{assert.ok(value,name);report.checks.push(name);console.log('PASS',name);};
 const base=process.env.NOEL_URL||'http://127.0.0.1:8080/';
-const reduced=reduce=>api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduce?'reduce':'no-preference'}]});
+const reduced=async reduce=>{
+  await api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduce?'reduce':'no-preference'}]});
+  try{await api.eval(`document.documentElement.dataset.motion='${reduce?'reduce':'full'}';try{localStorage.setItem('noel-motion-v1','${reduce?'reduce':'full'}')}catch{}`)}catch{}
+};
 const design=shape=>`tree-v2~${shape}~0~78~0~0~80~0~32~0~0~0~0~Room~0`;
 
 async function room(shape){
@@ -39,7 +42,7 @@ async function sample(){return api.eval(`(()=>{
 
 try{
   await api.viewport(320,568,true);await reduced(true);await api.goto(base);
-  await api.until('document.documentElement?.dataset.appReady === "true"');
+  await api.until('document.documentElement?.dataset.appReady === "true"');await reduced(true); await api.eval('document.getElementById("intro").focus()');
   const layouts=[];
   for(let shape=0;shape<4;shape++){
     await room(shape);const result=await sample();report.layouts.push(result);layouts.push(result);

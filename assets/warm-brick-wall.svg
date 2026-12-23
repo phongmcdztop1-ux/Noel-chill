@@ -1,26 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="112" viewBox="0 0 240 112">
+<svg id="still" xmlns="http://www.w3.org/2000/svg" width="240" height="112" viewBox="0 0 240 112" fill="none" role="img" aria-label="Tường gạch đất nung ấm với mạch vữa nâu và vân sáng champagne, lát lặp liền mạch">
   <defs>
-    <linearGradient id="clay" x2="0" y2="1">
-      <stop stop-color="#cf9a70"/>
-      <stop offset="1" stop-color="#b87d57"/>
+    <linearGradient id="bw-clay" x1=".12" y1="0" x2=".88" y2="1">
+      <stop stop-color="#D59D75"/><stop offset=".52" stop-color="#BC815B"/><stop offset="1" stop-color="#9A6143"/>
     </linearGradient>
-    <linearGradient id="pale-clay" x2="0" y2="1">
-      <stop stop-color="#d8a87d"/>
-      <stop offset="1" stop-color="#c08a61"/>
+    <linearGradient id="bw-pale" x1=".12" y1="0" x2=".88" y2="1">
+      <stop stop-color="#E4B68B"/><stop offset=".52" stop-color="#CD9769"/><stop offset="1" stop-color="#AC7450"/>
     </linearGradient>
+    <linearGradient id="bw-deep" x1=".12" y1="0" x2=".88" y2="1">
+      <stop stop-color="#C48C65"/><stop offset=".52" stop-color="#A56B4A"/><stop offset="1" stop-color="#845237"/>
+    </linearGradient>
+    <pattern id="bw-grain" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="2" r=".45" fill="#FFE7C6" opacity=".5"/>
+      <circle cx="5.5" cy="6" r=".5" fill="#5A3625" opacity=".35"/>
+      <path d="M3 4.6h1.4" stroke="#FFE7C6" stroke-width=".5" stroke-linecap="round" opacity=".35"/>
+    </pattern>
   </defs>
-  <path fill="#a9714f" d="M0 0h240v112H0z"/>
-  <g stroke="#7d4f35" stroke-opacity=".28" stroke-width="1">
-    <rect x="3" y="3" width="114" height="49" rx="3" fill="url(#clay)"/>
-    <rect x="123" y="3" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
-    <rect x="-57" y="59" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
-    <rect x="63" y="59" width="114" height="49" rx="3" fill="url(#clay)"/>
-    <rect x="183" y="59" width="114" height="49" rx="3" fill="url(#pale-clay)"/>
+
+  <!-- Mortar bed: stays seamless on all four edges (240 x 112 tile) -->
+  <rect width="240" height="112" fill="#85523B"/>
+
+  <!-- Brick faces: each brick is 114 x 49 with 6 px joints, rows offset by half -->
+  <g stroke="#5E3A28" stroke-opacity=".34" stroke-width="1">
+    <rect x="3" y="3" width="114" height="49" rx="3.5" fill="url(#bw-clay)"/>
+    <rect x="123" y="3" width="114" height="49" rx="3.5" fill="url(#bw-pale)"/>
+    <rect x="-57" y="59" width="114" height="49" rx="3.5" fill="url(#bw-pale)"/>
+    <rect x="63" y="59" width="114" height="49" rx="3.5" fill="url(#bw-deep)"/>
+    <rect x="183" y="59" width="114" height="49" rx="3.5" fill="url(#bw-pale)"/>
   </g>
-  <g fill="none" stroke="#ffe3bb" stroke-opacity=".38" stroke-linecap="round">
-    <path d="M8 7h102M128 7h102M2 63h48M68 63h102M188 63h48"/>
+
+  <!-- Relief: champagne top rim, soft bottom bevel, contact shadow in the mortar -->
+  <g stroke-linecap="round" fill="none">
+    <g stroke="#FFE7C6" stroke-width="1.6" opacity=".42">
+      <path d="M11 6.2H108M131 6.2H228M-48 62.2H50M72 62.2H168M192 62.2H288"/>
+    </g>
+    <g stroke="#FFE7C6" stroke-width="1.2" opacity=".22">
+      <path d="M6.2 11V44M126.2 11V44M-53.8 67V100M66.2 67V100M186.2 67V100"/>
+    </g>
+    <g stroke="#6A3E2B" stroke-width="3" opacity=".26">
+      <path d="M11 48.2H108M131 48.2H228M-48 104.2H50M72 104.2H168M192 104.2H288"/>
+    </g>
+    <g stroke="#40251A" stroke-width="2" opacity=".36">
+      <path d="M-1 54.6H121M119 54.6H241M-59 110.6H61M61 110.6H181M179 110.6H301"/>
+    </g>
   </g>
-  <g fill="none" stroke="#5e3a26" stroke-opacity=".16" stroke-linecap="round">
-    <path d="m14 39 29-1m32-19 25 1m37 21 33-1m-99 55 35 1m20-17 24-1m48 17 24 1M10 81l22 1"/>
+
+  <!-- Hand-made character: hairline cracks and pale clay flecks kept inside bricks -->
+  <g stroke-linecap="round" fill="none">
+    <g stroke="#6E4530" stroke-width="1" opacity=".22">
+      <path d="M22 22l16-1M52 34l11 1M84 16l18-1M98 41l9-1M140 20l14 1M176 40l13-1M204 18l8 1M-30 78l14 1M2 70l10-1M30 94l11-1M78 80l12-1M108 72l15 1M140 92l12-1M158 70l8 1M198 82l12 1M226 72l14-1M258 94l10-1"/>
+    </g>
+    <g stroke="#FFE9CB" stroke-width="1.2" opacity=".28">
+      <path d="M30 12h12M70 44h9M106 28h6M150 45h10M188 13h12M-20 98h12M18 78h14M88 98h10M126 82h12M152 100h10M210 98h12M244 79h10M266 100h12"/>
+    </g>
   </g>
+
+  <!-- Editorial paper grain; 8 px pattern divides 240 x 112 exactly -->
+  <rect width="240" height="112" fill="url(#bw-grain)" opacity=".55"/>
 </svg>

@@ -14,42 +14,49 @@
 .winter-accents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:6px}
 .winter-check,.winter-link{display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid #e9deb62e;font-size:.74rem;text-align:left;cursor:pointer}
 .winter-check:has(:checked){border-color:var(--shine);background:#edd89c12}
+.winter-check:has(input:focus-visible){border-color:var(--shine);background:#edd89c12;box-shadow:0 0 0 2px #ffd98f59}
 .winter-check input{accent-color:var(--shine);width:16px;height:16px;flex:none}
 .winter-link{color:var(--shine);margin:10px 0;background:#cfac5c10}
-.winter-launch,.winter-panel button,.exit-winter-view{min-height:44px;min-width:44px;padding:7px 13px;border:1px solid #ecd79d57;border-radius:24px;color:#fae6b9;font-size:.76rem;line-height:1.5;background:#163633}
-.winter-launch{white-space:nowrap;padding:4px 11px;background:#ffffff06;color:var(--shine)}
-.winter-launch>span:first-child{font-size:1.1rem;vertical-align:middle}
-.winter-panel{position:fixed;inset:0;margin:auto;width:min(490px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:clamp(13px,4vw,26px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,var(--pine),#0c2325 75%);color:#fcf2d9;border-radius:23px;border:1px solid #f0cd8b99;box-shadow:0 24px 100px #0008;text-align:left;font:400 .83rem/1.65 'Be Vietnam Pro',sans-serif;white-space:normal}
+.winter-launch,.winter-panel button,.exit-winter-view{min-height:44px;min-width:44px;padding:7px 13px;border:1px solid #ecd79d57;border-radius:24px;color:#fae6b9;font-size:.76rem;line-height:1.5;background:#163633;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+.winter-launch{display:inline-flex;align-items:center;justify-content:center;gap:.15em;white-space:nowrap;padding:4px 11px;background:#ffffff06;color:var(--shine)}
+.winter-launch>span:first-child{font-size:1.1rem;line-height:1}
+.winter-panel{position:fixed;inset:0;margin:auto;width:min(490px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:clamp(13px,4vw,26px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,var(--pine),#0c2325 75%);color:#fcf2d9;border-radius:23px;border:1px solid #f0cd8b99;box-shadow:0 24px 100px #0008;text-align:left;font:400 .83rem/1.65 'Be Vietnam Pro',sans-serif;white-space:normal;overflow-wrap:anywhere}
 .winter-panel::backdrop{background:#041415c7;backdrop-filter:blur(7px)}
 .winter-panel [hidden],.memory-pin[hidden]{display:none!important}
 .winter-panel header,.winter-panel nav,.winter-album>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .winter-panel header small{letter-spacing:.18em;color:var(--shine);font-size:.62rem}
 .winter-panel h2{font:1.8rem/1.4 var(--script);margin:0}
-.winter-panel header button{font-size:1.45rem;padding:0}
+.winter-panel header button{font-size:1.45rem;line-height:1;padding:0;flex:none}
 .winter-panel nav{margin:16px 0}
-.winter-panel nav button{flex:1;padding:6px 3px;font-size:.72rem}
+.winter-panel nav button{flex:1;min-width:0;padding:6px 3px;font-size:.72rem}
 .winter-panel section,.winter-panel label:not(.winter-check){display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .winter-panel label:not(.winter-check){gap:4px}
 .winter-panel p{margin:0;font-size:.77rem;color:#d6ddcc;overflow-wrap:anywhere;white-space:pre-wrap}
 .winter-panel p.winter-status:not(:empty){color:var(--shine);margin-top:12px}
-.winter-panel input:not([type=checkbox]),.winter-panel textarea{width:100%;min-width:0;color:inherit;font:inherit;border-radius:10px;padding:9px 10px;resize:vertical;background:#02191b80;border:1px solid #fff3}
+.winter-panel input:not([type=checkbox]),.winter-panel textarea{width:100%;min-width:0;color:inherit;font:inherit;border-radius:10px;padding:9px 10px;resize:vertical;background:#02191b80;border:1px solid #fff3;caret-color:var(--shine)}
+.winter-panel textarea{min-height:44px}
 .winter-panel textarea::placeholder,.winter-panel input::placeholder{color:#b3c4bc}
-.winter-panel input::file-selector-button{border:none;background:#f7e7c4;color:#163633;padding:8px;border-radius:8px}
+.winter-panel input[type=file]{cursor:pointer}
+.winter-panel input::file-selector-button{border:none;background:#f7e7c4;color:#163633;padding:8px;border-radius:8px;font:inherit;font-size:.74rem;cursor:pointer}
+.winter-panel input::file-selector-button:hover{background:#fff2d8}
+.winter-panel :is(input:not([type=checkbox]),textarea):focus{border-color:var(--shine);background:#02191bcc}
 .winter-panel :is(.winter-primary,[aria-pressed=true]){background:var(--shine);color:#122827;font-weight:600}
 .winter-album:empty{display:none}
-.winter-album>div{margin-bottom:6px}
-.winter-album>div button:first-child{padding:3px;line-height:0;border-radius:6px}
-.winter-album img{width:46px;height:46px;object-fit:cover}
-.winter-panel figure{margin:0;padding:16px;background:#fff6e3;color:#562e25;border-radius:4px;box-shadow:0 7px 18px #0003}
-.winter-panel figure img{width:100%;max-height:50dvh;object-fit:contain}
+.winter-album>div{margin-bottom:6px;padding:4px;border:1px solid #f0cd8b26;border-radius:12px;background:#02191b40}
+.winter-album>div button:first-child{padding:3px;line-height:0;border-radius:8px;overflow:hidden;flex:none}
+.winter-album>div input{flex:1 1 60px;width:auto}
+.winter-album>div button:last-child{flex:none;padding:6px 10px;font-size:.7rem}
+.winter-album img{width:46px;height:46px;object-fit:cover;border-radius:5px}
+.winter-panel figure{margin:0;padding:16px;background:#fff6e3;color:#562e25;border-radius:6px;box-shadow:0 7px 18px #0003}
+.winter-panel figure img{display:block;width:100%;max-height:50dvh;object-fit:contain;margin:0 auto 10px;border-radius:4px}
 .winter-panel figcaption{white-space:pre-wrap;overflow-wrap:anywhere;text-align:center}
-.winter-panel .snow-globe{display:grid;place-items:center;position:relative;isolation:isolate;width:min(210px,67vw);aspect-ratio:1;margin:10px auto 22px;border:3px solid #c9efffba;border-radius:50%;background:radial-gradient(ellipse at 25% 18%,#fff9,transparent 24%),url('./assets/santa-window.svg') center 45%/85% no-repeat,linear-gradient(#183e5b,#7cabc4);box-shadow:inset -9px -10px 15px #fff6,0 0 34px #9cdfff45}
+.winter-panel .snow-globe{display:grid;place-items:center;position:relative;isolation:isolate;width:min(210px,67vw);aspect-ratio:1;margin:10px auto 22px;border:3px solid #c9efffba;border-radius:50%;cursor:pointer;touch-action:manipulation;background:radial-gradient(ellipse at 25% 18%,#fff9,transparent 24%),url('./assets/santa-window.svg') center 45%/85% no-repeat,linear-gradient(#183e5b,#7cabc4);box-shadow:inset -9px -10px 15px #fff6,0 0 34px #9cdfff45}
 .snow-globe::before{content:'';position:absolute;bottom:-8%;width:70%;height:16%;background:linear-gradient(#d0a667,#7f4330 47%,#4e291f 75%,#ebc37f);border-radius:8px;box-shadow:0 8px 12px #0004}
 .snow-globe span{position:absolute;inset:0;border-radius:50%;background-image:radial-gradient(white 1.5px,transparent 2px),radial-gradient(white 1px,transparent 1.5px);background-size:31px 42px,23px 31px;background-position:0 0,5px 12px}
 .snow-globe.swirling span{animation:flurry 2.6s ease-out}
 @keyframes flurry{from{rotate:-180deg;background-position:21px -250px,12px -180px}}
 .winter-panel [data-page=globe]{text-align:center}
-.winter-panel .globe-message{color:#ffe1ae;font-size:.92rem}
+.winter-panel .globe-message{color:#ffe1ae;font-size:.92rem;min-height:3.2em}
 .tree-drawing::before{content:'';position:absolute;inset:90% 20% 1%;background:radial-gradient(ellipse,#080d11aa,transparent 70%);pointer-events:none;z-index:-1}
 winter-keepsakes{position:absolute;inset:0;pointer-events:none;z-index:2}
 .memory-pin{position:absolute;pointer-events:auto;transform:translateX(-50%);line-height:1;color:#ffda72;filter:drop-shadow(0 1px 2px #3a1503);padding:0}
@@ -71,11 +78,14 @@ winter-keepsakes{position:absolute;inset:0;pointer-events:none;z-index:2}
 .room-companion,.decor-tiny-actor{pointer-events:auto;padding:0;z-index:2;border-radius:50%}
 .room-companion{left:55%;top:min(38%,calc(var(--scenery-offset) * .54));bottom:auto;width:max(44px,17%);height:clamp(44px,18%,85px)}
 .decor-tiny-actor{animation:peek 1.1s ease-out}
+.decor-tiny-actor,.decor-tiny>p{cursor:pointer;touch-action:manipulation}
 @keyframes peek{from{transform:translate(-60px,35px) rotate(-20deg)}}
 .tiny-asleep :is(.room-companion,.decor-tiny-actor) .tiny-eye{transform-box:fill-box;transform-origin:center;scale:1 .12}
 .tiny-asleep :is(.room-companion,.decor-tiny-actor):after{content:'z Z';position:absolute;top:0;right:0;color:#e0e8dc}
 .tiny-message,.decor-tiny[data-offering]:after{position:absolute;z-index:12;border:1px solid #d8c08c99;background:#faf1da;color:#2a4038;padding:11px 15px;border-radius:16px 16px 16px 3px;box-shadow:0 4px 14px #0002;max-width:min(310px,75vw);font-size:.8rem;line-height:1.65;pointer-events:none;white-space:normal}
 .tiny-message{top:calc(100% + 5px);right:10px;width:max-content}
+.decor-tiny .studio-tip{top:auto;right:auto;left:0;bottom:calc(100% + 8px);max-width:min(290px,calc(100vw - 30px));border-color:#e5c98f;background:#fff8e8;box-shadow:0 8px 22px #0004}
+.decor-tiny .studio-tip:empty{opacity:0}
 .decor-tiny[data-offering]:after{content:attr(data-offering);left:15px;bottom:95%;width:max-content}
 .is-celebrating .decor-tiny{opacity:1}
 .is-celebrating .decor-tiny-actor{animation:hop .35s ease-out alternate 4}
@@ -119,12 +129,13 @@ winter-keepsakes{position:absolute;inset:0;pointer-events:none;z-index:2}
 .winter-view .decor-workspace{display:none}
 .winter-view .decor-preview{height:100%;width:100%}
 .winter-view .decor-tree-viewport{inset:0;height:100%}
-.exit-winter-view{position:absolute;top:12px;right:12px;z-index:20}
+.exit-winter-view{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:20;background:#163633f2;box-shadow:0 6px 22px #0007}
 @media(max-width:1199px){.reading-corner{left:0;top:0;width:45%;height:min(26%,118px)}.room-companion{left:19%;top:min(12%,68px);height:clamp(44px,13%,72px)}}
-@media(max-width:950px){.winter-launch span+span{display:none}.winter-launch{padding:3px}.scene-room .header-actions{gap:5px}}
+@media(max-width:950px){.winter-launch span+span{display:none}.winter-launch{padding:3px;gap:0}.scene-room .header-actions{gap:5px}}
 @media(max-width:760px){.reading-corner{height:max(44px,min(25%,calc(100% - var(--player-bottom) - var(--player-height) - 6px)));background-position:center bottom}.room-companion{top:auto;left:1%;bottom:calc(var(--player-bottom) + var(--player-height) + 4px);height:clamp(44px,10%,64px)}}
 @media(max-height:500px) and (orientation:landscape){.reading-corner{left:38%;width:24%;height:30%}.room-companion{top:0;left:20%;bottom:auto;height:clamp(44px,23%,58px)}}
 @media(max-width:560px){.scene-room>.site-header{gap:4px;padding-inline:7px}.scene-room .header-actions>.pill-button{padding-inline:5px}.winter-check{padding:6px;font-size:.7rem}.decor-header{gap:6px}}
+@media(max-width:380px){.winter-panel{padding:12px;border-radius:19px}.winter-panel h2{font-size:1.55rem}.winter-panel nav{margin:12px 0}.winter-panel nav button{font-size:.66rem;padding:6px 2px}}
 @media(max-width:370px){.scene-room .wordmark{font-size:1rem}.scene-room .header-actions>.pill-button{font-size:.63rem}}
 html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *,html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *:before,html[data-motion="reduce"] :is(.winter-panel,.scene-room,.decor-dialog) *:after,html[data-motion="reduce"] .scene-room.is-entering:after{animation:none!important;transition:none!important}
 [data-lite] .fireplace-scene:before,[data-lite] .scene-room .sparkle-field span{animation:none}

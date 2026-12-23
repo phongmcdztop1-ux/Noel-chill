@@ -1,0 +1,629 @@
+/* ==========================================================================
+   Noël 2026 — Tiny's cinematic story (story.css)
+   Loads after styles.css, decor.css, winter.css and journey.css, so every
+   rule here refines the intro scene, the editorial dialogue card and the
+   gift finale without touching the other scenes.
+   Motion budget: transform + opacity only. Everything stops under
+   html[data-motion="reduce"] and pauses under html[data-page-hidden].
+   ========================================================================== */
+
+/* ---------- 1. Scene canvas: per-act backdrop + lighting ---------- */
+#intro.scene-intro{
+  position:relative;
+  background:radial-gradient(ellipse 100% 78% at 50% 40%,#21483f 0%,#102a2c 48%,#081a22 100%);
+  overflow:clip;
+}
+#intro.scene-intro[data-chapter="night"]{background:radial-gradient(ellipse 120% 85% at 76% 12%,#1d3f52 0%,#0e2834 42%,#07151f 100%)}
+#intro.scene-intro[data-chapter="cozy"]{background:radial-gradient(ellipse 105% 80% at 22% 28%,#34463a 0%,#143231 48%,#091c22 100%)}
+#intro.scene-intro[data-chapter="letter"]{background:radial-gradient(ellipse 100% 78% at 70% 30%,#28423a 0%,#112b2d 50%,#081a21 100%)}
+#intro.scene-intro[data-chapter="forest"]{background:radial-gradient(ellipse 115% 82% at 50% 20%,#1c4739 0%,#0f2c2b 48%,#071820 100%)}
+#intro.scene-intro[data-chapter="workshop"]{background:radial-gradient(ellipse 110% 78% at 50% 74%,#3a3527 0%,#16302d 46%,#091a22 100%)}
+#intro.scene-intro[data-chapter="gift"]{background:radial-gradient(ellipse 95% 75% at 50% 44%,#2e4b3b 0%,#112c2c 50%,#07171f 100%)}
+#intro.scene-intro{--act-glow:#f5cf98;--act-accent:#e3bd7c}
+#intro[data-chapter="night"]{--act-glow:#a9d0ee;--act-accent:#cfe4f6}
+#intro[data-chapter="cozy"]{--act-glow:#f7c584;--act-accent:#f0b873}
+#intro[data-chapter="letter"]{--act-glow:#f3d9a4;--act-accent:#e9c98d}
+#intro[data-chapter="forest"]{--act-glow:#a9e3bd;--act-accent:#bfe6ba}
+#intro[data-chapter="workshop"]{--act-glow:#f6c47c;--act-accent:#f2c079}
+#intro[data-chapter="gift"]{--act-glow:#f8d391;--act-accent:#f1cd8c}
+
+.act-backdrop{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  overflow:hidden;
+  pointer-events:none;
+  contain:layout paint;
+}
+.act-layer{position:absolute;inset:0;display:none;pointer-events:none;animation:act-fade .9s ease both}
+#intro[data-chapter="night"] .act-night,
+#intro[data-chapter="cozy"] .act-cozy,
+#intro[data-chapter="letter"] .act-letter,
+#intro[data-chapter="forest"] .act-forest,
+#intro[data-chapter="workshop"] .act-workshop,
+#intro[data-chapter="gift"] .act-gift{display:block}
+.act-layer *{pointer-events:none}
+
+/* Act 0 — the night window and snow drift */
+.act-night .act-window{
+  position:absolute;right:7%;top:13%;width:clamp(146px,19vw,250px);aspect-ratio:3/4;max-height:50%;
+  border-radius:999px 999px 16px 16px;
+  background:linear-gradient(180deg,#0a1a2e 0%,#12324a 56%,#1f4b5c 100%);
+  border:1px solid #e6d3a03d;
+  box-shadow:0 0 0 10px #0b1f2a80,0 0 0 11px #e6d3a02e,0 0 80px #7fb6d436,inset 0 0 50px #9fd2ee33;
+  overflow:hidden;
+}
+.act-night .act-window:before{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(90deg,transparent calc(50% - 2px),#e6d3a052 calc(50% - 2px),#e6d3a052 calc(50% + 2px),transparent calc(50% + 2px)),
+    linear-gradient(180deg,transparent calc(45% - 2px),#e6d3a052 calc(45% - 2px),#e6d3a052 calc(45% + 2px),transparent calc(45% + 2px));
+}
+.act-night .act-window:after{
+  content:"";position:absolute;left:10%;right:10%;bottom:-16%;height:58%;
+  border-radius:50% 50% 0 0;
+  background:radial-gradient(ellipse at 50% 100%,#f0dcae66,transparent 72%);
+}
+.act-night .act-snowdrift{
+  position:absolute;left:-10%;right:-10%;bottom:-8%;height:32%;
+  background:
+    radial-gradient(60% 100% at 20% 100%,#bcd3c64a,transparent 72%),
+    radial-gradient(52% 100% at 78% 100%,#d3e4d83b,transparent 74%),
+    linear-gradient(0deg,#9fbcc01f,transparent 70%);
+}
+.act-night-star{
+  position:absolute;width:5px;height:5px;border-radius:50%;
+  background:#f4e9c9;box-shadow:0 0 12px 2px #f4e9c980;
+  animation:act-twinkle 4.6s ease-in-out infinite;
+}
+.act-night-star-a{left:12%;top:22%}
+.act-night-star-b{left:22%;top:14%;animation-delay:-1.6s}
+.act-night-star-c{right:32%;top:30%;width:4px;height:4px;animation-delay:-3s}
+
+/* Act 1–2 — the cosy lamplight and hearth */
+.act-cozy .act-warmwash{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 46% 54% at 20% 32%,#f5c57e36,transparent 70%),
+    radial-gradient(ellipse 42% 48% at 82% 70%,#e88a5633,transparent 72%);
+}
+.act-cozy .act-lamp{
+  position:absolute;left:7%;top:16%;width:clamp(88px,10vw,146px);height:clamp(120px,17vw,210px);
+}
+.act-cozy .act-lamp:before{
+  content:"";position:absolute;left:50%;top:0;width:72%;aspect-ratio:1.2;transform:translateX(-50%);
+  border-radius:8px 8px 14px 14px;
+  background:linear-gradient(160deg,#f9dfab 0%,#e0a566 58%,#a9653e 100%);
+  clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);
+  box-shadow:0 0 52px #f3bf7680;
+  opacity:.8;
+}
+.act-cozy .act-lamp:after{
+  content:"";position:absolute;left:50%;top:22%;width:190%;height:190%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 30%,#ffd69842,transparent 64%);
+  animation:act-breathe 6.2s ease-in-out infinite alternate;
+}
+.act-cozy .act-hearth{
+  position:absolute;right:4%;bottom:5%;width:clamp(130px,19vw,240px);height:clamp(80px,11vw,130px);
+  border-radius:18px 18px 0 0;
+  background:radial-gradient(ellipse at 50% 100%,#ff9a5238,transparent 72%);
+}
+.act-cozy .act-hearth:before{
+  content:"";position:absolute;left:16%;right:16%;bottom:0;height:58%;
+  border-radius:50% 50% 10px 10px/72% 72% 10px 10px;
+  background:radial-gradient(ellipse at 50% 92%,#ffbe6a80,#e2633b38 46%,transparent 76%);
+  animation:act-ember 4.6s ease-in-out infinite alternate;
+}
+
+/* Act 3–5 — the letter and wax seal */
+.act-letter:before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 50% 60% at 14% 28%,#f6d8a624,transparent 70%);
+}
+.act-letter .act-envelope{
+  position:absolute;z-index:1;right:5%;top:15%;width:clamp(178px,25vw,330px);aspect-ratio:1.55;
+  border-radius:14px;border:1px solid #e9d5a34a;
+  background:linear-gradient(160deg,#f3e3c21f,#d8b8770d);
+  box-shadow:0 28px 70px #04121a59,inset 0 0 40px #f3e3c20d;
+  transform:rotate(-8deg);opacity:.82;
+}
+.act-letter .act-envelope:before{
+  content:"";position:absolute;inset:0;border-radius:14px 14px 0 0;
+  clip-path:polygon(0 0,100% 0,50% 60%);
+  background:linear-gradient(180deg,#f3e3c233,#e4cf9d12);
+}
+.act-letter .act-envelope:after{
+  content:"";position:absolute;left:9%;right:9%;bottom:14%;height:44%;
+  border-radius:6px;
+  background:repeating-linear-gradient(180deg,#e9d5a32b 0 1px,transparent 1px 14px);
+  opacity:.7;
+}
+.act-letter .act-wax{
+  position:absolute;z-index:2;left:50%;top:52%;width:clamp(38px,4.4vw,54px);aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,#d76a70 0%,#b3454f 44%,#7c2534 100%);
+  box-shadow:0 0 0 3px #7c253466,0 0 0 5px #e3bd7c33,0 8px 22px #04121a66;
+}
+.act-letter .act-wax:after{
+  content:"";position:absolute;inset:30%;border-radius:50%;border:1px solid #ffd9a94d;
+}
+.act-letter .act-letter-rule{
+  position:absolute;left:6%;right:6%;top:74%;height:1px;
+  background:linear-gradient(90deg,transparent,#e4cf9d3d 18%,#e4cf9d3d 82%,transparent);
+  box-shadow:0 16px 0 #e4cf9d29,0 32px 0 #e4cf9d1c;
+}
+
+/* Act 6–7 — the forest gate and fireflies */
+.act-forest .act-grove{
+  position:absolute;left:-4%;right:-4%;bottom:0;height:48%;
+  background:
+    radial-gradient(34% 92% at 8% 100%,#2d6a4d78,transparent 70%),
+    radial-gradient(28% 74% at 23% 100%,#245a4466,transparent 72%),
+    radial-gradient(38% 98% at 78% 100%,#24604b78,transparent 72%),
+    radial-gradient(26% 70% at 92% 100%,#2a6a526e,transparent 72%),
+    linear-gradient(0deg,#0a2a2870,transparent);
+}
+.act-forest .act-gate-arch{
+  position:absolute;left:50%;top:7%;width:min(72vw,780px);aspect-ratio:1.7/1;transform:translateX(-50%);
+  border-radius:50% 50% 0 0/100% 100% 0 0;border:1px solid #cfe4c238;border-bottom:0;
+  background:radial-gradient(ellipse at 50% 100%,#b6e0c21f,transparent 68%);
+  box-shadow:0 -34px 100px #9fd8b818;opacity:.7;
+}
+.act-forest .act-gate-arch:before{
+  content:"";position:absolute;inset:7% 5% 0;border-radius:50% 50% 0 0/100% 100% 0 0;
+  border:1px dashed #cfe4c22e;border-bottom:0;
+}
+.act-forest .act-fireflies{position:absolute;inset:0}
+.act-forest .act-fireflies i{
+  position:absolute;width:6px;height:6px;border-radius:50%;
+  background:#ffe5a2;box-shadow:0 0 13px 3px #ffd27a8c;opacity:.2;
+  animation:act-firefly 7s ease-in-out infinite;
+}
+.act-forest .act-fireflies i:nth-child(1){left:11%;top:32%;animation-delay:-1s}
+.act-forest .act-fireflies i:nth-child(2){left:21%;top:62%;animation-delay:-3.2s;width:4px;height:4px}
+.act-forest .act-fireflies i:nth-child(3){left:36%;top:22%;animation-delay:-5.4s}
+.act-forest .act-fireflies i:nth-child(4){left:64%;top:74%;animation-delay:-2.1s;width:5px;height:5px}
+.act-forest .act-fireflies i:nth-child(5){right:24%;top:28%;animation-delay:-4.6s}
+.act-forest .act-fireflies i:nth-child(6){right:11%;top:56%;animation-delay:-.4s;width:4px;height:4px}
+.act-forest .act-fireflies i:nth-child(7){left:48%;top:84%;animation-delay:-6.2s;width:4px;height:4px}
+.act-forest .act-fireflies i:nth-child(8){right:38%;top:16%;animation-delay:-2.8s}
+
+/* Act 8–9 — the workshop shelves and drifting sparkle dust */
+.act-workshop .act-honey{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 62% 56% at 50% 100%,#f0b76838,transparent 72%),
+    radial-gradient(ellipse 42% 40% at 10% 16%,#f4d49322,transparent 72%);
+}
+.act-workshop .act-shelf{
+  position:absolute;height:7px;border-radius:4px;
+  background:linear-gradient(90deg,transparent,#c9a26a3d 12%,#c9a26a52 50%,#c9a26a3d 88%,transparent);
+}
+.act-workshop .act-shelf:before{
+  content:"";position:absolute;left:12%;right:18%;bottom:7px;height:26px;border-radius:3px 3px 0 0;
+  background:repeating-linear-gradient(90deg,#c9a26a42 0 14px,transparent 14px 30px,#b5565e38 30px 38px,transparent 38px 56px);
+  opacity:.8;
+}
+.act-workshop .act-shelf-one{left:3%;top:20%;width:23%}
+.act-workshop .act-shelf-two{right:3%;top:28%;width:26%}
+.act-workshop .act-sparkdust{
+  position:absolute;inset:0;opacity:.5;
+  background-image:
+    radial-gradient(circle,#ffe0a3 0 1.5px,transparent 2.5px),
+    radial-gradient(circle,#ffd0e4 0 1.2px,transparent 2.2px),
+    radial-gradient(circle,#c9f4e4 0 1.4px,transparent 2.4px);
+  background-size:190px 170px,260px 220px,320px 290px;
+  background-position:8% 20%,64% 12%,34% 72%;
+  mask-image:linear-gradient(180deg,transparent,#000 18%,#000 82%,transparent);
+  animation:act-dust 9s ease-in-out infinite alternate;
+}
+
+/* Finale — the gift stage lights */
+.act-gift .act-rays{
+  position:absolute;left:50%;top:42%;width:min(140vw,1300px);aspect-ratio:1;transform:translate(-50%,-50%);
+  background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 14deg,#f7d79c17 14deg 17deg,transparent 17deg 32deg);
+  mask-image:radial-gradient(closest-side,#000 8%,transparent 68%);
+  opacity:.7;animation:act-rays 9s ease-in-out infinite alternate;
+}
+.act-gift .act-spotlight{
+  position:absolute;left:50%;top:-12%;width:min(74vw,780px);height:84%;transform:translateX(-50%);
+  background:linear-gradient(180deg,#ffe4ac24,transparent 74%);
+  clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);
+  opacity:.8;animation:act-spot 7s ease-in-out infinite alternate;
+}
+.act-gift .act-floor{
+  position:absolute;left:0;right:0;bottom:0;height:34%;
+  background:radial-gradient(ellipse 62% 100% at 50% 100%,#f0c47a33,transparent 72%);
+}
+.act-gift .act-floor:before{
+  content:"";position:absolute;left:8%;right:8%;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,#f3d79c52 30%,#f3d79c52 70%,transparent);
+}
+
+/* ---------- 2. Editorial dialogue card ---------- */
+.has-story .intro-story-content{padding-block:clamp(4px,1.2dvh,10px)}
+.has-story .story-layer{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto;
+  justify-items:center;
+  gap:clamp(10px,2dvh,20px);
+  max-width:860px;
+  text-align:center;
+}
+.has-story .story-character{
+  position:relative;isolation:isolate;width:100%;
+  height:clamp(155px,39dvh,430px);padding-bottom:28px;
+}
+.has-story .story-character .tiny-robot{
+  width:min(300px,34dvh);height:auto;max-height:100%;z-index:1;
+  filter:drop-shadow(0 24px 30px #02101459);
+}
+.story-character-glow{
+  background:radial-gradient(circle,#f5cf9840,transparent 66%);
+  background:radial-gradient(circle,color-mix(in srgb,var(--act-glow,#f5cf98) 34%,transparent),transparent 66%);
+}
+.tiny-stage-orbit{
+  width:min(360px,36dvh);bottom:-8%;
+  border-color:#dfc38430;
+  background:radial-gradient(circle,color-mix(in srgb,var(--act-glow,#bad8c0) 9%,transparent),transparent 68%);
+}
+.tiny-stage-orbit:after{border-color:#dfc3843d}
+.tiny-stage-name{letter-spacing:.34em;color:var(--act-accent,var(--gold));text-shadow:0 6px 18px #04131b80}
+.tiny-stage-name small{color:#b9cabe;letter-spacing:.08em}
+
+/* The personalized envelope Tiny carries (contract: .tiny-letter small starts with "Gửi ") */
+.story-character .tiny-letter{
+  z-index:2;bottom:24%;right:8%;width:clamp(78px,12vw,132px);padding:11px 9px 10px;
+  background:linear-gradient(160deg,#fcf2dc 0%,#f1ddb5 100%);
+  color:#6d4c38;border:1px solid #d9bb83;border-radius:6px;
+  box-shadow:0 16px 34px #04131b66,inset 0 0 0 1px #ffffff70,inset 0 -14px 22px #d9bb8333;
+  transform:rotate(9deg);pointer-events:none;
+  animation:letter-arrive .6s both;
+}
+.story-character .tiny-letter:before{
+  content:"";position:absolute;left:-14px;top:14px;width:34px;height:12px;transform:rotate(-34deg);
+  background:linear-gradient(90deg,#e9c98d,#d6ac6d);opacity:.6;border-radius:2px;
+}
+.story-character .tiny-letter span{display:block;color:#a84559;font-size:1.45rem;line-height:1.2}
+.story-character .tiny-letter small{display:block;font-size:.64rem;line-height:1.45;overflow-wrap:anywhere}
+
+/* The nursery arch at the tree line (contract: .forest-gate at step 7) */
+.story-character .forest-gate{
+  z-index:-1;inset:2% 7% 0;
+  border:1px solid #cfe4c257;border-bottom:0;border-radius:50% 50% 0 0;
+  background:radial-gradient(ellipse at 50% 100%,#b7dfbd26,transparent 72%);
+  box-shadow:0 0 0 6px #cfe4c210,0 0 0 7px #cfe4c229,0 0 46px #9fd8b418,inset 0 0 34px #9fd8b410;
+  pointer-events:none;animation:act-gate 6s ease-in-out infinite alternate;
+}
+.story-character .forest-gate>span{top:-30px;left:calc(50% - 12px);font-size:24px;color:#f6d99c;text-shadow:0 0 16px #ffd58a99}
+.story-character .forest-gate i{background:#6aa98266;box-shadow:0 0 22px #6aa98233}
+.story-character .forest-gate i:nth-of-type(1){left:-9%}
+.story-character .forest-gate i:nth-of-type(2){left:9%;height:45%}
+.story-character .forest-gate i:nth-of-type(3){right:9%;height:45%}
+.story-character .forest-gate i:nth-of-type(4){right:-9%}
+
+/* The card itself */
+.has-story .story-copy{
+  position:relative;
+  width:min(100%,760px);max-width:760px;min-width:0;
+  min-height:clamp(196px,27dvh,268px);
+  justify-content:flex-start;
+  padding:clamp(14px,2.2dvh,22px) clamp(16px,2.6vw,30px) clamp(12px,1.8dvh,18px);
+  background:linear-gradient(155deg,#254a43f5 0%,#143432f2 52%,#0e272cf5 100%);
+  border:1px solid #e1c58c4d;
+  border-radius:26px;
+  box-shadow:0 26px 70px #04131b66,inset 0 1px 0 #ffffff12,0 0 0 1px #06181d66;
+  text-align:left;
+  contain:layout style;
+}
+.has-story .story-copy:before{
+  content:"";position:absolute;top:-8px;left:calc(50% - 8px);width:14px;height:14px;
+  background:#264942;border-left:1px solid #e1c58c4d;border-top:1px solid #e1c58c4d;
+  transform:rotate(45deg);
+}
+.story-quote{
+  position:absolute;right:clamp(16px,2.6vw,30px);top:2px;z-index:0;
+  font:700 clamp(2.8rem,5vw,4.2rem)/1 Georgia,serif;
+  color:#e3bd7c1f;pointer-events:none;user-select:none;
+}
+
+.story-meta{position:relative;z-index:1;display:flex;align-items:center;margin-bottom:6px}
+.has-story .story-speaker{
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;
+  width:100%;margin:0;font-size:.6rem;font-weight:600;letter-spacing:.2em;line-height:1.5;
+  color:var(--gold);
+}
+.story-speaker-mark{
+  display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;
+  background:var(--act-accent,var(--gold));box-shadow:0 0 0 4px #e3bd7c1f,0 0 14px #e3bd7c99;
+  animation:act-pulse 3.2s ease-in-out infinite;
+}
+.has-story .story-speaker>span{
+  margin-left:auto;padding:2px 10px;border:1px solid #e3bd7c33;border-radius:999px;
+  background:#0b212580;color:#d5e0d2;font-size:.58rem;font-weight:500;letter-spacing:.12em;
+  font-variant-numeric:tabular-nums;line-height:1.6;white-space:nowrap;
+}
+
+.story-line-slot{position:relative;z-index:1;display:grid;min-width:0}
+.has-story .story-line{
+  display:grid;align-content:center;
+  margin:0;min-height:3.15em;
+  font-size:clamp(1.12rem,min(2.7vw,3.4dvh),2.05rem);
+  line-height:1.5;letter-spacing:-.025em;font-weight:500;
+  color:#fbf4e4;text-shadow:0 0 28px #efcf9b1f;
+  animation:story-in .5s cubic-bezier(.2,.8,.2,1) both;
+}
+.has-story .story-line.is-leaving{animation:story-out .16s ease-in both}
+.has-story .story-line .dev-glow{color:#f6d494;text-shadow:0 0 20px #efba6880}
+
+.story-progress{display:flex;align-items:center;gap:7px;height:8px;margin-top:clamp(8px,1.3dvh,12px)}
+.story-progress i{
+  display:block;flex:none;width:6px;height:6px;border-radius:999px;
+  background:#d9c79a33;
+  transition:transform .3s ease,background-color .3s ease,box-shadow .3s ease;
+}
+.story-progress i.is-done{background:#e3bd7c8c}
+.story-progress i.is-current{background:#f4d79c;transform:scale(1.45);box-shadow:0 0 12px #e3bd7c8c}
+
+.story-controls{
+  position:relative;z-index:1;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:clamp(8px,1.4dvh,12px);min-height:40px;
+}
+.story-prev{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-width:0;min-height:40px;padding:6px 14px;
+  border:1px solid #e3bd7c42;border-radius:999px;background:#e3bd7c0d;
+  color:#f3dfb9;font-size:.68rem;font-weight:500;line-height:1.3;letter-spacing:.02em;white-space:nowrap;
+  transition:transform .2s ease,border-color .2s ease,background-color .2s ease,opacity .2s ease;
+}
+.story-prev:disabled{cursor:default;opacity:.32}
+.has-story .story-continue{
+  display:block;flex:1;min-width:0;margin:0;
+  font-size:.68rem;line-height:1.5;letter-spacing:.01em;color:#cdd9cb;text-align:right;
+}
+
+.story-actions{
+  position:relative;z-index:1;
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;
+  margin-top:8px;
+}
+.story-key-hint{
+  display:inline-flex;align-items:center;gap:5px;margin-left:auto;
+  font-size:.6rem;letter-spacing:.06em;color:#9fb3a6;white-space:nowrap;
+}
+.story-key-hint kbd{
+  display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;
+  border:1px solid #e3bd7c3b;border-bottom-width:2px;border-radius:6px;
+  background:#0b202480;color:var(--gold);font:600 .58rem/1 var(--font);
+}
+.has-story .decor-story-open{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  margin:0;padding:9px 17px;
+  border:1px solid #e3d2aa5c;border-radius:14px;
+  background:linear-gradient(135deg,#e3bd7c29,#e3bd7c0a);
+  color:#fbe7c0;font-size:.86rem;font-weight:600;line-height:1.4;
+  box-shadow:0 10px 26px #04131b40;
+  animation:decor-copy-in .7s both;
+  transition:transform .2s ease,border-color .2s ease,background-color .2s ease;
+}
+.has-story .decor-story-open>span{font-size:.6rem;font-weight:400;line-height:1.5;color:#c2d5c2}
+@media(hover:hover){
+  .story-prev:hover:not(:disabled){border-color:#e3bd7c99;background:#e3bd7c1c;transform:translateY(-1px)}
+  .has-story .decor-story-open:hover{border-color:var(--gold);background:linear-gradient(135deg,#e3bd7c3d,#e3bd7c14);transform:translateY(-1px)}
+}
+.story-prev:focus-visible,.has-story .decor-story-open:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(pointer:coarse){.story-prev{min-height:44px}}
+
+/* ---------- 3. Gift finale: richer stage lighting ---------- */
+.has-gift .intro-gift-content{gap:clamp(6px,1.2dvh,12px)}
+.has-gift .intro-eyebrow{color:#f0cd8f;letter-spacing:.2em}
+.has-gift .intro-title{text-shadow:0 14px 50px #04131b70}
+.has-gift .intro-title span{text-shadow:0 0 34px #e3bd7c40}
+.has-gift .intro-subtitle{color:#d3dfd2;letter-spacing:.02em}
+.has-gift .gift-halo{
+  inset:-30% -24%;
+  background:radial-gradient(circle,#f6cd903d 0%,#e3bd7c14 42%,transparent 66%);
+}
+.gift-aura,.gift-floorlight{position:absolute;pointer-events:none}
+.gift-aura{
+  z-index:-2;left:50%;top:42%;width:min(140%,640px);aspect-ratio:1.5;transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,#f6d0923b 0%,#e3bd7c1a 38%,transparent 70%);
+  animation:act-aura 6.5s ease-in-out infinite alternate;
+}
+.gift-floorlight{
+  z-index:-1;left:50%;bottom:28px;width:min(150%,560px);height:84px;transform:translateX(-50%);
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%,#f0c47a40,transparent 70%);
+}
+.gift-spark-four{left:17%;bottom:8%;width:16px;height:16px;animation-delay:-.7s}
+.gift-spark-five{right:19%;top:36%;width:12px;height:12px;animation-delay:-3.3s}
+.has-gift .hold-hint{letter-spacing:.1em;color:#f0cd8f}
+.has-gift .hold-dot{box-shadow:0 0 0 4px #e3bd7c1c,0 0 10px #e3bd7c99;animation:act-pulse 2.4s ease-in-out infinite}
+.has-gift .intro-note{color:#b9cabe}
+.has-gift .intro-footer{z-index:3}
+
+/* ---------- 4. Motion keyframes (transform + opacity only) ---------- */
+@keyframes act-fade{from{opacity:0}to{opacity:1}}
+@keyframes act-twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes act-breathe{from{opacity:.55;transform:translateX(-50%) scale(.97)}to{opacity:1;transform:translateX(-50%) scale(1.04)}}
+@keyframes act-ember{from{opacity:.55;transform:scale(.96)}to{opacity:1;transform:scale(1.04)}}
+@keyframes act-firefly{0%,100%{opacity:.14;transform:translate(0,0) scale(.8)}50%{opacity:.95;transform:translate(12px,-20px) scale(1.15)}}
+@keyframes act-dust{from{opacity:.32;transform:translateY(6px)}to{opacity:.62;transform:translateY(-10px)}}
+@keyframes act-rays{from{opacity:.5;transform:translate(-50%,-50%) rotate(-4deg) scale(.98)}to{opacity:.85;transform:translate(-50%,-50%) rotate(4deg) scale(1.04)}}
+@keyframes act-spot{from{opacity:.55}to{opacity:.9}}
+@keyframes act-aura{from{opacity:.6;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
+@keyframes act-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes act-gate{from{opacity:.72}to{opacity:1}}
+
+/* ---------- 5. Responsive composition ---------- */
+@media(max-width:760px){
+  #intro.scene-intro{--space:12px}
+  .act-night .act-window{right:-8%;top:9%;width:clamp(120px,34vw,190px);opacity:.55}
+  .act-night-star-a{left:8%;top:18%}
+  .act-night-star-b{left:16%;top:12%}
+  .act-night-star-c{right:22%;top:24%}
+  .act-cozy .act-lamp{left:-6%;top:10%;opacity:.55}
+  .act-cozy .act-hearth{right:-6%;bottom:3%;opacity:.7}
+  .act-letter .act-envelope{right:-12%;top:9%;width:clamp(150px,44vw,230px);opacity:.45}
+  .act-letter .act-letter-rule{top:82%;left:12%;right:12%}
+  .act-forest .act-gate-arch{width:96vw;top:5%;opacity:.5}
+  .act-workshop .act-shelf{display:none}
+  .act-gift .act-rays{width:180vw;top:46%}
+  .act-gift .act-spotlight{width:120vw;height:74%}
+
+  .has-story .story-layer{gap:14px;max-width:520px}
+  .has-story .story-character{height:clamp(150px,35dvh,310px);padding-bottom:25px}
+  .has-story .story-character .tiny-robot{width:min(270px,32dvh)}
+  .tiny-stage-orbit{width:min(280px,34dvh);bottom:-10%}
+  .has-story .story-copy{padding:14px 16px 12px;min-height:0;border-radius:22px}
+  .has-story .story-line{
+    font-size:clamp(1.06rem,4.4vw,1.42rem);
+    line-height:1.45;min-height:calc(1.45em * 2.15);
+  }
+  .has-story .story-speaker{font-size:.55rem;letter-spacing:.16em;gap:6px}
+  .has-story .story-speaker>span{font-size:.54rem;padding:1px 8px}
+  .story-quote{font-size:2.5rem;right:16px}
+  .story-progress{gap:6px;margin-top:8px}
+  .story-controls{margin-top:8px;min-height:40px;gap:8px}
+  .story-prev{min-height:40px;padding:6px 12px;font-size:.64rem}
+  .story-key-hint{display:none}
+  .has-story .story-continue{font-size:.64rem}
+  .story-actions{margin-top:8px;justify-content:center}
+  .has-story .decor-story-open{
+    align-items:center;margin:0;padding:9px 15px;font-size:.82rem;text-align:center;
+  }
+  .has-story .decor-story-open>span{font-size:.56rem}
+  .story-character .tiny-letter{right:4%;bottom:26%;width:clamp(74px,23vw,104px);padding:7px 6px}
+  .story-character .tiny-letter span{font-size:1.15rem}
+  .story-character .tiny-letter small{font-size:.58rem}
+  .story-character .forest-gate{inset:0 5% 0}
+  .gift-aura{width:150%;top:46%}
+  .gift-floorlight{bottom:22px;height:64px}
+  .gift-spark-four{left:20%;bottom:10%}
+  .gift-spark-five{right:22%;top:38%}
+}
+
+/* Mid-height landscape windows (601–700px tall) keep the card compact too. */
+@media(min-width:761px) and (max-height:700px) and (orientation:landscape){
+  .has-story .story-character{height:clamp(140px,31dvh,240px);padding-bottom:22px}
+  .has-story .story-character .tiny-robot{width:min(270px,30dvh)}
+  .has-story .story-copy{min-height:0;padding-top:12px;padding-bottom:10px}
+  .has-story .story-line{min-height:calc(1.5em * 2.05)}
+  .story-progress{margin-top:7px}
+  .story-controls{margin-top:7px;min-height:36px}
+  .story-prev{min-height:36px}
+  .story-actions{margin-top:6px}
+  .has-story .decor-story-open{padding:7px 15px}
+}
+
+/* Short landscape phones keep Tiny and the card side by side. */
+@media(max-height:600px) and (orientation:landscape){
+  .act-night .act-window{top:2%;width:clamp(96px,15vw,150px);opacity:.5}
+  .act-letter .act-envelope{top:2%;width:clamp(128px,19vw,200px);opacity:.5}
+  .act-cozy .act-lamp{top:4%;width:clamp(60px,9vw,96px);height:clamp(84px,15vw,140px);opacity:.5}
+  .act-forest .act-gate-arch{top:2%;width:min(64vw,540px)}
+  .act-workshop .act-shelf{display:none}
+  .act-gift .act-spotlight{height:100%}
+
+  .has-story .intro-story-content{padding-block:4px}
+  .has-story .story-layer{
+    grid-template-columns:minmax(120px,.8fr) minmax(0,1.3fr);grid-template-rows:auto;
+    align-items:center;gap:clamp(14px,3vw,28px);max-width:900px;text-align:left;
+  }
+  .has-story .story-character{height:min(64dvh,290px);padding-bottom:22px}
+  .has-story .story-character .tiny-robot{width:min(220px,44dvh)}
+  .tiny-stage-orbit{width:min(230px,44dvh);bottom:-12%}
+  .has-story .story-copy{
+    width:100%;max-width:100%;min-height:0;padding:12px 18px 10px;border-radius:20px;
+  }
+  .has-story .story-copy:before{display:none}
+  .story-quote{font-size:2.6rem;right:18px}
+  .story-meta{margin-bottom:2px}
+  .has-story .story-line{
+    font-size:clamp(.98rem,min(2.4vw,3.9dvh),1.55rem);
+    line-height:1.45;min-height:calc(1.45em * 2.05);
+  }
+  .story-progress{margin-top:6px;height:7px}
+  .story-controls{margin-top:6px;min-height:36px}
+  .story-prev{min-height:36px;padding:4px 12px;font-size:.62rem}
+  .story-key-hint{display:none}
+  .story-actions{margin-top:6px;justify-content:flex-start}
+  .has-story .decor-story-open{
+    flex-direction:row;align-items:center;gap:8px;margin:0;padding:7px 14px;font-size:.78rem;text-align:left;
+  }
+  .has-story .decor-story-open>span{font-size:.54rem}
+  .story-character .forest-gate{inset:2% 10% 0}
+  .story-character .tiny-letter{right:2%;bottom:24%;width:clamp(68px,11vw,96px);padding:6px}
+  .story-character .tiny-letter span{font-size:1.05rem}
+  .story-character .tiny-letter small{font-size:.54rem}
+  .gift-spark-four{left:12%;bottom:6%}
+  .gift-spark-five{right:12%;top:30%}
+  .gift-aura{top:50%;width:120%}
+  .gift-floorlight{bottom:12px;height:48px}
+}
+
+/* Short portrait phones: compress the stage so step 7 + studio button still fit. */
+@media(max-width:760px) and (max-height:700px) and (orientation:portrait){
+  .has-story .intro-story-content{padding-block:2px}
+  .has-story .story-layer{gap:10px}
+  .has-story .story-character{height:clamp(118px,26dvh,220px);padding-bottom:20px}
+  .has-story .story-character .tiny-robot{width:min(210px,27dvh)}
+  .tiny-stage-orbit{width:min(210px,29dvh);bottom:-14%}
+  .has-story .story-copy{padding:11px 14px 10px;border-radius:20px}
+  .story-meta{margin-bottom:3px}
+  .has-story .story-line{
+    font-size:clamp(.98rem,min(4.6vw,3.4dvh),1.25rem);
+    line-height:1.42;min-height:calc(1.42em * 2.1);
+  }
+  .story-progress{margin-top:6px;height:7px}
+  .story-controls{margin-top:6px;min-height:36px}
+  .story-prev{min-height:36px;padding:4px 11px;font-size:.62rem}
+  .has-story .story-continue{font-size:.62rem}
+  .story-actions{margin-top:6px}
+  .has-story .decor-story-open{padding:7px 13px;font-size:.78rem;gap:2px}
+  .has-story .decor-story-open>span{font-size:.54rem;line-height:1.4}
+  .story-character .tiny-letter{width:clamp(68px,22vw,96px);padding:6px}
+  .story-character .tiny-letter span{font-size:1.05rem}
+  .story-character .tiny-letter small{font-size:.54rem}
+  .story-character .forest-gate>span{top:-22px;font-size:20px}
+}
+
+/* Very short landscape phones (e.g. 568×320): keep everything above the fold. */
+@media(max-width:760px) and (max-height:400px) and (orientation:landscape){
+  .has-story .story-layer{gap:14px;max-width:760px}
+  .has-story .story-character{height:min(62dvh,220px);padding-bottom:18px}
+  .has-story .story-character .tiny-robot{width:min(180px,42dvh)}
+  .has-story .story-copy{padding:9px 13px 8px;border-radius:16px}
+  .has-story .story-line{font-size:clamp(.92rem,min(4.4vw,4dvh),1.15rem);min-height:calc(1.4em * 2.05)}
+  .story-progress{margin-top:5px}
+  .story-controls{margin-top:5px;min-height:32px}
+  .story-prev{min-height:32px;padding:3px 10px;font-size:.58rem}
+  .has-story .story-continue{font-size:.58rem}
+  .story-actions{margin-top:5px}
+  .has-story .decor-story-open{padding:5px 11px;font-size:.72rem}
+  .has-story .decor-story-open>span{display:none}
+  .tiny-stage-name small{display:none}
+  .story-character .forest-gate>span{top:-20px;font-size:18px}
+}
+
+/* ---------- 6. Motion controls: reduce, hidden tab, lite devices ---------- */
+html[data-motion="reduce"] .act-layer,
+html[data-motion="reduce"] .act-layer *,
+html[data-motion="reduce"] .gift-aura,
+html[data-motion="reduce"] .story-speaker-mark,
+html[data-motion="reduce"] .hold-dot,
+html[data-motion="reduce"] .story-progress i,
+html[data-motion="reduce"] .story-prev,
+html[data-motion="reduce"] .decor-story-open{animation:none!important;transition:none!important}
+html[data-motion="reduce"] .act-forest .act-fireflies i{opacity:.55}
+html[data-motion="reduce"] .act-night-star{opacity:.85}
+html[data-motion="reduce"] .has-story .story-line.is-leaving{opacity:1;animation:none!important}
+html[data-page-hidden] #intro *,
+html[data-page-hidden] #intro *:before,
+html[data-page-hidden] #intro *:after{animation-play-state:paused!important}
+html[data-lite] .act-fireflies,
+html[data-lite] .act-sparkdust,
+html[data-lite] .act-rays{display:none}
+html[data-lite] .gift-aura,html[data-lite] .act-gift .act-spotlight{animation:none}

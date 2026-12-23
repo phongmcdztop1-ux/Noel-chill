@@ -1,9 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" fill="none">
- <path d="M5 6Q45 10 109 46M14 9Q14 40 43 78" stroke="#926640" stroke-width="2"/>
- <g id="fir" stroke="#3b6750" stroke-width="2" stroke-linecap="round">
-  <path d="M0 0h36M2 0l14-11M8 0l14-10M14 0l14-8M20 0l15-5M2 0l15 10M9 0l15 9M16 0l14 7M23 0l12 4"/>
- </g>
- <use href="#fir" transform="translate(13 10) rotate(14)"/><use href="#fir" transform="translate(40 14) rotate(32)"/><use href="#fir" transform="translate(68 27) rotate(24)"/><use href="#fir" transform="translate(14 18) rotate(73)"/><use href="#fir" transform="translate(21 39) rotate(60)"/>
- <g fill="#ac3645"><circle cx="27" cy="24" r="6"/><circle cx="39" cy="24" r="5"/><circle cx="33" cy="34" r="5"/></g>
- <path d="M25 22h1m11 0h1m-7 10h1" stroke="#ffe4b9" stroke-width="2"/>
+<svg id="still" xmlns="http://www.w3.org/2000/svg" width="120" height="84" viewBox="0 0 120 84" fill="none" role="img" aria-label="Nhánh lá nhựa ruồi xanh đậm với chùm quả đỏ, gân vàng kim và đốm sáng ấm">
+  <defs>
+    <linearGradient id="holly-leaf" x1="0" y1="-17" x2="55" y2="17" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5C9074"/>
+      <stop offset=".42" stop-color="#2F624E"/>
+      <stop offset="1" stop-color="#143832"/>
+    </linearGradient>
+    <linearGradient id="holly-leaf-deep" x1="0" y1="-17" x2="55" y2="17" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3F705C"/>
+      <stop offset=".5" stop-color="#225041"/>
+      <stop offset="1" stop-color="#0E2C29"/>
+    </linearGradient>
+    <radialGradient id="holly-berry" cx=".34" cy=".28" r=".78">
+      <stop stop-color="#E88888"/>
+      <stop offset=".36" stop-color="#BE4D5B"/>
+      <stop offset=".78" stop-color="#933244"/>
+      <stop offset="1" stop-color="#5F1F2E"/>
+    </radialGradient>
+    <linearGradient id="holly-stem" x1="8" y1="79" x2="70" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A66F4B"/>
+      <stop offset=".5" stop-color="#7C4A33"/>
+      <stop offset="1" stop-color="#4E2A22"/>
+    </linearGradient>
+    <radialGradient id="holly-warm" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#FFE6A6" stop-opacity=".3"/>
+      <stop offset=".55" stop-color="#F2C879" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#F2C879" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="holly-shadow" x="-12%" y="-12%" width="124%" height="128%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#0C1D1A" flood-opacity=".26"/>
+    </filter>
+    <g id="holly-leaf-shape">
+      <path d="M0 0C5-6 11-9 18-11L15-17C23-18 31-15 37-11 43-8 49-3 55 0 49 3 43 8 37 11 31 15 23 18 15 17L18 11C11 9 5 6 0 0Z" fill="url(#holly-leaf)" stroke="#0F302B" stroke-width="1"/>
+      <path d="M3 0C18-1 34 0 51 0" stroke="#E3BD7C" stroke-width="1.3" stroke-linecap="round" opacity=".72"/>
+      <path d="M17 0C21-4 25-8 30-11M17 0C21 4 25 8 30 11M34 0C37-3 40-5 44-7M34 0C37 3 40 5 44 7" stroke="#E3BD7C" stroke-width=".9" stroke-linecap="round" opacity=".48"/>
+      <path d="M5-4C11-8 17-10 24-11.6L27-13.4M28-12.6C33-12 37-10 41-7.6" stroke="#CFDDC9" stroke-width="1.1" stroke-linecap="round" opacity=".52"/>
+    </g>
+    <g id="holly-leaf-shape-deep">
+      <path d="M0 0C5-6 11-9 18-11L15-17C23-18 31-15 37-11 43-8 49-3 55 0 49 3 43 8 37 11 31 15 23 18 15 17L18 11C11 9 5 6 0 0Z" fill="url(#holly-leaf-deep)" stroke="#0A231F" stroke-width="1"/>
+      <path d="M3 0C18-1 34 0 51 0" stroke="#D9AE6C" stroke-width="1.2" stroke-linecap="round" opacity=".56"/>
+      <path d="M17 0C21-4 25-8 30-11M17 0C21 4 25 8 30 11M34 0C37-3 40-5 44-7M34 0C37 3 40 5 44 7" stroke="#D9AE6C" stroke-width=".9" stroke-linecap="round" opacity=".36"/>
+      <path d="M5-4C11-8 17-10 24-11.6L27-13.4" stroke="#86A48A" stroke-width="1" stroke-linecap="round" opacity=".42"/>
+    </g>
+  </defs>
+
+  <ellipse cx="64" cy="44" rx="56" ry="38" fill="url(#holly-warm)"/>
+
+  <g filter="url(#holly-shadow)">
+    <!-- Stem: walnut curve with champagne rim -->
+    <path d="M8 79C16 72 24 66 32 60 40 54 46 48 52 42 58 36 64 32 70 30" stroke="url(#holly-stem)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M11 75.4C18 69.6 25 64.4 32 58.8 40 52.8 46 47 52 41.4" stroke="#E3BD7C" stroke-width=".9" stroke-linecap="round" opacity=".5"/>
+
+    <!-- Back leaves -->
+    <use href="#holly-leaf-shape-deep" transform="translate(46 47) rotate(177) scale(.74)"/>
+    <use href="#holly-leaf-shape-deep" transform="translate(42 47) rotate(-119) scale(.64)"/>
+
+    <!-- Front leaves -->
+    <use href="#holly-leaf-shape" transform="translate(38 52) rotate(-44) scale(.98)"/>
+    <use href="#holly-leaf-shape" transform="translate(44 50) rotate(16) scale(.94)"/>
+
+    <!-- Berry cluster -->
+    <g stroke="#5C1F31" stroke-width=".9">
+      <circle cx="33" cy="52" r="7.2" fill="url(#holly-berry)"/>
+      <circle cx="46" cy="57" r="6.6" fill="url(#holly-berry)"/>
+      <circle cx="36" cy="63" r="5.8" fill="url(#holly-berry)"/>
+    </g>
+    <g fill="#FBE0D8" opacity=".7">
+      <ellipse cx="30.6" cy="49.4" rx="2.1" ry="1.5" transform="rotate(-28 30.6 49.4)"/>
+      <ellipse cx="43.8" cy="54.6" rx="1.9" ry="1.35" transform="rotate(-28 43.8 54.6)"/>
+      <ellipse cx="34.2" cy="61" rx="1.6" ry="1.15" transform="rotate(-28 34.2 61)"/>
+    </g>
+    <g stroke="#FFD9D2" stroke-width=".8" stroke-linecap="round" opacity=".45" fill="none">
+      <path d="M27.4 56.2C28.4 58 30.4 58.8 32.4 58.6M41.2 61.2C42.2 62.6 43.8 63.2 45.6 63"/>
+      <path d="M32.2 66.8C33 67.9 34.3 68.4 35.7 68.2"/>
+    </g>
+    <circle cx="41.4" cy="58.6" r="1.25" fill="#F2C879"/>
+
+    <!-- Gold curl -->
+    <path d="M40 47C43 39 49 33 57 29 62 26.6 66 29 64.4 33 63.2 36 59 35.2 59.6 31.6" stroke="#E3BD7C" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+  </g>
+
+  <!-- Champagne sparkles -->
+  <path d="M88 25 89.4 28.8 93 30 89.4 31.2 88 35 86.6 31.2 83 30 86.6 28.8Z" fill="#F4D58B" opacity=".9"/>
+  <circle cx="18" cy="26" r="1.3" fill="#FBE5B0" opacity=".75"/>
+  <circle cx="101" cy="49" r="1" fill="#F2C879" opacity=".65"/>
 </svg>

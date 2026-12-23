@@ -1,6 +1,15 @@
 # Noël · sáu điều dịu dàng
 
+[Mở thiệp](https://phongmcdztop1-ux.github.io/Noel-chill/) · [Mã nguồn](https://github.com/phongmcdztop1-ux/Noel-chill)
+
 Thiệp Giáng sinh chạy hoàn toàn trên trình duyệt, viết bằng Rust + Yew 0.23 và Trunk. Tiny kể mười lời dẫn và mở **Decor my tree** khi giới thiệu cây thông: người xem tự dựng cây 3D từ từng cành và lá kim qua sáu bước, rồi giữ quà 1,65 giây để vào phòng và mở sáu lời chúc trên cây vừa tạo. Nhạc mặc định là Dáng Xinh; giữ nguyên tài nguyên và nội dung gốc trong dự án.
+
+## Trải nghiệm
+
+- Chạm vào lời kể hoặc dùng Enter/Space. Câu thứ tám mở xưởng sáu bước với tám bộ phối, bốn dáng và 24 loài cây. Có thể tìm kiếm, lọc, đánh dấu yêu thích và lưu ảnh cây PNG 1.200 × 1.600.
+- Phòng gồm góc đọc sách, cây và trình phát. Trên màn hẹp, người xem cuộn dọc để tới các điều khiển. Kéo ngang hoặc dùng phím mũi tên để xoay cây, Home để đặt lại góc. Mở đủ sáu món quà sẽ hiện album.
+- Nhạc mặc định là Dáng Xinh. Danh sách 42 gợi ý mở tìm kiếm YouTube. Tùy chọn nhạc cho phép chọn tệp riêng và nhập lời LRC. Tiny có thể nhảy theo nhịp phân tích tại máy, không cần micro.
+- Ứng dụng dùng WebGL và có phương án Canvas2D. Sau khi service worker lưu giao diện, có thể mở lại thiệp khi mất mạng. Nhạc và liên kết bên ngoài vẫn có thể cần mạng.
 
 ## Chạy trên Linux / macOS
 
@@ -9,7 +18,7 @@ Cần Rust stable, target WebAssembly, Trunk 0.22.2. Không cần Node hay dịc
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install trunk --locked --version 0.22.2
-trunk serve --release --address 127.0.0.1 --port 8080
+trunk serve --release --address 127.0.0.1 --port 8080 --public-url ./
 ```
 
 Nếu shell chưa tìm thấy Rust: thêm `$HOME/.cargo/bin` vào PATH. Mở http://127.0.0.1:8080. Trunk tự build lại khi mã thay đổi.
@@ -33,19 +42,20 @@ python3 tools/serve.py --directory dist --port 8080
 Kiểm tra UI tùy chọn cần Chrome và Node 22 trở lên (WebSocket tích hợp), không cài thêm gói npm:
 
 ```sh
-NOEL_GPU=1 node tests/decor.mjs
-NOEL_GPU=1 node tests/tree-render.mjs
-NOEL_GPU=1 node tests/foliage.mjs
-NOEL_GPU=1 node tests/solid-tree.mjs
-NOEL_GPU=1 node tests/tree-gifts.mjs
-NOEL_GPU=1 node tests/ui.mjs
-NOEL_GPU=1 node tests/resilience.mjs
-NOEL_GPU=1 node tests/responsive.mjs
-NOEL_GPU=1 node tests/winter.mjs
-NOEL_GPU=1 node tests/winter-baseline.mjs after
+# Cần một server tĩnh đang phục vụ dist/ (ví dụ python3 tools/serve.py --directory dist --port 8080).
+export CHROME_BIN="/duong/dan/toi/chrome"   # PowerShell: $env:CHROME_BIN = 'C:\...\chrome.exe'
+export NOEL_GPU=1
+export NOEL_URL=http://127.0.0.1:8080/
+for suite in decor tiny-collection intro-motion journey rhythm tree-render foliage solid-tree tree-gifts winter resilience site-audit ui responsive; do
+  node "tests/$suite.mjs" || break
+done
+node tests/species-geometry.mjs
+NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, chỉ để đo lại baseline âm thanh
 ```
 
-Chạy các script tuần tự vì dùng chung cổng CDP 9444. Script dùng profile Chrome riêng trên ổ đĩa trong `artifacts/` và xóa profile đó sau khi Chrome kết thúc; điều khiển chuột/phím/chạm bằng CDP, lưu báo cáo và screenshot ở `artifacts/`; không bật cờ ẩn thanh cuộn của Chrome. Bộ responsive kiểm tra bố cục vừa cả chiều rộng/cao không cần cuộn, đổi kích thước cùng trang theo cả hai chiều, ảnh tải đủ/giữ tỷ lệ/nằm trong khung, nửa đĩa sát đáy, lò sưởi, sáu vùng bấm quà riêng và chữ 200%. Đây là giả lập trình duyệt, không thay thế kiểm tra điện thoại thật, đọc màn hình hoặc nghe căn nhạc. Có thể đặt `CHROME_BIN` và `NOEL_URL` nếu đường dẫn/port khác. `NOEL_GPU=1` dùng ANGLE/OpenGL; mặc định tắt GPU để chạy được trong CI/container. FPS chỉ so sánh khi môi trường và chế độ GPU giống nhau.
+Mỗi lúc chỉ một Chrome thử nghiệm được chạy: `tests/cdp.mjs` giữ khóa `artifacts/.chrome-launch.lock`, các tiến trình khác tự xếp hàng thay vì mở thêm Chrome song song (đặt `NOEL_CHROME_LOCK=0` để tắt khóa). Khi script kết thúc, gặp lỗi hoặc nhận tín hiệu dừng, toàn bộ cây tiến trình Chrome của nó bị đóng. Script dùng profile Chrome riêng trên ổ đĩa trong `artifacts/` và xóa profile đó sau khi Chrome kết thúc; điều khiển chuột/phím/chạm bằng CDP, lưu báo cáo và screenshot ở `artifacts/`; không bật cờ ẩn thanh cuộn của Chrome. Bộ responsive kiểm tra bố cục phòng ba vùng (góc đọc sách | cây 3D | trình phát nhạc), dạng dải ngang ở tablet và một cột cuộn dọc ở mobile: không tràn ngang, các khối không đè nhau, ảnh tải đủ và nằm trong khung, sáu vùng bấm quà 44 px luôn nằm trong sân cây khi xoay và đổi kích thước, chữ 200% và năm lời hát dài nhất không che điều khiển. Đây là giả lập trình duyệt, không thay thế kiểm tra điện thoại thật, đọc màn hình hoặc nghe căn nhạc. Có thể đặt `CHROME_BIN` và `NOEL_URL` nếu đường dẫn/port khác. `NOEL_GPU=1` dùng ANGLE/OpenGL; mặc định tắt GPU để chạy được trong CI/container. FPS chỉ so sánh khi môi trường và chế độ GPU giống nhau.
+
+Trên Windows, `NOEL_GPU=1` dùng ANGLE với Direct3D 11. Đặt `NOEL_ANGLE=gl` để kiểm tra OpenGL nếu máy hỗ trợ.
 
 ## Nội dung và lưu trữ
 
@@ -55,21 +65,9 @@ Nút **Viết thiệp của bạn** chỉ có trong phòng quà, sau phần mở
 
 Ứng dụng dùng các khóa localStorage `noel-content-v1` (nội dung đã áp dụng), `noel-tree-v1` (thiết kế cây đã hoàn tất), `noel-keepsakes-v1` (ảnh, thư, điều ước), `noel-opened-gifts-v1` (quà đã mở) và `noel-volume-v1` (âm lượng bài hát). Hiệu ứng âm thanh mặc định tắt. Hoạt ảnh mặc định bật; nút ở màn đầu hoặc Kỷ niệm → Âm và hình giảm chuyển động và lưu vào `noel-motion-v1`. Lựa chọn này điều khiển `data-motion` riêng, không tự lấy từ hệ điều hành. Máy tối đa 2 luồng/2 GB RAM hoặc bật tiết kiệm dữ liệu giảm hiệu ứng phụ. Giá trị `noel-effects-v1` từ bản cũ được bỏ qua. Khi lưu bị chặn, ứng dụng tiếp tục chạy tạm và báo đúng trạng thái. **Gói lại quà** bắt đầu lượt mới, giữ nội dung, kỷ niệm và thiết kế cây.
 
-Liên kết tạo theo địa chỉ đang mở, nội dung nằm ở fragment `#card=…`, không cần backend hay upload. Người có link đọc được nội dung; nhạc và tệp lời chọn từ máy không tự đi kèm. Link từ localhost chỉ dùng được trên máy đó. Áp dụng nội dung xóa fragment để bản local không bị link cũ ghi đè sau khi tải lại. Các nền tảng chat chỉ thấy metadata và hình mặc định; fragment không tạo preview cá nhân. Khi triển khai, đổi `og:image` và `twitter:image` trong `index.html` sang URL tuyệt đối của ảnh preview trên domain thật. Dự án không tự đăng nội dung hay gửi liên kết cho ai.
-
-## Nhạc, lời hát và điều khiển
-
-Giữ món quà bắt đầu nhạc từ thao tác người dùng. Về intro sẽ dừng nhạc, bỏ tệp cục bộ và lần giữ tiếp theo phát lại bài được cấu hình từ đầu. Nút phát và trạng thái theo sự kiện audio thực. Đĩa than trang trí xoay liên tục, ảnh `character.png` rộng bằng đĩa, nằm phía trên và chỉ chồng nhẹ lên viền. Tệp cục bộ không lưu qua tải lại; URL được thu hồi khi thay bài/rời phòng. Lỗi tải, lỗi giải mã, định dạng không hỗ trợ và trình duyệt chặn phát được diễn đạt riêng.
-
-Nút bánh răng **Tùy chọn nhạc** cạnh thanh tua mở âm lượng, chọn bài, nhập LRC, khôi phục nhạc và chỉnh lệch lời trong một cửa sổ riêng. Esc hoặc nút đóng trả focus về bánh răng. Thẻ nhạc chính co giãn cùng phòng; khi màn thấp chỉ giữ câu lời hiện tại để các điều khiển luôn có chỗ. Tên bài dài rút gọn bằng dấu ba chấm, có tên đầy đủ khi rê chuột; trạng thái nằm cùng hàng nhận diện để dành chỗ cho câu lời dài.
+Liên kết tạo theo địa chỉ đang mở, nội dung nằm ở fragment `#card=…`, không cần backend hay upload. Người có link đọc được nội dung; nhạc và tệp lời chọn từ máy không tự đi kèm. Link từ localhost chỉ dùng được trên máy đó. Áp dụng nội dung xóa fragment để bản local không bị link cũ ghi đè sau khi tải lại. Các nền tảng chat chỉ thấy metadata và hình mặc định; fragment không tạo preview cá nhân. Dự án không tự đăng nội dung hay gửi liên kết cho ai.
 
 Thanh tua dùng chuột, chạm và phím mũi tên/Home/End. Lời nhạc xuất hiện theo cụm với chuyển động nghiêng/rung và ánh sao; đây là hiệu ứng trình bày. Nhập LRC dạng `[00:12.34]Lời bài hát`, nhiều mốc câu, tag metadata và `[offset:500]` theo mili giây. Enhanced LRC dạng `[00:12]<00:12>Xin <00:12.80>chào` cho phép sáng từ theo mốc riêng. Mốc từ cần tăng dần, nằm trong câu; dữ liệu lỗi không thay lời đang dùng. Lời mặc định giữ mốc câu cũ, **chưa căn nghe lại**; không bịa timestamp từng từ. Chỉnh lệch âm để hiện sớm, dương để hiện muộn. LRC tự chọn chỉ tồn tại trong lần xem hiện tại.
-
-Tiny kể đủ mười lời dẫn; chạm vào Tiny/lời kể hoặc nhấn Enter/Space để đi tiếp. Câu thứ tám mở xưởng trang trí; hoàn tất hoặc đóng xưởng sẽ tiếp tục câu thứ chín. Cây: kéo ngang hoặc phím mũi tên, Home đặt lại góc, Space/nút dừng tự xoay. Trong xưởng có thể kéo cả dọc để nghiêng cây. Chuột/focus trong cây tạm dừng để bấm quà ổn định. Quà phía sau có viền nét đứt nhưng vẫn mở được, không có lớp khuất chặn vùng bấm. Sáu quà luôn nằm trên cây, không chuyển thành hàng rời: cây nhỏ xếp ba cặp trên các tầng cành để giữ vùng bấm 44×44 px không chồng nhau; cây lớn giữ vị trí chiếu theo góc xoay. Vuốt dọc không làm phòng trượt khỏi bố cục vừa màn hình. Thiết lập giảm chuyển động của hệ thống dừng tự xoay, hiệu ứng CSS và hạt chuyển động; cây vẫn vẽ lại khi bạn xoay bằng tay.
-
-## Decor my tree
-
-Từ bước đầu, chọn một trong tám bộ phối. Bộ phối giữ tên và dáng cây, đồng thời chọn sẵn màu phòng, tán, đèn, đồ treo, chân cây và thảm. Có thể đổi riêng từng lựa chọn. Tuyết trên đầu cành và tuyết đang rơi có công tắc riêng. Bước đồ treo cho phép kết hợp mười món thủ công với bộ châu và dây. Thiết kế có phần mở rộng `~winter~` gồm mã bộ phối, mười cờ đồ treo, tuyết đọng và kiểu thảm. Bản cũ mở nguyên trạng cho tới khi người dùng chọn thêm đồ.
 
 Nút **❄ Kỷ niệm** ở xưởng và phòng mở ba mục, trên điện thoại nút chỉ hiện hình bông tuyết.
 
@@ -77,17 +75,7 @@ Nút **❄ Kỷ niệm** ở xưởng và phòng mở ba mục, trên điện th
 - **Cầu tuyết** hiện lời ước khi chạm. Có thể cho phép lắc trên điện thoại hỗ trợ cảm biến chuyển động trong ngữ cảnh an toàn. Đóng bảng hoặc đổi mục sẽ ngắt cảm biến.
 - **Âm và hình** bật tiếng nền, chỉnh âm lượng hiệu ứng riêng, nghe hộp nhạc hoặc ẩn điều khiển để ngắm cây. Nút **Trở lại** và Escape thoát chế độ ngắm. Khi trình duyệt thiếu API toàn màn hình, chế độ ngắm vẫn hoạt động trong cửa sổ.
 
-Xem [TASKS.md](TASKS.md) để tra từng phần và [VALIDATION.md](VALIDATION.md) để đối chiếu kiểm tra. `tests/winter-baseline.mjs` đọc tải CPU toàn máy từ `/proc/stat` trên Linux.
-
-Xưởng có sáu bước: chọn dáng, thêm tán lá, mắc LED, treo đồ trang trí, chọn đỉnh và đặt tên/chậu. Khung xem 3D thêm từng phần theo tiến độ; quay lại một bước vẫn giữ những phần đã dựng. Có bốn dáng cây và sáu kiểu cành/lá: Nordmann, Fraser, vân sam Na Uy, vân sam xanh, Scots và thông trắng. Mỗi loại khác cách mọc lá, chiều dài kim, hướng cành, độ rủ và màu tự nhiên; có mẫu cành lá cùng mô tả riêng trong mục **Tán lá**. Sáu sắc lá cho phép giữ màu tự nhiên hoặc phối màu trang trí. Xem đặc điểm và nguồn tra cứu trong [TREE_REFERENCES.md](TREE_REFERENCES.md).
-
-Có bảy lựa chọn LED (kể cả tắt), bốn nhịp sáng, bảy bộ đồ treo, bốn lựa chọn dây trang trí, sáu đỉnh và bốn kiểu đế. Mỗi bộ phối cho phép chỉnh thêm độ đầy của tán, độ sáng, số đồ treo và tuyết.
-
 **Decor my tree** trên thanh đầu phòng mở lại cây đã lưu. Chọn hoàn tất để áp dụng; Esc/nút đóng giữ thiết kế trước đó. Thiết kế được lưu riêng trên trình duyệt này, không đi kèm liên kết thiệp hoặc tệp `.noel`. Định dạng `tree-v2` thêm loại tán, vẫn đọc cây `tree-v1` cũ và giữ dáng, màu, đồ treo, tên; khóa localStorage tiếp tục là `noel-tree-v1`. Dữ liệu sai phiên bản/ngoài giới hạn dùng cây mặc định. Nếu trình duyệt chặn lưu, cây vẫn dùng được trong lần xem hiện tại và có thông báo.
-
-Thân nâu và cành có thể tích; tán gồm các tầng bề mặt liền bên dưới từng lá kim có gân, mặt và sắc độ, để cây vẫn đặc khi thu nhỏ hoặc tắt đèn. Chậu, vành chậu, đất, dây, quả châu và đỉnh cây đều là bề mặt 3D đặc, không ghép từ hạt. Chỉ ánh LED dùng hạt sáng; tuyết rơi là hiệu ứng riêng có thể tắt. Renderer WebGL thuần dùng ba lượt vẽ (cành lá → chậu/đồ treo → LED/tuyết), có khử răng cưa và độ sâu; kéo độ đầy chọn nhóm lá trên GPU, đổi LED/đồ treo dùng lại phần cành lá. Canvas2D dự phòng cũng vẽ tán liền, lá kim, chậu và đồ treo từ cùng dữ liệu. Không dùng thư viện đồ họa hoặc tài nguyên tải ngoài.
-
-Ở bước cuối, **Lưu ảnh cây** xuất PNG 1.200×1.600 cùng tên cây để giữ làm kỷ niệm. Cây được dựng lại ở độ phân giải đầy đủ khi lưu, kể cả từ khung xem nhỏ trên điện thoại. Khi mở xưởng hoặc thiệp, cây trong phòng tạm ngừng vẽ phía sau; giảm chuyển động của hệ thống giữ cây đứng yên và cho phép xoay bằng tay.
 
 ## Lưu và chia sẻ ảnh
 
@@ -104,39 +92,157 @@ Mỗi lời chúc có **Lưu ảnh thiệp** và **Chia sẻ thiệp**; đoạn 
 - `decor.css`: bố cục xưởng vừa màn hình, khung xem, bộ lựa chọn và giao diện điện thoại/màn ngang thấp.
 - `player.rs`, `lyrics.rs`: audio, seek và parse/đồng bộ lời.
 - `config.rs`, `settings.rs`, `export.rs`: nội dung, cá nhân hóa/liên kết và xuất ảnh.
-- `styles.css`: một hệ biến màu/kiểu chữ, bố cục, media query và container query. Intro và phòng cao bằng viewport động; tiêu đề có hàng riêng, nội dung trong `.room-content` tự chia chiều cao, không còn vùng cuộn `.room-scroll`. Bảng nhạc dài nằm thấp bên trái, lò sưởi chuyển vào vị trí cửa sổ cũ; cửa sổ nằm giữa ảnh cá nhân và cây thông. Trên màn nhỏ, thẻ nhạc/cảnh tự thu gọn; màn ngang thấp đặt điều khiển cạnh tên bài. Tường gạch mở rộng lên sát dưới thanh đầu trang, phủ toàn chiều ngang tới đáy phòng; độ đậm được giữ ở 0,78. Đĩa/ảnh ở đáy chồng vào cảnh phòng, player và footer nằm phía trước. Đường kính đổi theo chiều rộng và chiều cao cần cho cả ảnh lẫn nửa đĩa, không dùng giới hạn cố định 640 px. Cây Canvas giữ tỷ lệ; lò/cửa sổ/Tiny vừa khung theo cả hai chiều. Cửa sổ thiệp/tùy chọn dài có thể cuộn riêng để đọc đủ nội dung.
-- `assets/`: nhạc, font có giấy phép, bìa, hình gốc và SVG. `album.jpg` là bìa nhỏ trong player. Đĩa than ở giữa mép dưới màn hình, chỉ lộ nửa vòng; ảnh `character.png` rộng bằng đường kính đĩa, giữ tỷ lệ 290:283 và độ trong suốt. Ảnh nằm phía trên, chỉ chồng 3,5% đường kính vào mép đĩa để vẫn thấy rõ nửa vòng bên dưới. Trên điện thoại ảnh lệch trái, cây bên phải có khoảng cách với ảnh để quà vẫn bấm được. Nếu tải ảnh chính thất bại, dùng `character-original.png` làm dự phòng. Tệp gốc này, `mẫu.html` và MP3 ở gốc được giữ nguyên làm nguồn; hai tệp ở gốc không được Trunk copy vào dist.
 
-Không thêm dependency Rust/npm mới cho nâng cấp; chỉ bật feature web-sys có sẵn. Font TTF tự host để giữ đầy đủ dấu tiếng Việt; chưa có công cụ chuyển WOFF2 trong môi trường. Nhạc preload metadata; bìa 442×442 được dùng đúng kích thước hiển thị và xuất preview dùng tài nguyên local.
+- `room.css`, `player.css`, `story.css`, `share.css`, `motion.css` và `a11y.css` điều khiển từng phần giao diện. CSS của player được nhúng qua Rust. `assets/` chứa nhạc, hình và phông chữ kèm giấy phép.
+- Khi push lên `main`, GitHub Actions kiểm tra Rust, build Trunk, gắn mã commit vào phiên bản cache của `sw.js` và triển khai GitHub Pages. `target/`, `dist/` và `artifacts/` được tạo lại khi build hoặc kiểm thử.
 
-Repository: https://github.com/phongmcdztop1-ux/Noel-chill. Website: https://phongmcdztop1-ux.github.io/Noel-chill/. `.github/workflows/check.yml` kiểm tra mã; `pages.yml` build và triển khai khi push lên `main`. Kết quả kiểm tra lịch sử nằm trong [VALIDATION.md](VALIDATION.md). Lượt sửa hoạt ảnh 22/12/2026 có kiểm thử riêng `tests/intro-motion.mjs`; các suite cũ mô phỏng giảm chuyển động qua hệ điều hành cần được cập nhật sang công tắc `data-motion`. Xem [ANIMATION_UPGRADES.md](ANIMATION_UPGRADES.md) cho đề xuất và [MUSIC_SOURCES.md](MUSIC_SOURCES.md) cho nguồn nhạc.
+## Nhạc cho mùa Giáng sinh 2026
 
-### Cập nhật 22/12/2026
+Đối chiếu lần cuối: **23/12/2026**. `NOEL_TRACKS` trong `src/model.rs` hiện có
+**42 mục**: 30 mục cũ được giữ nguyên (20 mục gốc + 10 mục bổ sung đợt trước)
+và **12 mục mới** (8 mục tiếng Việt/người Việt, 4 mục quốc tế 2026 được gắn rõ
+nhãn `QUỐC TẾ 2026`).
 
-- Tiny giữ timeline nhảy qua các câu chuyện, có nút giảm chuyển động ở màn đầu.
-- Mỗi lần bấm phát từ trạng thái tạm dừng đều đưa bài hát về giây 0.
-- Danh sách 30 gợi ý Noel Việt mở tìm kiếm YouTube, không tự phát các bài đó trong thiệp.
-- Các đoạn mô tả giảm chuyển động “của hệ thống” phía trên thuộc hành vi cũ; hiện công tắc trong ứng dụng điều khiển việc dừng hiệu ứng/tự xoay.
+Đây là danh sách gợi ý nghe thủ công, **không phải bảng xếp hạng** và không có
+số liệu thứ hạng, lượt phát hay mức độ "viral" nào được tuyên bố. Trang không
+đóng gói, tải về hay tự động phát bất kỳ bản thu nào trong danh sách này; nút
+"Nghe" chỉ mở trang kết quả tìm kiếm YouTube ở tab mới khi người dùng bấm, và
+kết quả trả về có thể là bản cover hoặc bản đăng lại không chính thức. Muốn
+nghe ngay trong thiệp, hãy dùng "Tùy chỉnh" để chọn tệp nhạc bạn có quyền sử
+dụng trên máy.
 
-### Cập nhật 23/12/2026 · Tiny và bộ sưu tập cây
+Nhãn của 12 mục mới: `MỚI 2026` (Thế giới này sẽ dịu dàng với em, ĐÊM NOEL),
+`NOEL REMIX 2026` (MERRY CHRISTMAS!), `R&B · POP` (This Christmas),
+`GIÁNG XUÂN` (Phố Vui Giáng Sinh), `SÁNG TÁC MỚI` (ba bài của Võ Thanh Phụng)
+và `QUỐC TẾ 2026` (bốn mục quốc tế). Đây là nhãn mô tả nguồn gốc/thể loại, không
+phải thứ hạng.
 
-- Màn đầu ưu tiên Tiny ở giữa, lời thoại nằm dưới với số câu và hướng dẫn tiếp tục; màn ngang thấp dùng hai cột.
-- 24 mẫu cây thuộc bốn nhóm, có nút lọc trong bước Tán lá. Kết hợp với bốn dáng tạo 96 tổ hợp dáng/loài. Sáu chỉ số loài cũ được giữ nguyên.
-- Mỗi mẫu có thông số cành/lá riêng và dùng chung pipeline dựng mesh. Máy yếu/màn nhỏ giảm số mẫu lá và nhánh phụ; không phải cơ chế bảo đảm FPS.
-- `node tests/species-geometry.mjs` kiểm tra hình học 96 tổ hợp và 24 cây chi tiết đầy đủ. `tests/tiny-collection.mjs` kiểm tra bố cục, bộ lọc, 24 preview và Canvas2D fallback qua Chrome CDP.
-- [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md) ghi rõ phần đã làm và ý tưởng cho các màn sau. Cây được cách điệu; không dùng làm tài liệu nhận diện loài.
+### 12 mục bổ sung (đối chiếu 23/12/2026)
 
-### Theo chân Tiny · xưởng, phòng quà và album
+#### Nhạc Việt / nghệ sĩ người Việt
 
-- Tiny mang phong bì theo tên người nhận rồi dẫn tới cửa rừng. Vườn ươm có tìm kiếm
-  kết hợp lọc nhóm; chọn cây sẽ thay lời giới thiệu trong xưởng.
-- Trong phòng, chạm Tiny để đổi lời dẫn; sáu ngôi sao là lối mở quà bổ sung, dùng được
-  bằng bàn phím. Album cuối đêm cho đọc lại từng điều ước, lưu ảnh hoặc gói lại quà.
-- Nút **Nhảy theo nhạc** bật phân tích bass cục bộ tùy chọn, có ba cường độ. Dùng
-  nhịp CSS khi trình duyệt thiếu `captureStream` hoặc phát nhạc từ nguồn khác origin.
-  Công tắc giảm chuyển động ưu tiên hơn chế độ nhảy. Không có ghi âm micro.
-- Renderer bỏ bớt cập nhật neo quà khi hình đứng yên, giảm trần độ phân giải/tần suất
-  vẽ khi thời gian gọi vẽ CPU cao kéo dài. Không thay đổi định dạng cây cũ.
-- `node tests/journey.mjs` kiểm tra tìm kiếm, hội thoại, bố cục phòng, đủ sáu quà,
-  album và reset. `node tests/rhythm.mjs` dùng tín hiệu WAV 90 Hz trong Chrome để
-  kiểm tra capture, nhún theo bass, giảm chuyển động, đổi bài và fallback.
+- **Thế giới này sẽ dịu dàng với em — Kai Đinh, MIN & Hoàng Tôn (2026):**
+  [Saobiz, 8/12/2026](https://saobiz.vn/kai-dinh-min-va-hoang-ton-gui-loi-chuc-diu-dang-den-khan-gia-mua-giang-sinh/),
+  [Vietnam.vn (bản tiếng Anh)](https://www.vietnam.vn/en/kai-dinh-min-va-hoang-ton-tang-qua-giang-sinh-som-den-khan-gia).
+  Nguồn ghi ca khúc phát hành tối 8/12/2026, nối tiếp loạt sản phẩm Giáng sinh
+  của Kai Đinh (EP *mùa ôm ôm* 2025 đã có 5 bài trong 30 mục cũ). Chưa có nguồn
+  về thứ hạng.
+- **ĐÊM NOEL — Vương Thảo Như (2026):**
+  [Spotify — trang nghệ sĩ Vương Thảo Như](https://open.spotify.com/artist/1ruQrJocanyz4N7TQYN5nf)
+  (hiển thị *ĐÊM NOEL 2026* và đĩa đơn *ĐÊM NOEL (Song ca)*, 2026).
+- **MERRY CHRISTMAS! — Em Như · Vương Thảo Như (2026):**
+  [bài đăng trên trang Em Như](https://www.facebook.com/61587773833496/posts/122133068475259127/),
+  [bài đăng trên YouTube](https://m.youtube.com/post/UgkxLqCwIri_TcBlV_cO0CWNKf4Uly2jZ5h6).
+  Nguồn giới thiệu *MERRY CHRISTMAS!* nằm trong tuyển tập Noel Remix 2026 gồm 6
+  sáng tác mới. Trang chính thức dùng tên "Em Như" kèm hashtag Vương Thảo Như;
+  danh sách ghi cả hai để người nghe dễ tìm.
+- **This Christmas — JYT (2026):**
+  [Apple Music — This Christmas (Single), 2026](https://music.apple.com/us/album/this-christmas-single/6831737871),
+  [Spotify](https://open.spotify.com/intl-vi/track/055Yy76UP5HAgTt8X0GN1C).
+  Nguồn chỉ xác nhận đây là đĩa đơn Giáng sinh 2026; không có dữ liệu thứ hạng
+  hay lượt nghe tại Việt Nam.
+- **Phố Vui Giáng Sinh — Phan Hằng · Soong Music (2026):**
+  [Gaana — phát hành 6/12/2026](https://gaana.com/album/ph-vui-ging-sinh),
+  [Facebook Soong Music — Phố Vui Giáng Sinh](https://www.facebook.com/soongmusic/videos/christmas-song-2026-soongmusic-phanhangmusic-phovuigiangsinh/2471590620315643/).
+  Sản phẩm của Phan Hằng và nhóm sáng tác/hoà âm độc lập Soong Music; không phải
+  bản phát hành của nhãn lớn và chưa có số liệu thị trường.
+- **Giáng Sinh Mình Có Nhau — Võ Thanh Phụng (2026):**
+  [YouTube](https://www.youtube.com/watch?v=EUEIWACYemQ),
+  [Facebook tác giả](https://www.facebook.com/vo.thanh.phung.929577/videos/1180584104306116/).
+- **Hẹn Em Đêm Giáng Sinh — Võ Thanh Phụng (2026):**
+  [YouTube](https://www.youtube.com/watch?v=r3k7Iq_AH1Y).
+- **Giáng Sinh Trao Yêu Thương — Võ Thanh Phụng (2026):**
+  [YouTube](https://www.youtube.com/watch?v=zj4PszBZYnc).
+  Ba bài của Võ Thanh Phụng là sáng tác độc lập đăng trên kênh YouTube cá nhân
+  (lượt xem còn rất khiêm tốn, chỉ vài chục đến vài trăm lượt tại thời điểm
+  đối chiếu). Chúng được ghi nhận đúng bản chất là "sáng tác mới 2026, kênh
+  nhỏ, nghe thử" — không phải ca khúc thịnh hành.
+
+#### Quốc tế 2026 (gắn nhãn `QUỐC TẾ 2026` để phân biệt với nhạc Việt)
+
+Nguồn chung: [Tuổi Trẻ, 23/12/2026 — "Nhạc Giáng sinh 2026 sôi động với Lisa
+BlackPink, Lana Del Rey, Olivia Rodrigo…"](https://tuoitre.vn/nhac-giang-sinh-2026-soi-dong-voi-lisa-blackpink-lana-del-rey-olivia-rodrigo-100261223102553871.htm).
+
+- **Calico Christmas — Lana Del Rey (2026):** ca khúc Giáng sinh đầu tiên của
+  Lana Del Rey, phát hành ngày 3/12/2026 theo Tuổi Trẻ; chưa có nguồn về thứ
+  hạng.
+- **take me home (4 christmas) — Olivia Rodrigo (2026):** một trong hai sáng
+  tác Giáng sinh đầu tay của Olivia Rodrigo trong tháng 12/2026, có MV riêng
+  (Tuổi Trẻ); chưa có nguồn về thứ hạng.
+- **Christmas Came Early — LISA (BLACKPINK) (2026):** ca khúc pop được LISA
+  giới thiệu lần đầu ở phần encore đêm diễn *Viva La Lisa* tại Las Vegas (Tuổi
+  Trẻ).
+- **Christmas Wonderland — Ava Max (2026):** bản dance-pop nối tiếp
+  *Christmas Without You* (2020) và *1 Wish* (2024), theo Tuổi Trẻ.
+
+### 30 mục cũ (giữ nguyên)
+
+Hai mươi mục đầu và mười mục bổ sung đợt trước vẫn giữ nguyên tiêu đề, nghệ sĩ,
+nhãn và ghi chú; metadata của các bản thu cũ chưa được kiểm chứng lại toàn bộ
+trong lần đối chiếu này. Nguồn của 10 mục bổ sung đợt trước:
+
+- **Xmas Suy — Kai Đinh, SIVAN & Hngle (2025):**
+  [Tuổi Trẻ, 10/12/2025](https://tuoitre.vn/mot-mua-giang-sinh-am-ap-voi-ep-mua-om-om-tu-kai-dinh-20251210115743986.htm),
+  [Spotify](https://open.spotify.com/track/4Ktt8c7KiaC4n41LEzOv1R).
+- **Giáng Sinh Có Ai Chưa — Thế Anh Shinichi (2024):**
+  [Spotify](https://open.spotify.com/intl-vi/track/1MuDUqYVbV7sJgbCAZVbgt),
+  [AllMusic, phát hành 12/12/2024](https://allmusic.com/album/release/gi%C3%A1ng-sinh-c%C3%B3-ai-ch%C6%B0a-mr0006681750).
+- **Mùa Đông Yêu Thương — Khởi My, Kelvin Khánh, Bảo Thạch & Phục Phạm:**
+  [MV YouTube](https://www.youtube.com/watch?v=mLPYYH12SXY).
+- **Lời Chúc Giáng Sinh — Huỳnh Gia Tuấn:**
+  [Nhac.vn](https://nhac.vn/bai-hat/loi-chuc-giang-sinh-huynh-gia-tuan-sonjeJ7).
+- **Giáng Sinh Ấm Áp — Ron Vinh, Tịnh Uyên & Khánh Linh:**
+  [VOV, 24/12/2021](https://vovlive.vn/giang-sinh-am-ap-f31993.html).
+- **Ô Noel Lại Về; Đêm Nay Noel Về; Dư Âm Mùa Giáng Sinh; Ông Già Noel Ơi;
+  Ông Già Noel Vui Tính:**
+  [Tổng hợp bài hát mùa lễ 2026, mục 6–7](https://www.thegioididong.com/hoi-dap/bai-hat-giang-sinh-hay-nhat-1603130).
+  Tên nhạc sĩ được ghi rõ là tác giả; người nghe tự chọn bản thể hiện.
+
+### Lời bài hát mặc định ("Dáng Xinh")
+
+- `LYRICS` trong `src/model.rs` có 92 mốc câu của bài mặc định "Dáng Xinh"
+  (Low G · Trungng), đi cùng `LYRIC_OFFSET = -1.0`; cả hai được giữ từ bản cũ
+  và **chưa được xác minh lại bằng cách nghe từng câu**.
+- Các mốc thời gian giữ nguyên, tăng dần và nằm trong thời lượng bài; không
+  thêm, bớt hay dịch mốc khi chỉnh chữ.
+- Lần rà soát 23/12/2026 đối chiếu các cụm lặp với bản lời hiển thị trên
+  [Spotify](https://open.spotify.com/track/6JSMRJri3rKVc9PuB9em15) và
+  [Musixmatch](https://www.musixmatch.com/lyrics/Low-G-16/D%C3%A1ng-Xinh) và chỉ
+  sửa "U la trời" thành "U là trời" cho khớp lần xuất hiện trước trong cùng bài;
+  "Oắn đờ phùn" và "Gẻmany" được giữ nguyên theo bản lời đang lưu hành.
+- Người dùng vẫn có thể nhập tệp LRC riêng trong trình phát; định dạng và cách
+  phân tích trong `src/lyrics.rs` không thay đổi.
+
+### Lưu ý khi cập nhật tiếp
+
+- Giữ đủ 42 mục, tiêu đề không trùng, 30 mục đầu giữ nguyên nội dung; chỉnh 12
+  mục mới phải cập nhật đồng thời `src/model.rs` và tệp này.
+- Không thêm tuyên bố "hot", "viral", "Top 200", thứ hạng Spotify/TikTok hay
+  BPM nếu không có nguồn kiểm chứng được; các tuyên bố đó đã bị gỡ khỏi danh
+  sách.
+- Chỉ ghi điều có trong nguồn đã dẫn; tránh nhận xét chủ quan như "giọng trong
+  trẻo" hay "phong cách Americana" khi chưa có nguồn.
+- Bài hát cũ giữ năm cũ hoặc "quen thuộc"; không gắn nhãn sáng tác mới 2026 cho
+  sản phẩm phát hành trước đó.
+- Không tải hay đóng gói thêm bản thu; không thay đổi bài đang phát trong thiệp.
+- Khi thêm mục mới, ghi rõ nguồn vào tệp này và giữ nhãn trung thực (ví dụ
+  `MỚI 2026`, `SÁNG TÁC MỚI`, `QUỐC TẾ 2026`).
+
+## Cành và lá kim — nguồn tham khảo
+
+Yêu cầu cập nhật: tán cây phải đọc được như cây thông, có cành phân nhánh và từng lá kim rõ nét; có nhiều kiểu lá thật trong mục **Tán lá**. Tra cứu ngày 2026-12-05. Hình cây trong ứng dụng được dựng bằng geometry cục bộ, không tải ảnh hoặc tài nguyên của các nguồn dưới đây.
+
+| Loại trong xưởng | Đặc điểm dùng để dựng | Tài liệu thực vật |
+| --- | --- | --- |
+| Thông Nordmann | *Abies nordmanniana*: lá dẹt, xanh bóng, hai dải trắng ở mặt dưới; lá trên ngắn hơn và hướng về đầu nhánh. Tán đầy, các nhánh con xòe tương đối phẳng. | [NC State — Nordmann fir](https://plants.ces.ncsu.edu/plants/abies-nordmanniana/) |
+| Thông Fraser | *Abies fraseri*: kim dẹt ngắn, mặt dưới bạc, cành mọc theo vòng quanh thân. Dùng nhánh cong hướng lên và lá ngắn dựng hơn Nordmann. | [NC State — Fraser fir](https://plants.ces.ncsu.edu/plants/abies-fraseri/), [Christmas Tree Species](https://content.ces.ncsu.edu/christmas-tree-species) |
+| Vân sam Na Uy | *Picea abies*: kim ngắn có bốn mặt, mọc quanh nhánh; nhánh con có dáng rủ. Dùng kim tỏa theo góc quanh cành con thay cho hai hàng lá dẹt. | [NC State — Norway spruce](https://plants.ces.ncsu.edu/plants/picea-abies/) |
+| Vân sam xanh | *Picea pungens*: kim cứng nhọn tỏa quanh thân nhánh, màu xanh lam tới bạc; tán hình tháp, đặc hơn. | [NC State — Blue spruce](https://plants.ces.ncsu.edu/plants/picea-pungens/) |
+| Thông Scots | *Pinus sylvestris*: lá hơi xoắn, mọc từng đôi; thân/cành có sắc nâu cam. Dùng cùng một gốc cho mỗi đôi kim dài và các cụm lá thưa hơn nhóm fir/spruce. | [NC State — Scots pine](https://plants.ces.ncsu.edu/plants/pinus-sylvestris/) |
+| Thông trắng | *Pinus strobus*: chùm năm lá dài, mềm và linh hoạt, màu xanh lam lục; cành mọc theo vòng. Dùng năm kim tỏa từ một gốc và uốn nhẹ, tán mềm hơn. | [NC State — Eastern white pine](https://plants.ces.ncsu.edu/plants/pinus-strobus/) |
+
+Đối chiếu bổ sung: [University of Illinois Extension — Tree Species](https://extension.illinois.edu/christmas-trees/tree-species) và [National Christmas Tree Association — Tree Characteristics](https://christmastree.org/dnn/All-About-Trees/Tree-Characteristics).
+
+Đây là mô hình trang trí được cách điệu từ đặc điểm thực vật, không phải bản tái tạo kích thước sinh học. Kim được phóng nhẹ để còn thấy được ở khung điện thoại. Bốn lựa chọn dáng cây điều chỉnh bề rộng, tầng cành và kiểu xoắn; sáu loại tán thay đổi chiều dài, cách mọc kim, hướng cành, độ rủ và màu tự nhiên. Các màu hồng/champagne/cực quang vẫn là phối màu trang trí.
+
+Lá dùng các mặt tam giác kín, gân giữa, sắc độ từ gốc tới đầu và ánh bạc nhẹ mặt dưới; thân/cành có thể tích và che khuất theo độ sâu. Ánh đèn là lớp riêng. Canvas2D dự phòng dùng cùng gốc/đầu lá với nét lá thuôn hai mặt; ảnh PNG dùng toàn bộ cành và lá.

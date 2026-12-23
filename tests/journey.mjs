@@ -47,6 +47,7 @@ try {
   await api.click('.album-wish');await api.until('document.querySelector("#wish-dialog").open');
   await check('Album entries reopen their original wish',`document.querySelector('#wish-dialog').classList.contains('is-wish-0') && !document.querySelector('#finale-dialog').open`);
   await api.click('#close-wish');
+  await api.until(`document.activeElement.id==='tree-gift-0'`);
   await check('Reading an album entry does not retrigger the finale',`!document.querySelector('#finale-dialog').open && document.activeElement.id==='tree-gift-0'`);
   // The audio analysis never replaces or reconnects the shared audio element.
   await api.eval(`window.originalAudio=document.querySelector('#audio')`);

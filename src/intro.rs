@@ -41,6 +41,59 @@ fn story_mood(index: usize) -> &'static str {
     }
 }
 
+/// Each chapter gets its own cinematic backdrop in `story.css`.
+fn story_chapter(index: usize) -> &'static str {
+    match index {
+        0 => "night",
+        1 | 2 => "cozy",
+        3..=5 => "letter",
+        6 | 7 => "forest",
+        8 | 9 => "workshop",
+        _ => "gift",
+    }
+}
+
+fn act_backdrop() -> Html {
+    html! {
+        <div class="act-backdrop" aria-hidden="true">
+            <div class="act-layer act-night">
+                <span class="act-window"></span>
+                <span class="act-snowdrift"></span>
+                <span class="act-night-star act-night-star-a"></span>
+                <span class="act-night-star act-night-star-b"></span>
+                <span class="act-night-star act-night-star-c"></span>
+            </div>
+            <div class="act-layer act-cozy">
+                <span class="act-warmwash"></span>
+                <span class="act-lamp"></span>
+                <span class="act-hearth"></span>
+            </div>
+            <div class="act-layer act-letter">
+                <span class="act-envelope"><i class="act-wax"></i></span>
+                <span class="act-letter-rule"></span>
+            </div>
+            <div class="act-layer act-forest">
+                <span class="act-grove"></span>
+                <span class="act-gate-arch"></span>
+                <span class="act-fireflies">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </span>
+            </div>
+            <div class="act-layer act-workshop">
+                <span class="act-honey"></span>
+                <span class="act-shelf act-shelf-one"></span>
+                <span class="act-shelf act-shelf-two"></span>
+                <span class="act-sparkdust"></span>
+            </div>
+            <div class="act-layer act-gift">
+                <span class="act-rays"></span>
+                <span class="act-spotlight"></span>
+                <span class="act-floor"></span>
+            </div>
+        </div>
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub struct IntroProps {
     pub onopen: Callback<()>,
@@ -389,20 +442,68 @@ pub fn Intro(props: &IntroProps) -> Html {
             }));
         })
     };
+    let previous = {
+        let step = step.clone();
+        let revealed = revealed.clone();
+        let story_leaving = story_leaving.clone();
+        let advance_timeout = advance_timeout.clone();
+        Callback::from(move |_: ()| {
+            if *step == 0 || *story_leaving {
+                return;
+            }
+            if reduced_motion() {
+                revealed.set(true);
+                step.set(*step - 1);
+                return;
+            }
+            story_leaving.set(true);
+            let step = step.clone();
+            let revealed = revealed.clone();
+            let story_leaving = story_leaving.clone();
+            let timeout_slot = advance_timeout.clone();
+            let timeout_slot_fired = advance_timeout.clone();
+            *timeout_slot.borrow_mut() = Some(Timeout::new(160, move || {
+                timeout_slot_fired.borrow_mut().take();
+                revealed.set(false);
+                step.set((*step).saturating_sub(1));
+                story_leaving.set(false);
+            }));
+        })
+    };
     let on_story_click = {
         let advance = advance.clone();
         Callback::from(move |_: MouseEvent| advance.emit(()))
     };
     let on_story_key = {
         let advance = advance.clone();
+        let previous = previous.clone();
         let can_advance = *step < INTRO_STORY.len();
         Callback::from(move |e: KeyboardEvent| {
-            if e.target_dyn_into::<Element>()
-                .is_some_and(|el| el.id() != "intro")
-            {
+            let target_id = e
+                .target_dyn_into::<Element>()
+                .map(|el| el.id())
+                .unwrap_or_default();
+            let is_story_target = matches!(
+                target_id.as_str(),
+                "intro" | "story-prev" | "decor-story-open"
+            );
+            let code = e.code();
+            if (code == "ArrowLeft" || code == "ArrowRight") && is_story_target {
+                if e.repeat() {
+                    return;
+                }
+                e.prevent_default();
+                if code == "ArrowLeft" {
+                    previous.emit(());
+                } else if can_advance {
+                    advance.emit(());
+                }
                 return;
             }
-            if !can_advance || e.repeat() || (e.code() != "Enter" && e.code() != "Space") {
+            if target_id != "intro" {
+                return;
+            }
+            if !can_advance || e.repeat() || (code != "Enter" && code != "Space") {
                 return;
             }
             e.prevent_default();
@@ -431,19 +532,30 @@ pub fn Intro(props: &IntroProps) -> Html {
         });
     }
 
+    let story_total = INTRO_STORY.len();
+    let chapter = story_chapter(*step);
+    let continue_text = if !*revealed && !reduced_motion() {
+        "Tiny đang kể…"
+    } else if *step + 1 >= story_total {
+        "Chạm để nhận món quà  →"
+    } else {
+        "Chạm để nghe Tiny kể tiếp  →"
+    };
     let scene_classes = classes!(
         "scene",
         "scene-intro",
         if !story_done { "has-story" } else { "has-gift" },
-        format!("story-index-{}", (*step).min(INTRO_STORY.len())),
+        format!("chapter-{}", chapter),
+        format!("story-index-{}", (*step).min(story_total)),
         if *holding { "is-holding" } else { "" },
         if *opening { "is-opening" } else { "" },
         if props.leaving { "is-leaving" } else { "" }
     );
 
     html! {
-        <section class={scene_classes} id="intro" tabindex="0" aria-label="Tiny kể chuyện. Chạm lời kể hoặc nhấn Enter để tiếp tục." onkeydown={on_story_key}>
+        <section class={scene_classes} id="intro" tabindex="0" data-chapter={chapter} data-act={(*step).min(story_total).to_string()} aria-label="Tiny kể chuyện. Chạm lời kể, nhấn Enter hoặc phím mũi tên để tiếp tục." onkeydown={on_story_key}>
             { svg_defs() }
+            { act_backdrop() }
             <div class="intro-grain" aria-hidden="true"></div>
             <div class="winter-moon" aria-hidden="true"></div>
             { crate::art::winter_village() }
@@ -483,12 +595,32 @@ pub fn Intro(props: &IntroProps) -> Html {
                             <span class="story-character-glow" aria-hidden="true"></span>
                         </div>
                         <div class="story-copy" aria-live="polite" aria-atomic="true">
-                            <span class="story-speaker" aria-hidden="true">{"TINY NÓI NHỎ"}<span>{format!("{:02} / {:02}", *step + 1, INTRO_STORY.len())}</span></span>
-                            { story_line(*step, &text, *revealed, *story_leaving) }
-                            <span class="story-continue" aria-hidden="true">{if *revealed { "Chạm để nghe Tiny kể tiếp  →" } else { "Tiny đang kể…" }}</span>
-                            if *step == TREE_STORY_STEP {
-                                <button id="decor-story-open" class="decor-story-open" type="button" aria-haspopup="dialog" onclick={open_decor.reform(|e:MouseEvent|{e.stop_propagation();})}>{"✧ Cùng Tiny chọn cây"}<span>{"Ghé vườn ươm, mang về một mùa xanh"}</span></button>
-                            }
+                            <span class="story-quote" aria-hidden="true">{"“"}</span>
+                            <div class="story-meta">
+                                <span class="story-speaker" aria-hidden="true"><i class="story-speaker-mark"></i>{"TINY NÓI NHỎ"}<span>{format!("{:02} / {:02}", *step + 1, story_total)}</span></span>
+                            </div>
+                            <div class="story-line-slot">
+                                { story_line(*step, &text, *revealed, *story_leaving) }
+                            </div>
+                            <span class="story-progress" aria-hidden="true">
+                                { for (0..story_total).map(|i| html! {
+                                    <i class={classes!(
+                                        if i < *step { "is-done" } else { "" },
+                                        if i == *step { "is-current" } else { "" },
+                                    )}></i>
+                                }) }
+                            </span>
+                            <div class="story-controls">
+                                <button id="story-prev" class="story-prev" type="button" aria-label="Về câu trước" disabled={*step == 0}
+                                    onclick={previous.reform(|e: MouseEvent| e.stop_propagation())}>{"← Câu trước"}</button>
+                                <span class="story-continue" aria-hidden="true">{continue_text}</span>
+                            </div>
+                            <div class="story-actions">
+                                <span class="story-key-hint" aria-hidden="true"><kbd>{"←"}</kbd><kbd>{"→"}</kbd>{" hoặc "}<kbd>{"Enter"}</kbd></span>
+                                if *step == TREE_STORY_STEP {
+                                    <button id="decor-story-open" class="decor-story-open" type="button" aria-haspopup="dialog" onclick={open_decor.reform(|e:MouseEvent|{e.stop_propagation();})}>{"✧ Cùng Tiny chọn cây"}<span>{"Ghé vườn ươm, mang về một mùa xanh"}</span></button>
+                                }
+                            </div>
                         </div>
                     </div>
                 } else {
@@ -496,13 +628,17 @@ pub fn Intro(props: &IntroProps) -> Html {
                     <h1 id="intro-title" class="intro-title" aria-label="có một món quà dành cho bạn">
                         {"Có một món quà"}<br/><span>{"dành cho bạn"}</span>
                     </h1>
-                    <p class="intro-subtitle">{"nhấn giữ để nhận lấy món quà"}</p>
+                    <p class="intro-subtitle">{"nhấn giữ một chút để mở món quà nhé"}</p>
                     <div class="gift-stage">
+                        <span class="gift-aura" aria-hidden="true"></span>
+                        <span class="gift-floorlight" aria-hidden="true"></span>
                         <div class="tiny-morph" aria-hidden="true">{ crate::art::tiny_actor("excited") }</div>
                         <div class="gift-halo" aria-hidden="true"></div>
                         <svg class="gift-spark gift-spark-one" aria-hidden="true"><use href="#sparkle"/></svg>
                         <svg class="gift-spark gift-spark-two" aria-hidden="true"><use href="#sparkle"/></svg>
                         <svg class="gift-spark gift-spark-three" aria-hidden="true"><use href="#sparkle"/></svg>
+                        <svg class="gift-spark gift-spark-four" aria-hidden="true"><use href="#sparkle"/></svg>
+                        <svg class="gift-spark gift-spark-five" aria-hidden="true"><use href="#sparkle"/></svg>
                         <button ref={button_ref.clone()} id="open-gift" class="hero-gift" type="button" aria-label="Nhấn giữ để mở món quà" aria-describedby="hold-hint"
                             onpointerdown={on_pointer_down}
                             onpointerup={stop_pointer.clone()}

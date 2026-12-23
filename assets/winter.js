@@ -11,7 +11,8 @@ function load(){
     const data=JSON.parse(localStorage.getItem(memoryKey));
     if(Array.isArray(data?.photos)&&data.photos.length<=3&&data.photos.every(p=>
       typeof p?.url==='string'&&p.url.length<850000&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(p.url)&&typeof p.caption==='string'&&p.caption.length<=100)
-      &&typeof data.wish==='string'&&data.wish.length<=180&&typeof data.letter==='string'&&data.letter.length<=600)return data;
+      &&typeof data.wish==='string'&&data.wish.length<=180&&typeof data.letter==='string'&&data.letter.length<=600)
+      return {photos:data.photos.map(p=>({url:p.url,caption:p.caption})),letter:data.letter,wish:data.wish};
   }catch{ /* Storage can be disabled. */ }
   return empty();
 }
@@ -58,10 +59,10 @@ class Keepsakes extends HTMLElement {
 }
 customElements.define('winter-keepsakes',Keepsakes);
 
-const menu=`<button class="winter-launch" type="button" aria-haspopup="dialog" aria-label="Góc kỷ niệm, âm thanh và chế độ xem" title="Góc kỷ niệm và chế độ xem"><span aria-hidden="true">❄</span><span> Kỷ niệm</span></button>
+const menu=`<button class="winter-launch" type="button" aria-haspopup="dialog" aria-label="Góc kỷ niệm, âm thanh và chế độ xem" title="Góc kỷ niệm và chế độ xem"><span aria-hidden="true">❄</span><span>Kỷ niệm</span></button>
 <dialog class="winter-panel" aria-label="Góc kỷ niệm của Tiny">
   <header><div><small>NOËL · CÙNG TINY</small><h2>Góc kỷ niệm</h2></div><button type="button" data-action="close" aria-label="Đóng góc kỷ niệm">×</button></header>
-  <nav aria-label="Chọn góc"><button data-tab="memories">Ảnh và thư</button><button data-tab="globe">Cầu tuyết</button><button data-tab="settings">Âm và hình</button></nav>
+  <nav aria-label="Chọn góc"><button type="button" data-tab="memories">Ảnh và thư</button><button type="button" data-tab="globe">Cầu tuyết</button><button type="button" data-tab="settings">Âm và hình</button></nav>
   <section data-page="memories">
     <p>Ảnh và lời nhắn lưu riêng trên trình duyệt này. Ai dùng cùng hồ sơ đều xem được. Lưu ở đây có hiệu lực ngay cả khi đóng xưởng.</p>
     <div class="winter-album"></div>
@@ -69,12 +70,12 @@ const menu=`<button class="winter-launch" type="button" aria-haspopup="dialog" a
     <label>Thư giấu trong tán lá<textarea rows="3" maxlength="600" placeholder="Có một điều tớ muốn nói…" name="letter"></textarea></label>
     <label>Điều ước trên ngôi sao<textarea rows="2" maxlength="180" placeholder="Mùa đông này, tớ ước…" name="wish"></textarea></label>
     <p>Để trống thư hoặc điều ước và lưu để gỡ khỏi cây. Ảnh hiện từ bước đồ treo.</p>
-    <button class="winter-primary" data-action="save">Lưu và treo lên cây</button>
+    <button class="winter-primary" type="button" data-action="save">Lưu và treo lên cây</button>
   </section>
   <section data-page="globe" hidden>
     <button class="snow-globe" data-action="shake" type="button" aria-label="Lắc quả cầu tuyết"><span aria-hidden="true">✦</span></button>
     <p class="globe-message" aria-live="polite">Chạm quả cầu để đánh thức những bông tuyết.</p>
-    <button data-action="sensor">Bật lắc bằng điện thoại</button>
+    <button data-action="sensor" type="button">Bật lắc bằng điện thoại</button>
   </section>
   <section data-page="settings" hidden>
     <label class="winter-check"><input type="checkbox" name="sounds"> Lửa, gió và tiếng chuông</label>
@@ -82,11 +83,11 @@ const menu=`<button class="winter-launch" type="button" aria-haspopup="dialog" a
     <label class="winter-check"><input type="checkbox" name="motion"> Hoạt ảnh đầy đủ</label>
     <p>Hoạt ảnh giúp Tiny nhảy theo nhịp và cảnh thở nhẹ. Tắt nếu bạn muốn nhẹ máy hoặc thấy chóng mặt.</p>
     <p>Hiệu ứng có âm lượng riêng. Cậu vẫn có thể chỉnh bài hát ở máy phát nhạc.</p>
-    <button data-action="music">♫ Nghe hộp nhạc</button>
-    <button data-action="view">Ngắm cây · ẩn giao diện</button>
-    <button data-action="fullscreen">Ngắm toàn màn hình</button>
+    <button data-action="music" type="button">♫ Nghe hộp nhạc</button>
+    <button data-action="view" type="button">Ngắm cây · ẩn giao diện</button>
+    <button data-action="fullscreen" type="button">Ngắm toàn màn hình</button>
   </section>
-  <section data-page="read" hidden><figure><figcaption></figcaption></figure><button data-action="edit">Sửa kỷ niệm</button></section>
+  <section data-page="read" hidden><figure><figcaption></figcaption></figure><button data-action="edit" type="button">Sửa kỷ niệm</button></section>
   <p class="winter-status" role="status"></p>
 </dialog>`;
 
@@ -113,9 +114,17 @@ class WinterTools extends HTMLElement {
     this.panel.onclose=()=>{
       if(this.panel.open)return;
       this.stopSensor();this.epoch++;this.album.replaceChildren();this.draft=null;
+      this.picker.disabled=false;this.picker.value='';
+      const save=this.querySelector('[data-action=save]');if(save)save.disabled=false;
       this.querySelector('figure img')?.remove();this.querySelector('figcaption').textContent='';
       this.querySelectorAll('textarea').forEach(el=>el.value='');
       this.querySelector('.globe-message').textContent='Chạm quả cầu để đánh thức những bông tuyết.';
+      this.querySelector('.snow-globe')?.classList.remove('swirling');
+      const active=document.activeElement,trigger=this.returnFocus;this.returnFocus=null;
+      if(!this.scene.classList.contains('winter-view')&&(!active||active===document.body||!this.scene.contains(active)||this.panel.contains(active))){
+        const target=trigger&&trigger!==document.body&&trigger.isConnected&&!trigger.hidden&&!trigger.disabled?trigger:this.querySelector('.winter-launch');
+        target?.focus?.();
+      }
     };this.epoch=0;
     this.panel.addEventListener('cancel',e=>e.stopPropagation());
     this.picker.onchange=async()=>{
@@ -153,6 +162,9 @@ class WinterTools extends HTMLElement {
   disconnectedCallback(){
     this.epoch++;this.controller.abort();this.stopSensor();this.observer?.disconnect();
     for(const id of [this.sleep,this.offering,this.talk])clearTimeout(id);
+    clearTimeout(this.studioTipTimer);cancelAnimationFrame(this.tipFrame);
+    this.scene?.querySelectorAll('.studio-tip').forEach(tip=>tip.remove());
+    this.returnFocus=null;
     this.exitView?.();
     if(this.scene.id==='room')enableSound(false).catch(()=>{});
   }
@@ -191,7 +203,10 @@ class WinterTools extends HTMLElement {
     this.querySelector('[name=motion]').checked=motionRoot.dataset.motion!=='reduce';
     this.renderAlbum();this.page(tab);
     if(peg!==undefined)this.read(peg);
-    if(!this.panel.open)this.panel.showModal();
+    if(!this.panel.open){
+      this.returnFocus=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
+      this.panel.showModal();
+    }
   }
   page(tab){
     this.stopSensor();this.status.textContent='';
@@ -205,28 +220,63 @@ class WinterTools extends HTMLElement {
   read(peg){
     const photo=this.draft.photos[peg], figure=this.querySelector('figure');
     figure.querySelector('img')?.remove();
-    if(photo){const img=new Image();img.src=photo.url;img.alt='Ảnh kỷ niệm';figure.prepend(img);}
+    if(photo){const img=new Image();img.src=photo.url;img.alt=photo.caption?`Ảnh kỷ niệm: ${photo.caption}`:'Ảnh kỷ niệm';figure.prepend(img);}
     this.querySelector('figcaption').textContent=photo?.caption??(peg===3?memories.letter:memories.wish);
     this.page('read');
+    if(this.panel.open)this.querySelector('[data-action=edit]')?.focus();
   }
   renderAlbum(){
     this.album.replaceChildren();this.picker.parentElement.hidden=this.draft.photos.length>=3;
     this.draft.photos.forEach((photo,i)=>{
       const row=document.createElement('div');
-      row.innerHTML='<button type="button"><img alt="Phóng to ảnh"></button><input maxlength="100" placeholder="Ghi chú ảnh" aria-label="Ghi chú ảnh"><button type="button">Gỡ</button>';
-      row.querySelector('img').src=photo.url;row.firstChild.onclick=()=>this.read(i);
-      const input=row.querySelector('input');input.value=photo.caption;input.oninput=()=>photo.caption=input.value;
-      row.lastChild.onclick=()=>{this.draft.photos.splice(i,1);this.renderAlbum();};this.album.append(row);
+      row.innerHTML='<button type="button" class="album-open"><img alt=""></button><input maxlength="100" placeholder="Ghi chú ảnh" aria-label="Ghi chú ảnh"><button type="button" class="album-remove">Gỡ</button>';
+      const open=row.querySelector('.album-open'),input=row.querySelector('input'),remove=row.querySelector('.album-remove');
+      open.setAttribute('aria-label',`Xem ảnh ${i+1}`);
+      open.querySelector('img').src=photo.url;
+      open.onclick=()=>this.read(i);
+      input.value=photo.caption;input.oninput=()=>{photo.caption=input.value.slice(0,100);};
+      remove.setAttribute('aria-label',`Gỡ ảnh ${i+1}`);
+      remove.onclick=()=>{
+        this.draft.photos.splice(i,1);this.renderAlbum();
+        const left=this.album.querySelectorAll('.album-remove');
+        (left[Math.min(i,left.length-1)]||this.picker).focus();
+      };
+      this.album.append(row);
     });
   }
+  speakStudio(){
+    if(this.scene.classList.contains('is-celebrating'))return;
+    const tiny=this.scene.querySelector('.decor-tiny');if(!tiny)return;
+    const step=this.scene.querySelector('.decor-shell')?.dataset.step||'0';
+    const lines={
+      '0':['Chọn dáng cây và bộ màu cậu thích nhé. Tớ ngồi đây ngắm cùng cậu.','Cậu thử vài bộ màu xem cây hợp với bộ nào nhất nhé.'],
+      '1':['Kéo nhẹ hoặc dùng phím mũi tên để xoay cây, ngắm từng tầng kim nhé.','Cậu thử phủ tuyết lên đầu cành xem cây có dịu hơn không.'],
+      '2':['Dây đèn có nhiều nhịp sáng lắm. Cậu thử đổi kiểu rồi xem cây đổi sắc thế nào.','Đèn sáng dịu hay rực rỡ là do cậu chọn đấy.'],
+      '3':['Món nhỏ làm bằng tay treo thêm vào cành, cậu thích món nào cứ chọn nhé.','Cậu có thể kẹp ảnh và treo thư ngay từ bước này nữa đấy.'],
+      '4':['Ngôi sao trên đỉnh sẽ sáng hơn khi cậu chọn đúng điểm nhấn.','Cậu thử đổi điểm sáng trên đỉnh xem cây trông thế nào nhé.'],
+      '5':['Sắp xong rồi! Cậu chọn váy cây rồi mình cùng ngắm thành quả nhé.','Tớ thấy cây của cậu đẹp lắm rồi. Chọn chiếc váy thật hợp nhé.']
+    };
+    const choices=lines[step]||lines['0'];
+    let tip=tiny.querySelector(':scope > .studio-tip');
+    if(!tip){
+      tip=document.createElement('span');tip.className='tiny-message studio-tip';tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');tiny.append(tip);
+    }
+    const next=choices.filter(line=>line!==tip.textContent);
+    const line=next[Math.floor(Math.random()*next.length)]||choices[0];
+    tip.textContent='';cancelAnimationFrame(this.tipFrame);
+    this.tipFrame=requestAnimationFrame(()=>{if(tip.isConnected)tip.textContent=line;});
+    clearTimeout(this.studioTipTimer);this.studioTipTimer=setTimeout(()=>{if(tip.isConnected)tip.textContent='';},4800);
+  }
   async click(event){
-    const button=event.target.closest('button');if(!button||button.closest('#room,#decor-dialog')!==this.scene)return;
-    if(button.matches('.winter-launch,[data-winter-open]'))return this.open();
+    const button=event.target.closest?.('button');
+    if(!button&&this.scene.id==='decor-dialog'&&event.target.closest?.('.decor-tiny')){this.speakStudio();return;}
+    if(!button||button.closest('#room,#decor-dialog')!==this.scene)return;
+    if(button.matches('.winter-launch,[data-winter-open]'))return this.open(button.dataset.winterOpen||'memories');
     if(button.dataset.tab)return this.page(button.dataset.tab);
     if(button.matches('.tree-gift'))sound('paper');
     if(button.matches('.decor-preset'))sound('bell');
     if(button.matches('#decor-next')&&button.closest('[data-step="5"]'))sound('box');
-    if(button.matches('.room-companion,.decor-tiny-actor')){
+    if(button.matches('.room-companion')){
       const remaining=this.scene.querySelectorAll('.tree-gift:not(.is-opened)').length;
       const prompts=['Chạm vào bông tuyết trên cùng để gửi một điều ước nhé!', 'Cậu thích nơ nhung hay một đôi chuông vàng?', 'Tớ có để dành một cốc cacao ấm cho cậu.'];
       if(this.scene.id==='room')prompts.push(remaining?`Còn ${remaining} món quà đang chờ cậu!`:'Sáu món quà đã mở hết rồi. Cảm ơn cậu!');
@@ -237,7 +287,7 @@ class WinterTools extends HTMLElement {
     }
     switch(button.dataset.action){
       case 'close': this.panel.close();break;
-      case 'edit': this.page('memories');break;
+      case 'edit': this.page('memories');this.querySelector('[data-tab=memories]')?.focus();break;
       case 'save': {
         const wish=this.querySelector('[name=wish]').value.trim();
         const fly=wish&&wish!==memories.wish;
@@ -269,7 +319,11 @@ class WinterTools extends HTMLElement {
     const api=window.DeviceMotionEvent;
     const epoch=this.epoch,request=this.sensorRequest=Symbol();
     try{
-      if(!api||!isSecureContext||(api.requestPermission&&await api.requestPermission()!=='granted'))throw Error();
+      if(!api||!isSecureContext)throw Error();
+      if(api.requestPermission){
+        this.status.textContent='Đang xin quyền cảm biến…';
+        if(await api.requestPermission()!=='granted')throw Error();
+      }
       if(!this.panel.open||request!==this.sensorRequest||epoch!==this.epoch||this.querySelector('[data-page=globe]').hidden)return;
       let last=0;
       this.motion=e=>{const a=e.accelerationIncludingGravity;if(a&&Math.hypot(a.x,a.y,a.z)>19&&Date.now()-last>1500){last=Date.now();this.shake();}};
@@ -291,7 +345,7 @@ class WinterTools extends HTMLElement {
     this.exitView=()=>{
       document.removeEventListener('keydown',escape,true);document.removeEventListener('fullscreenchange',leave);
       if(full&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
-      scene.classList.remove('winter-view');exit.remove();this.querySelector('.winter-launch').focus();this.exitView=null;
+      scene.classList.remove('winter-view');exit.remove();this.querySelector('.winter-launch')?.focus();this.exitView=null;
     };
     exit.onclick=()=>this.exitView();document.addEventListener('keydown',escape,true);
     if(full){

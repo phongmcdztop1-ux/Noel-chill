@@ -8,7 +8,10 @@ use gloo_timers::callback::Interval;
 use std::rc::Rc;
 use wasm_bindgen::{prelude::*, JsCast};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{Event, HtmlAudioElement, HtmlDialogElement, HtmlInputElement, InputEvent, Url};
+use web_sys::{
+    Event, HtmlAudioElement, HtmlDialogElement, HtmlElement, HtmlInputElement, InputEvent,
+    KeyboardEvent, Url,
+};
 use yew::prelude::*;
 
 pub fn play_audio(
@@ -50,6 +53,25 @@ fn error_name(e: &JsValue) -> String {
         .unwrap_or_default()
 }
 
+/// `player.css` ships inside the WASM bundle and is injected once, before the
+/// player first paints. Keeping it idempotent lets index.html also link the file.
+fn ensure_player_css() {
+    let Some(doc) = util::window().and_then(|w| w.document()) else {
+        return;
+    };
+    if doc.get_element_by_id("noel-player-css").is_some() {
+        return;
+    }
+    let Ok(style) = doc.create_element("style") else {
+        return;
+    };
+    let _ = style.set_attribute("id", "noel-player-css");
+    style.set_text_content(Some(include_str!("../player.css")));
+    if let Some(head) = doc.head() {
+        let _ = head.append_child(&style);
+    }
+}
+
 fn lyric_tokens(line: &lyrics::Line, time: f64) -> Html {
     let style = |i: usize| {
         format!(
@@ -70,6 +92,315 @@ fn lyric_tokens(line: &lyrics::Line, time: f64) -> Html {
     }
 }
 
+fn icon_play() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.4v13.2L19 12Z" fill="currentColor"/></svg> }
+}
+
+fn icon_pause() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="5.5" width="3.4" height="13" rx="1.2" fill="currentColor"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1.2" fill="currentColor"/></svg> }
+}
+
+fn icon_retry() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.2 4.6v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> }
+}
+
+fn icon_sliders() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M18 7h2M4 12h3M11 12h9M4 17h10M19 17h1"/><circle cx="15" cy="7" r="2.2"/><circle cx="8.6" cy="12" r="2.2"/><circle cx="16.4" cy="17" r="2.2"/></g></svg> }
+}
+
+fn icon_playlist() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M4 12h7M4 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15.6 16.5V7.1l4.1-1.1v8.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.9" cy="16.7" r="1.9" fill="currentColor"/><circle cx="18" cy="14.7" r="1.9" fill="currentColor"/></svg> }
+}
+
+fn icon_search() -> Html {
+    html! { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> }
+}
+
+fn youtube_search(query: &str) -> String {
+    format!(
+        "https://www.youtube.com/results?search_query={}",
+        crate::config::escape(query)
+    )
+}
+
+/// Lowercase + strip Vietnamese diacritics so "noel" finds "Noël"-style titles
+/// and "giang sinh" finds "Giáng Sinh" without any extra crate.
+fn fold(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        let lower = ch.to_lowercase().next().unwrap_or(ch);
+        let base = match lower {
+            'à' | 'á' | 'ả' | 'ã' | 'ạ' | 'ă' | 'ằ' | 'ắ' | 'ẳ' | 'ẵ' | 'ặ' | 'â' | 'ầ' | 'ấ'
+            | 'ẩ' | 'ẫ' | 'ậ' => 'a',
+            'è' | 'é' | 'ẻ' | 'ẽ' | 'ẹ' | 'ê' | 'ề' | 'ế' | 'ể' | 'ễ' | 'ệ' => {
+                'e'
+            }
+            'ì' | 'í' | 'ỉ' | 'ĩ' | 'ị' => 'i',
+            'ò' | 'ó' | 'ỏ' | 'õ' | 'ọ' | 'ô' | 'ồ' | 'ố' | 'ổ' | 'ỗ' | 'ộ' | 'ơ' | 'ờ' | 'ớ'
+            | 'ở' | 'ỡ' | 'ợ' => 'o',
+            'ù' | 'ú' | 'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ứ' | 'ử' | 'ữ' | 'ự' => {
+                'u'
+            }
+            'ỳ' | 'ý' | 'ỷ' | 'ỹ' | 'ỵ' => 'y',
+            'đ' => 'd',
+            other => other,
+        };
+        out.push(base);
+    }
+    out
+}
+
+fn track_matches(
+    track: &crate::model::NoelTrack,
+    tokens: &[String],
+    tag: Option<&'static str>,
+) -> bool {
+    if let Some(active) = tag {
+        if track.tag != active {
+            return false;
+        }
+    }
+    if tokens.is_empty() {
+        return true;
+    }
+    let hay = format!(
+        "{} {} {} {} {}",
+        fold(track.title),
+        fold(track.artist),
+        fold(track.tag),
+        fold(track.year),
+        fold(track.note)
+    );
+    tokens.iter().all(|token| hay.contains(token.as_str()))
+}
+
+fn drawer_track_links(dialog: &HtmlDialogElement) -> Vec<HtmlElement> {
+    let Ok(nodes) = dialog.query_selector_all(".noel-tracklist .track-link") else {
+        return Vec::new();
+    };
+    (0..nodes.length())
+        .filter_map(|i| nodes.item(i))
+        .filter_map(|node| node.dyn_into::<HtmlElement>().ok())
+        .collect()
+}
+
+#[derive(Properties, PartialEq)]
+struct PlaylistDialogProps {
+    dialog_ref: NodeRef,
+    search_ref: NodeRef,
+}
+
+/// Playlist drawer. It renders once and keeps its own filter state, so the
+/// player's 100 ms timeline ticks never rebuild or re-diff the 40+ track list.
+#[function_component]
+fn PlaylistDialog(props: &PlaylistDialogProps) -> Html {
+    let query = use_state(String::new);
+    let active_tag = use_state(|| None::<&'static str>);
+    let needle = fold(&query);
+    let selected = *active_tag;
+
+    let filtered = use_memo((needle, selected), |(needle, tag)| {
+        let tokens: Vec<String> = needle.split_whitespace().map(str::to_string).collect();
+        NOEL_TRACKS
+            .iter()
+            .enumerate()
+            .filter_map(|(i, track)| track_matches(track, &tokens, *tag).then_some(i))
+            .collect::<Vec<usize>>()
+    });
+    let tags = use_memo((), |_| {
+        let mut out: Vec<&'static str> = Vec::new();
+        for track in NOEL_TRACKS {
+            if !out.contains(&track.tag) {
+                out.push(track.tag);
+            }
+        }
+        out
+    });
+
+    let on_search = {
+        let query = query.clone();
+        Callback::from(move |e: InputEvent| {
+            if let Some(input) = e.target_dyn_into::<HtmlInputElement>() {
+                query.set(input.value());
+            }
+        })
+    };
+    let clear = {
+        let query = query.clone();
+        let active_tag = active_tag.clone();
+        Callback::from(move |_: MouseEvent| {
+            query.set(String::new());
+            active_tag.set(None);
+            // The clear button disappears with the empty state; keep focus in the drawer.
+            util::focus_id("playlist-search");
+        })
+    };
+    // Arrow keys walk the result links; ArrowDown from search enters the list and
+    // ArrowUp from the first result returns to search. Tab and Enter stay native.
+    let on_keydown = {
+        let dialog_ref = props.dialog_ref.clone();
+        Callback::from(move |e: KeyboardEvent| {
+            if e.alt_key() || e.ctrl_key() || e.meta_key() || e.is_composing() {
+                return;
+            }
+            let Some(dialog) = dialog_ref.cast::<HtmlDialogElement>() else {
+                return;
+            };
+            let links = drawer_track_links(&dialog);
+            if links.is_empty() {
+                return;
+            }
+            let active = util::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.active_element());
+            let in_search = active.as_ref().is_some_and(|a| a.id() == "playlist-search");
+            let current = active.as_ref().and_then(|a| {
+                links
+                    .iter()
+                    .position(|link| link.is_same_node(Some(a.as_ref())))
+            });
+            let focus_search = || {
+                util::focus_id("playlist-search");
+            };
+            match e.key().as_str() {
+                "ArrowDown" => match current {
+                    Some(i) if i + 1 < links.len() => {
+                        e.prevent_default();
+                        let _ = links[i + 1].focus();
+                    }
+                    None if in_search => {
+                        e.prevent_default();
+                        let _ = links[0].focus();
+                    }
+                    _ => {}
+                },
+                "ArrowUp" => match current {
+                    Some(0) => {
+                        e.prevent_default();
+                        focus_search();
+                    }
+                    Some(i) => {
+                        e.prevent_default();
+                        let _ = links[i - 1].focus();
+                    }
+                    None => {}
+                },
+                "Home" if current.is_some() => {
+                    e.prevent_default();
+                    let _ = links[0].focus();
+                }
+                "End" if current.is_some() => {
+                    e.prevent_default();
+                    let _ = links[links.len() - 1].focus();
+                }
+                _ => {}
+            }
+        })
+    };
+    // A click that lands on the <dialog> itself (the ::backdrop area) closes the drawer.
+    let on_backdrop = {
+        let dialog_ref = props.dialog_ref.clone();
+        Callback::from(move |e: MouseEvent| {
+            let Some(dialog) = dialog_ref.cast::<HtmlDialogElement>() else {
+                return;
+            };
+            if let Some(target) = e.target() {
+                if js_sys::Object::is(target.as_ref(), dialog.as_ref()) {
+                    dialog.close();
+                }
+            }
+        })
+    };
+    let close = {
+        let dialog_ref = props.dialog_ref.clone();
+        Callback::from(move |_: MouseEvent| {
+            if let Some(dialog) = dialog_ref.cast::<HtmlDialogElement>() {
+                dialog.close();
+            }
+        })
+    };
+    let closed = {
+        let query = query.clone();
+        let active_tag = active_tag.clone();
+        Callback::from(move |_: Event| {
+            // Reopening always starts from the full, unfiltered notebook.
+            query.set(String::new());
+            active_tag.set(None);
+            // Native <dialog> fires close for the × button, ESC and backdrop paths.
+            util::focus_id("open-playlist");
+        })
+    };
+
+    let total = NOEL_TRACKS.len();
+    let shown = filtered.len();
+    let cleared = query.is_empty() && selected.is_none();
+
+    html! {
+        <dialog ref={props.dialog_ref.clone()} id="playlist-dialog" class="playlist-dialog" aria-labelledby="playlist-title" onclose={closed} onclick={on_backdrop} onkeydown={on_keydown}>
+            <div class="noel-playlist">
+                <header class="mp-playlist-head">
+                    <p class="eyebrow">{"SỔ GIAI ĐIỆU"}</p>
+                    <h2 id="playlist-title">{"Noel Việt cho mùa lễ 2026"}</h2>
+                    <p class="playlist-sub">{format!("{} gợi ý nghe cho mùa lễ 2026 · tuyển chọn thủ công, không phải bảng xếp hạng.", total)}</p>
+                    <button id="close-playlist" class="dialog-close" type="button" aria-label="Đóng sổ giai điệu" onclick={close}>{"×"}</button>
+                </header>
+                <div class="mp-playlist-tools">
+                    <label class="mp-search">
+                        <span class="sr-only">{"Tìm bài hát, ca sĩ hoặc nhãn"}</span>
+                        {icon_search()}
+                        <input id="playlist-search" ref={props.search_ref.clone()} type="search" value={(*query).clone()} oninput={on_search} placeholder="Tìm bài hát, ca sĩ hoặc nhãn…" autocomplete="off" spellcheck="false" aria-controls="noel-tracklist"/>
+                    </label>
+                    <div class="playlist-tags" role="group" aria-label="Lọc theo nhãn">
+                        <button type="button" class="mp-tag" aria-pressed={selected.is_none().to_string()} onclick={{
+                            let active_tag = active_tag.clone();
+                            Callback::from(move |_: MouseEvent| active_tag.set(None))
+                        }}>{"Tất cả"}</button>
+                        {for tags.iter().copied().map(|tag| {
+                            let pressed = selected == Some(tag);
+                            let active_tag = active_tag.clone();
+                            let onclick = Callback::from(move |_: MouseEvent| active_tag.set(Some(tag)));
+                            html! {
+                                <button type="button" class="mp-tag" aria-pressed={pressed.to_string()} onclick={onclick}>{tag}</button>
+                            }
+                        })}
+                    </div>
+                    <p id="playlist-count" class="playlist-count" role="status" aria-live="polite" aria-atomic="true">
+                        {if cleared { format!("{total} gợi ý cho mùa lễ 2026") } else { format!("Hiển thị {shown} / {total} gợi ý") }}
+                    </p>
+                </div>
+                if filtered.is_empty() {
+                    <div id="playlist-empty" class="playlist-empty" role="status">
+                        <p>{"Chưa tìm thấy giai điệu nào khớp với lời bạn tìm. Thử một từ khóa khác, hoặc để sổ gợi ý vài bài nhé."}</p>
+                        <button type="button" id="clear-playlist-filter" class="mp-clear" onclick={clear}>{"Xóa bộ lọc"}</button>
+                    </div>
+                } else {
+                    <ol id="noel-tracklist" class="noel-tracklist" aria-label="Gợi ý nhạc Noel">
+                        {for filtered.iter().copied().map(|i| {
+                            let track = &NOEL_TRACKS[i];
+                            html! {
+                                <li>
+                                    <span class="track-number" aria-hidden="true">{format!("{:02}", i + 1)}</span>
+                                    <div class="track-copy">
+                                        <strong>{track.title}</strong>
+                                        <small>{format!("{} · {}", track.artist, track.year)}</small>
+                                        <em>{track.tag}</em>
+                                        <p>{track.note}</p>
+                                    </div>
+                                    <a class="track-link" href={youtube_search(track.query)} target="_blank" rel="noopener noreferrer" aria-label={format!("Nghe {} — {} trên YouTube (mở tab mới)", track.title, track.artist)}>{"Nghe ↗"}</a>
+                                </li>
+                            }
+                        })}
+                    </ol>
+                }
+                <footer class="mp-playlist-foot">
+                    <p class="noel-playlist-note">{"Danh sách gợi ý nghe, không phải bảng xếp hạng. Nút Nghe mở tìm kiếm YouTube ở tab mới và không đổi bài đang phát trong thiệp; kết quả có thể là bản cover. Muốn nghe ngay trong thiệp, hãy chọn tệp nhạc bạn có quyền sử dụng trong Tùy chỉnh. Mỗi lần bấm phát, bài trong thiệp bắt đầu lại từ giây 0."}</p>
+                    <a class="noel-playlist-all" href={youtube_search("nhạc Giáng sinh Việt Nam 2026 official")} target="_blank" rel="noopener noreferrer">{"Tìm thêm nhạc Noel Việt ↗"}</a>
+                </footer>
+            </div>
+        </dialog>
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub struct PlayerProps {
     pub audio_ref: NodeRef,
@@ -81,6 +412,10 @@ pub struct PlayerProps {
 
 #[function_component]
 pub fn Player(props: &PlayerProps) -> Html {
+    let _css = use_state_eq(|| {
+        ensure_player_css();
+        true
+    });
     let current = use_state_eq(|| 0.0_f64);
     let total = use_state_eq(|| 0.0_f64);
     let status = use_state_eq(|| "Sẵn sàng phát".to_string());
@@ -109,6 +444,8 @@ pub fn Player(props: &PlayerProps) -> Html {
     let file_ref = use_node_ref();
     let lrc_ref = use_node_ref();
     let settings_ref = use_node_ref();
+    let playlist_ref = use_node_ref();
+    let search_ref = use_node_ref();
     let cover_failed = use_state_eq(|| false);
     let cover_attempt = use_state_eq(|| 0_u32);
     let configured_source = use_mut_ref(|| props.content.music_src.clone());
@@ -125,6 +462,8 @@ pub fn Player(props: &PlayerProps) -> Html {
         let object_url = object_url.clone();
         let alive = alive.clone();
         let configured_source = configured_source.clone();
+        let settings_ref = settings_ref.clone();
+        let playlist_ref = playlist_ref.clone();
         use_effect_with((), move |_| {
             *alive.borrow_mut() = true;
             let audio = audio_ref.cast::<HtmlAudioElement>();
@@ -238,6 +577,14 @@ pub fn Player(props: &PlayerProps) -> Html {
             move || {
                 *alive.borrow_mut() = false;
                 drop(interval);
+                // Any open player dialog is dismissed with the card on navigation.
+                for dialog_ref in [&settings_ref, &playlist_ref] {
+                    if let Some(dialog) = dialog_ref.cast::<HtmlDialogElement>() {
+                        if dialog.open() {
+                            dialog.close();
+                        }
+                    }
+                }
                 if let Some(a) = audio {
                     for (event, listener) in listeners {
                         let _ = a.remove_event_listener_with_callback(
@@ -551,16 +898,25 @@ pub fn Player(props: &PlayerProps) -> Html {
     } else {
         0.0
     };
+    let progress = if max > 0.0 {
+        ((*current).clamp(0.0, max) / max * 100.0).clamp(0.0, 100.0)
+    } else {
+        0.0
+    };
     let cover_error = {
         let s = cover_failed.clone();
         Callback::from(move |_: Event| s.set(true))
+    };
+    let cover_loaded = {
+        let s = cover_failed.clone();
+        Callback::from(move |_: Event| s.set(false))
     };
     let retry_cover = {
         let failed = cover_failed.clone();
         let attempt = cover_attempt.clone();
         Callback::from(move |_: MouseEvent| {
             failed.set(false);
-            attempt.set(*attempt + 1);
+            attempt.set((*attempt).wrapping_add(1));
         })
     };
     let open_settings = {
@@ -568,6 +924,9 @@ pub fn Player(props: &PlayerProps) -> Html {
         let toast = props.toast.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(dialog) = settings_ref.cast::<HtmlDialogElement>() {
+                if dialog.open() {
+                    return;
+                }
                 if dialog.show_modal().is_ok() {
                     util::focus_id("close-music-settings");
                 } else {
@@ -585,16 +944,46 @@ pub fn Player(props: &PlayerProps) -> Html {
         })
     };
     let settings_closed = Callback::from(|_: Event| util::focus_id("open-music-settings"));
+    let open_playlist = {
+        let playlist_ref = playlist_ref.clone();
+        let search_ref = search_ref.clone();
+        let toast = props.toast.clone();
+        Callback::from(move |_: MouseEvent| {
+            if let Some(dialog) = playlist_ref.cast::<HtmlDialogElement>() {
+                if dialog.open() {
+                    return;
+                }
+                if dialog.show_modal().is_ok() {
+                    if let Some(input) = search_ref.cast::<HtmlInputElement>() {
+                        let _ = input.focus();
+                    } else {
+                        util::focus_id("close-playlist");
+                    }
+                } else {
+                    toast.emit("Chưa mở được sổ giai điệu. Bạn thử lại nhé.".into());
+                }
+            }
+        })
+    };
+    let heading_label = if artist.trim().is_empty() {
+        (*name).clone()
+    } else {
+        format!("{} — {}", *name, *artist)
+    };
     html! {
         <>
         <aside class={classes!("music-card", if *props.playing {"is-playing"} else {"is-paused"})} aria-label="Trình phát nhạc và lời bài hát">
             {crate::art::sparkle_field(12, 5)}
-            <div class={classes!("music-identity",if *cover_failed {"has-cover-error"}else{""})}>
-                if !*cover_failed { <img class="album-cover" src={format!("./assets/album.jpg?try={}",*cover_attempt)} width="442" height="442" alt="Bìa đĩa nhạc Giáng sinh" onerror={cover_error}/> } else { <div class="cover-fallback" role="img" aria-label="Đĩa nhạc Noël">{"♫"}</div> }
-                <div><p class="eyebrow">{"GIAI ĐIỆU BÊN CỬA SỔ"}</p><h3 id="track-name" title={(*name).clone()}>{(*name).clone()}</h3><p class="artist">{(*artist).clone()}</p>
-                    <p id="audio-status" class={classes!("audio-status", if *failed { "is-error" } else { "" })} role="status">{ if *props.blocked { "Chạm phát để cho phép nhạc vang lên.".into() } else { (*status).clone() } }</p>
+            <div class={classes!("music-identity", if *cover_failed {"has-cover-error"} else {""})}>
+                if !*cover_failed { <img class="album-cover" src={format!("./assets/album.jpg?try={}",*cover_attempt)} width="442" height="442" alt="Bìa đĩa nhạc Giáng sinh" onload={cover_loaded} onerror={cover_error}/> } else { <div class="cover-fallback" role="img" aria-label="Đĩa nhạc Noël">{"♫"}</div> }
+                <div>
+                    <p class="eyebrow mp-now-label"><span class="mp-now-dot" aria-hidden="true"></span>{"Đang phát"}</p>
+                    <h3 id="track-name" title={(*name).clone()} aria-label={heading_label}>{(*name).clone()}</h3>
+                    <p class="artist" title={(*artist).clone()}>{(*artist).clone()}</p>
+                    <p id="audio-status" class={classes!("audio-status", if *failed { "is-error" } else { "" })} role="status" aria-live="polite" aria-atomic="true">{ if *props.blocked { "Chạm phát để cho phép nhạc vang lên.".into() } else { (*status).clone() } }</p>
                 </div>
-                if *cover_failed {<button id="retry-cover" class="cover-retry" aria-label="Thử tải lại bìa" onclick={retry_cover}>{"↻"}</button>}
+                <button id="open-playlist" class="mp-playlist-button" type="button" aria-label={format!("Mở sổ giai điệu, {} gợi ý nhạc Noel", NOEL_TRACKS.len())} aria-haspopup="dialog" aria-controls="playlist-dialog" title="Sổ giai điệu" onclick={open_playlist}>{icon_playlist()}</button>
+                if *cover_failed {<button id="retry-cover" class="cover-retry" type="button" aria-label="Thử tải lại bìa" onclick={retry_cover}>{"↻"}</button>}
             </div>
             <div class="lyrics-viewport" aria-live="off">
                 <span class="lyric-star lyric-star-one" aria-hidden="true">{"✦"}</span><span class="lyric-star lyric-star-two" aria-hidden="true">{"✧"}</span><span class="lyric-star lyric-star-three" aria-hidden="true">{"✦"}</span>
@@ -607,53 +996,41 @@ pub fn Player(props: &PlayerProps) -> Html {
                 <p class="lyric-neighbor lyric-after">{lines.get(index.map(|i| i+1).unwrap_or(0)).map(|l| l.text.clone()).unwrap_or_default()}</p>
             </div>
             <div class="music-transport">
-                <button id={if *failed {"retry-audio"}else{"play-button"}} class="play-button" onclick={if *failed {retry}else{toggle}} aria-label={if *failed {"Thử tải lại nhạc"}else if *props.playing { "Tạm dừng bài hát" } else { "Phát lại bài hát từ đầu" }}>{if *failed {"↻"}else if *props.playing { "Ⅱ" } else { "▶" }}</button>
+                <button id={if *failed {"retry-audio"}else{"play-button"}} class="play-button" type="button" onclick={if *failed {retry}else{toggle}} aria-label={if *failed {"Thử tải lại nhạc"}else if *props.playing { "Tạm dừng bài hát" } else { "Phát lại bài hát từ đầu" }}>{if *failed {icon_retry()}else if *props.playing { icon_pause() } else { icon_play() }}</button>
                 <div class="music-timeline">
                     <label class="sr-only" for="music-seek">{"Tua bài hát"}</label>
-                    <input id="music-seek" class="music-seek" type="range" min="0" max={max.to_string()} step="0.1" value={current.min(max).to_string()} disabled={max == 0.0} oninput={seek} aria-valuetext={format!("{} trên {}", format_time(*current), format_time(max))}/>
+                    <input id="music-seek" class="music-seek" type="range" min="0" max={max.to_string()} step="0.1" value={current.min(max).to_string()} disabled={max == 0.0} oninput={seek} style={format!("--mp-progress:{progress:.2}%")} aria-valuetext={format!("{} trên {}", format_time(*current), format_time(max))}/>
                     <div class="player-bottom"><time id="current-time">{format_time(*current)}</time><time id="total-time">{format_time(max)}</time></div>
                 </div>
-                <button id="open-music-settings" class="music-options-button" aria-label="Tùy chọn nhạc" aria-haspopup="dialog" onclick={open_settings}>{"⚙"}</button>
+                <button id="open-music-settings" class="music-options-button" type="button" aria-label="Tùy chỉnh nhạc" aria-haspopup="dialog" aria-controls="music-settings-dialog" onclick={open_settings}>{icon_sliders()}</button>
             </div>
         </aside>
         <dialog ref={settings_ref} id="music-settings-dialog" class="settings-dialog music-settings-dialog" aria-labelledby="music-settings-title" onclose={settings_closed}>
-            <button id="close-music-settings" class="dialog-close" aria-label="Đóng tùy chọn nhạc" onclick={close_settings}>{"×"}</button>
-            <p class="eyebrow">{"GIAI ĐIỆU CỦA BẠN"}</p><h2 id="music-settings-title">{"Tùy chọn nhạc"}</h2>
-            <div class="volume-control"><label for="audio-volume">{"Âm lượng"}</label><input id="audio-volume" type="range" min="0" max="1" step="0.02" value={volume.to_string()} oninput={on_volume}/></div>
-            <div class="player-actions"><button id="upload-music" class="text-button" onclick={upload}>{"Chọn bài hát ↗"}</button><button id="import-lyrics" class="text-button" onclick={import_lrc}>{"Thêm lời bài hát"}</button></div>
-            if *custom { <button id="restore-music" class="text-button" onclick={restore}>{"↶ Trở lại giai điệu Noël"}</button> }
-            if !lines.is_empty() { <details class="lyric-settings"><summary>{"Căn lời bài hát"}</summary><label for="lyric-offset">{"Lệch thời gian (giây; số âm hiện sớm hơn)"}</label><input id="lyric-offset" type="number" min="-30" max="30" step="0.1" value={offset.to_string()} oninput={on_offset}/><p>{"Lời mặc định theo mốc câu, chưa căn nghe lại. Từng từ chỉ sáng khi tệp lời có mốc thời gian riêng."}</p></details> }
-            <details class="noel-playlist">
-                <summary>{format!("Noel Việt · {} gợi ý cho mùa lễ 2026", NOEL_TRACKS.len())}</summary>
-                <p class="noel-playlist-note">{"Gợi ý nhạc trẻ và ca khúc quen thuộc cho mùa lễ 2026; chưa có dữ liệu xác nhận xếp hạng cuối năm. Nút Nghe mở kết quả tìm kiếm YouTube ở tab mới, không đổi bài trong thiệp. Muốn nghe trong thiệp, chọn tệp nhạc bạn có quyền sử dụng bằng nút Chọn bài hát. Mỗi lần bấm phát sẽ bắt đầu từ giây 0."}</p>
-                <ol class="noel-tracklist">
-                    {for NOEL_TRACKS.iter().enumerate().map(|(i, track)| html! {
-                        <li>
-                            <span class="track-number">{format!("{:02}", i + 1)}</span>
-                            <div class="track-copy">
-                                <strong>{track.title}</strong>
-                                <small>{format!("{} · {}", track.artist, track.year)}</small>
-                                <em>{track.tag}</em>
-                                <p>{track.note}</p>
-                            </div>
-                            <a class="track-link" href={youtube_search(track.query)} target="_blank" rel="noopener noreferrer" aria-label={format!("Nghe {} trên YouTube", track.title)}>{"Nghe ↗"}</a>
-                        </li>
-                    })}
-                </ol>
-                <a class="noel-playlist-all" href={youtube_search("nhạc Giáng sinh Việt Nam 2026 official")} target="_blank" rel="noopener noreferrer">{"Tìm thêm nhạc Noel Việt ↗"}</a>
+            <div class="mp-dialog-head">
+                <p class="eyebrow">{"GIAI ĐIỆU CỦA BẠN"}</p>
+                <h2 id="music-settings-title">{"Tùy chỉnh nhạc"}</h2>
+            </div>
+            <button id="close-music-settings" class="dialog-close" type="button" aria-label="Đóng tùy chỉnh nhạc" onclick={close_settings}>{"×"}</button>
+            <p class="mp-dialog-lead">{"Chọn âm lượng vừa tai, hoặc mang theo một giai điệu của riêng bạn. Tệp trên máy chỉ được đọc ngay tại trình duyệt, không gửi đi đâu cả."}</p>
+            <div class="volume-control">
+                <div class="mp-volume-head"><label for="audio-volume">{"Âm lượng"}</label><span class="mp-volume-value" aria-hidden="true">{format!("{}%", (*volume * 100.0).round() as i32)}</span></div>
+                <input id="audio-volume" type="range" min="0" max="1" step="0.02" value={volume.to_string()} oninput={on_volume} aria-valuetext={format!("{} phần trăm", (*volume * 100.0).round() as i32)}/>
+            </div>
+            <details class="mp-customize" open={true}>
+                <summary>{"Tùy chỉnh"}</summary>
+                <div class="player-actions">
+                    <button id="upload-music" class="text-button mp-action" type="button" onclick={upload}><span>{"Chọn bài hát từ máy"}</span><span aria-hidden="true">{"↗"}</span></button>
+                    <button id="import-lyrics" class="text-button mp-action" type="button" onclick={import_lrc}><span>{"Thêm lời bài hát (.lrc)"}</span><span aria-hidden="true">{"↗"}</span></button>
+                </div>
+                if *custom { <button id="restore-music" class="text-button mp-action mp-restore" type="button" onclick={restore}>{"↶ Trở lại giai điệu Noel"}</button> }
+                if !lines.is_empty() { <details class="lyric-settings"><summary>{"Căn lời bài hát"}</summary><label for="lyric-offset">{"Lệch thời gian (giây; số âm hiện sớm hơn)"}</label><input id="lyric-offset" type="number" min="-30" max="30" step="0.1" value={offset.to_string()} oninput={on_offset}/><p>{"Lời mặc định theo mốc câu, chưa căn nghe lại. Từng từ chỉ sáng khi tệp lời có mốc thời gian riêng."}</p></details> }
             </details>
             <input ref={file_ref} id="audio-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.opus" hidden={true} onchange={on_file}/>
             <input ref={lrc_ref} id="lyrics-file" type="file" accept=".lrc,.txt,text/plain" hidden={true} onchange={on_lrc}/>
         </dialog>
+        <PlaylistDialog dialog_ref={playlist_ref} search_ref={search_ref} />
         </>
     }
-}
-
-fn youtube_search(query: &str) -> String {
-    format!(
-        "https://www.youtube.com/results?search_query={}",
-        crate::config::escape(query)
-    )
 }
 
 fn a_add(

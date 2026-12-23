@@ -1,0 +1,240 @@
+<svg id="still" xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" fill="none" role="img" aria-label="Thảm oval dệt thủ công với họa tiết kem, mận chín và vàng kim, viền xanh thông và tua rua hai đầu">
+  <defs>
+    <linearGradient id="rug-base" x1="0" y1="12" x2="0" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B24C58"/><stop offset=".45" stop-color="#97394B"/><stop offset="1" stop-color="#682337"/>
+    </linearGradient>
+    <linearGradient id="rug-field" x1="0" y1="14" x2="0" y2="166" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B6505B"/><stop offset=".42" stop-color="#9C3C4D"/><stop offset="1" stop-color="#6E2639"/>
+    </linearGradient>
+    <linearGradient id="rug-field2" x1="0" y1="60" x2="0" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A84352"/><stop offset=".5" stop-color="#8C3245"/><stop offset="1" stop-color="#6A2337"/>
+    </linearGradient>
+    <linearGradient id="rug-cream" x1="0" y1="60" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF8EA"/><stop offset=".5" stop-color="#F1E1C7"/><stop offset="1" stop-color="#D5BC99"/>
+    </linearGradient>
+    <linearGradient id="rug-gold" x1="0" y1="60" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FBE5B2"/><stop offset=".5" stop-color="#E8C383"/><stop offset="1" stop-color="#BD8D54"/>
+    </linearGradient>
+    <linearGradient id="rug-pine" x1="0" y1="60" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#265349"/><stop offset=".5" stop-color="#163B37"/><stop offset="1" stop-color="#0C2423"/>
+    </linearGradient>
+    <radialGradient id="rug-sheen" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#FFF3D6" stop-opacity=".26"/><stop offset=".6" stop-color="#FFE8C2" stop-opacity=".1"/><stop offset="1" stop-color="#FFE8C2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rug-shade" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#160B14" stop-opacity=".42"/><stop offset=".55" stop-color="#160B14" stop-opacity=".18"/><stop offset="1" stop-color="#160B14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rug-light" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#FFD79A" stop-opacity=".2"/><stop offset="1" stop-color="#FFD79A" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="rug-weave" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 .8H6M0 3.8H6" stroke="#FFF6E4" stroke-width=".7" opacity=".55"/>
+      <path d="M1.8 0V6M4.8 0V6" stroke="#1A0B12" stroke-width=".6" opacity=".4"/>
+    </pattern>
+    <clipPath id="rug-clip"><ellipse cx="320" cy="90" rx="298" ry="80.5"/></clipPath>
+    <g id="rug-gem"><path d="M0-8 5.2 0 0 8-5.2 0Z" fill="#F6EAD2"/><path d="M0-3.6 2.3 0 0 3.6-2.3 0Z" fill="#A34050"/><circle cx="0" cy="0" r=".9" fill="#E3BD7C"/><path d="M0-7.4-1.6-4.6M0-7.4 1.6-4.6" stroke="#FFF" stroke-width=".7" stroke-linecap="round" opacity=".7"/></g>
+    <g id="rug-star"><path d="M0-7 1.7-1.7 7 0 1.7 1.7 0 7-1.7 1.7-7 0-1.7-1.7Z" fill="#F2C879"/><circle cx="0" cy="0" r="1.7" fill="#153833"/></g>
+    <g id="rug-dia"><path d="M0-6.4 4.2 0 0 6.4-4.2 0Z" fill="#A34050"/><path d="M0-2.6 1.7 0 0 2.6-1.7 0Z" fill="#F6EAD2"/></g>
+    <g id="rug-gstar"><path d="M0-6.4 1.5-1.5 6.4 0 1.5 1.5 0 6.4-1.5 1.5-6.4 0-1.5-1.5Z" fill="#D9A85C"/><circle cx="0" cy="0" r="1.2" fill="#8C3245"/></g>
+  </defs>
+  <style>
+    .rug-tw{animation:rug-tw 4.4s ease-in-out infinite alternate}
+    @keyframes rug-tw{0%{opacity:.4}100%{opacity:1}}
+    :target .rug-tw{animation:none}
+    @media(prefers-reduced-motion:reduce){.rug-tw{animation:none}}
+  </style>
+
+  <!-- Fringe tassels -->
+  <g>
+    <path d="M68.13 132.39L45.48 138.41" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M57.76 127.56L34.81 134.13" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M48.68 122.54L25.52 129.63" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M40.91 117.36L15.88 120.75" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M34.51 112.05L9.51 115.91" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M29.49 106.63L4.66 110.94" stroke="#D8BF9C" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M25.89 101.13L-0.46 101.68" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M23.72 95.58L-2.21 96.56" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M23 90L-2.4 91.4" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M23.72 84.42L-2.81 82.04" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M25.89 78.87L0.14 76.92" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M29.49 73.37L4.66 71.86" stroke="#D8BF9C" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M34.51 67.95L8.91 62.69" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M40.91 62.64L16.48 57.85" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M48.68 57.46L25.52 53.17" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M57.76 52.44L34.21 44.47" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M68.13 47.61L46.08 40.19" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+  </g>
+  <g>
+    <path d="M571.87 47.61L593.32 38.79" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M582.24 52.44L605.19 45.87" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M591.32 57.46L615.68 53.17" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M599.09 62.64L622.92 56.45" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M605.49 67.95L630.49 64.09" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M610.51 73.37L636.54 71.86" stroke="#D8BF9C" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M614.11 78.87L639.26 75.52" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M616.28 84.42L642.21 83.44" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M617 90L643.6 91.4" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M616.28 95.58L641.61 95.16" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M614.11 101.13L639.86 103.08" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M610.51 106.63L636.54 110.94" stroke="#D8BF9C" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M605.49 112.05L629.89 114.51" stroke="#F6EAD2" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>
+    <path d="M599.09 117.36L623.52 122.15" stroke="#F2C879" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+    <path d="M591.32 122.54L615.68 129.63" stroke="#D8BF9C" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+    <path d="M582.24 127.56L604.59 132.73" stroke="#F6EAD2" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+    <path d="M571.87 132.39L593.92 139.81" stroke="#F2C879" stroke-width="2.6" stroke-linecap="round" opacity=".78"/>
+  </g>
+
+  <!-- Woven body -->
+  <ellipse cx="320" cy="94" rx="303" ry="82" fill="#0B1B1C" opacity=".35"/>
+  <ellipse cx="320" cy="90" rx="299" ry="81" fill="#123230"/>
+  <ellipse cx="320" cy="90" rx="289" ry="74.5" fill="url(#rug-field)"/>
+
+  <!-- Outer borders -->
+  <ellipse cx="320" cy="90" rx="282.5" ry="70.6" stroke="url(#rug-cream)" stroke-width="4.6"/>
+  <ellipse cx="320" cy="90" rx="273" ry="64.8" stroke="url(#rug-gold)" stroke-width="4.2"/>
+  <ellipse cx="320" cy="90" rx="265" ry="60" stroke="#123230" stroke-width="2.2" opacity=".72"/>
+  <ellipse cx="320" cy="90" rx="257" ry="56" stroke="#F6EAD2" stroke-width="2" stroke-linecap="round" stroke-dasharray=".5 6.4" opacity=".82"/>
+
+  <!-- Bands -->
+  <ellipse cx="320" cy="90" rx="247" ry="50.5" fill="url(#rug-pine)"/>
+  <ellipse cx="320" cy="90" rx="234.5" ry="44.5" fill="url(#rug-field2)"/>
+  <ellipse cx="320" cy="90" rx="232.5" ry="43.2" stroke="#F2C879" stroke-width="1.2" opacity=".55"/>
+  <ellipse cx="320" cy="90" rx="212" ry="35.4" stroke="url(#rug-cream)" stroke-width="1.5" stroke-dasharray="7 5" opacity=".9"/>
+  <ellipse cx="320" cy="90" rx="198" ry="31.4" fill="url(#rug-cream)"/>
+  <ellipse cx="320" cy="90" rx="183" ry="26.6" fill="url(#rug-pine)"/>
+  <ellipse cx="320" cy="90" rx="166.5" ry="21.8" fill="url(#rug-gold)"/>
+  <ellipse cx="320" cy="90" rx="150" ry="16.8" fill="url(#rug-field2)"/>
+
+  <!-- Woven motifs -->
+  <g>
+    <use href="#rug-gem" transform="translate(560 90) scale(1 0.34)"/>
+    <use href="#rug-star" transform="translate(543.36 107.38) scale(0.82 0.48)"/>
+    <use href="#rug-gem" transform="translate(519.84 116.3) scale(1 0.7)"/>
+    <use href="#rug-star" transform="translate(495.41 122.42) scale(0.82 0.65)"/>
+    <use href="#rug-gem" transform="translate(470.64 126.98) scale(1 0.85)"/>
+    <use href="#rug-star" transform="translate(445.69 130.47) scale(0.82 0.74)"/>
+    <use href="#rug-gem" transform="translate(420.64 133.12) scale(1 0.94)"/>
+    <use href="#rug-star" transform="translate(395.52 135.09) scale(0.82 0.79)"/>
+    <use href="#rug-gem" transform="translate(370.37 136.44) scale(1 0.99)"/>
+    <use href="#rug-star" transform="translate(345.19 137.24) scale(0.82 0.82)"/>
+    <use href="#rug-gem" transform="translate(320 137.5) scale(1 1)"/>
+    <use href="#rug-star" transform="translate(294.81 137.24) scale(0.82 0.82)"/>
+    <use href="#rug-gem" transform="translate(269.63 136.44) scale(1 0.99)"/>
+    <use href="#rug-star" transform="translate(244.48 135.09) scale(0.82 0.79)"/>
+    <use href="#rug-gem" transform="translate(219.36 133.12) scale(1 0.94)"/>
+    <use href="#rug-star" transform="translate(194.31 130.47) scale(0.82 0.74)"/>
+    <use href="#rug-gem" transform="translate(169.36 126.98) scale(1 0.85)"/>
+    <use href="#rug-star" transform="translate(144.59 122.42) scale(0.82 0.65)"/>
+    <use href="#rug-gem" transform="translate(120.16 116.3) scale(1 0.71)"/>
+    <use href="#rug-star" transform="translate(96.64 107.38) scale(0.82 0.48)"/>
+    <use href="#rug-gem" transform="translate(80 90) scale(1 0.34)"/>
+    <use href="#rug-star" transform="translate(96.64 72.62) scale(0.82 0.48)"/>
+    <use href="#rug-gem" transform="translate(120.16 63.7) scale(1 0.7)"/>
+    <use href="#rug-star" transform="translate(144.59 57.58) scale(0.82 0.65)"/>
+    <use href="#rug-gem" transform="translate(169.36 53.02) scale(1 0.85)"/>
+    <use href="#rug-star" transform="translate(194.31 49.53) scale(0.82 0.74)"/>
+    <use href="#rug-gem" transform="translate(219.36 46.88) scale(1 0.94)"/>
+    <use href="#rug-star" transform="translate(244.48 44.91) scale(0.82 0.79)"/>
+    <use href="#rug-gem" transform="translate(269.63 43.56) scale(1 0.99)"/>
+    <use href="#rug-star" transform="translate(294.81 42.76) scale(0.82 0.82)"/>
+    <use href="#rug-gem" transform="translate(320 42.5) scale(1 1)"/>
+    <use href="#rug-star" transform="translate(345.19 42.76) scale(0.82 0.82)"/>
+    <use href="#rug-gem" transform="translate(370.37 43.56) scale(1 0.99)"/>
+    <use href="#rug-star" transform="translate(395.52 44.91) scale(0.82 0.79)"/>
+    <use href="#rug-gem" transform="translate(420.64 46.88) scale(1 0.94)"/>
+    <use href="#rug-star" transform="translate(445.69 49.53) scale(0.82 0.74)"/>
+    <use href="#rug-gem" transform="translate(470.64 53.02) scale(1 0.85)"/>
+    <use href="#rug-star" transform="translate(495.41 57.58) scale(0.82 0.65)"/>
+    <use href="#rug-gem" transform="translate(519.84 63.7) scale(1 0.71)"/>
+    <use href="#rug-star" transform="translate(543.36 72.62) scale(0.82 0.48)"/>
+    <use href="#rug-dia" transform="translate(510 90) scale(1 0.42)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0.5s" transform="translate(492.97 101.92) scale(0.9 0.59)"/>
+    <use href="#rug-dia" transform="translate(471.87 107.31) scale(1 0.77)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-1.5s" transform="translate(450.39 110.95) scale(0.9 0.76)"/>
+    <use href="#rug-dia" transform="translate(428.77 113.61) scale(1 0.9)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-2.5s" transform="translate(407.07 115.6) scale(0.9 0.84)"/>
+    <use href="#rug-dia" transform="translate(385.33 117.04) scale(1 0.96)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0s" transform="translate(363.57 118.03) scale(0.9 0.89)"/>
+    <use href="#rug-dia" transform="translate(341.79 118.61) scale(1 1)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-1s" transform="translate(320 118.8) scale(0.9 0.9)"/>
+    <use href="#rug-dia" transform="translate(298.21 118.61) scale(1 1)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-2s" transform="translate(276.43 118.03) scale(0.9 0.89)"/>
+    <use href="#rug-dia" transform="translate(254.67 117.04) scale(1 0.96)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-3s" transform="translate(232.93 115.6) scale(0.9 0.84)"/>
+    <use href="#rug-dia" transform="translate(211.23 113.61) scale(1 0.9)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0.5s" transform="translate(189.61 110.95) scale(0.9 0.76)"/>
+    <use href="#rug-dia" transform="translate(168.13 107.31) scale(1 0.77)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-1.5s" transform="translate(147.03 101.92) scale(0.9 0.59)"/>
+    <use href="#rug-dia" transform="translate(130 90) scale(1 0.42)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-2.5s" transform="translate(147.03 78.08) scale(0.9 0.59)"/>
+    <use href="#rug-dia" transform="translate(168.13 72.69) scale(1 0.77)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0s" transform="translate(189.61 69.05) scale(0.9 0.76)"/>
+    <use href="#rug-dia" transform="translate(211.23 66.39) scale(1 0.9)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-1s" transform="translate(232.93 64.4) scale(0.9 0.84)"/>
+    <use href="#rug-dia" transform="translate(254.67 62.96) scale(1 0.96)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-2s" transform="translate(276.43 61.97) scale(0.9 0.89)"/>
+    <use href="#rug-dia" transform="translate(298.21 61.39) scale(1 1)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-3s" transform="translate(320 61.2) scale(0.9 0.9)"/>
+    <use href="#rug-dia" transform="translate(341.79 61.39) scale(1 1)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0.5s" transform="translate(363.57 61.97) scale(0.9 0.89)"/>
+    <use href="#rug-dia" transform="translate(385.33 62.96) scale(1 0.96)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-1.5s" transform="translate(407.07 64.4) scale(0.9 0.84)"/>
+    <use href="#rug-dia" transform="translate(428.77 66.39) scale(1 0.9)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-2.5s" transform="translate(450.39 69.05) scale(0.9 0.76)"/>
+    <use href="#rug-dia" transform="translate(471.87 72.69) scale(1 0.77)"/>
+    <use href="#rug-gstar" class="rug-tw" style="animation-delay:-0s" transform="translate(492.97 78.08) scale(0.9 0.59)"/>
+    <circle cx="548" cy="90" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="523.23" cy="109.13" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="491.58" cy="117.79" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="459.22" cy="123.42" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="426.6" cy="127.3" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="393.86" cy="129.92" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="361.05" cy="131.51" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="328.21" cy="132.17" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="295.37" cy="131.95" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="262.54" cy="130.84" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="229.76" cy="128.75" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="197.07" cy="125.54" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="164.56" cy="120.87" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="132.45" cy="114" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="101.87" cy="102.28" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="101.87" cy="77.72" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="132.45" cy="66" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="164.56" cy="59.13" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="197.07" cy="54.46" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="229.76" cy="51.25" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="262.54" cy="49.16" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="295.37" cy="48.05" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="328.21" cy="47.83" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="361.05" cy="48.49" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="393.86" cy="50.08" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="426.6" cy="52.7" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="459.22" cy="56.58" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="491.58" cy="62.21" r="1.8" fill="#F6EAD2" opacity=".62"/>
+    <circle cx="523.23" cy="70.87" r="1.8" fill="#F6EAD2" opacity=".62"/>
+  </g>
+
+  <!-- Central medallion (flattened star rosette) -->
+  <g transform="translate(320 90) scale(1 .128)">
+    <circle r="127" stroke="#F6EAD2" stroke-width="7" stroke-linecap="round" stroke-dasharray=".5 22" opacity=".85"/>
+    <path d="M0-116 22-48 84-84 48-24 116 0 48 24 84 84 22 48 0 116-22 48-84 84-48 24-116 0-48-24-84-84-22-48Z" fill="#F6EAD2"/>
+    <path d="M0-116 22-48 0 0-22-48ZM116 0 48 22 0 0 48-22ZM0 116-22 48 0 0 22 48ZM-116 0-48-22 0 0-48 22Z" fill="#E3BD7C" opacity=".55"/>
+    <path d="M0-78 26-26 78 0 26 26 0 78-26 26-78 0-26-26Z" fill="#163B37" transform="rotate(22.5)"/>
+    <path d="M0-58 15-15 58 0 15 15 0 58-15 15-58 0-15-15Z" fill="#A34050"/>
+    <circle r="24" fill="#F2C879"/>
+    <circle r="10" fill="#A34050"/>
+    <circle r="4" fill="#F6EAD2"/>
+  </g>
+  <ellipse cx="320" cy="90" rx="150" ry="16.8" stroke="#F2C879" stroke-width="1.4" opacity=".65"/>
+
+  <!-- Pile lighting, inner shade and weave texture -->
+  <g clip-path="url(#rug-clip)">
+    <ellipse cx="320" cy="36" rx="230" ry="26" fill="url(#rug-sheen)" transform="rotate(-2 320 36)"/>
+    <ellipse cx="320" cy="96" rx="316" ry="84" stroke="#10080F" stroke-width="16" opacity=".16"/>
+    <ellipse cx="320" cy="97" rx="313" ry="83" stroke="#10080F" stroke-width="7" opacity=".18"/>
+    <rect x="10" y="4" width="620" height="176" fill="url(#rug-weave)" opacity=".3"/>
+    <ellipse cx="150" cy="52" rx="120" ry="22" fill="url(#rug-light)" transform="rotate(-6 150 52)"/>
+  </g>
+  <ellipse cx="320" cy="90" rx="297" ry="79.5" stroke="#F8DFA6" stroke-width="1.2" opacity=".28"/>
+  <ellipse cx="320" cy="90" rx="298.6" ry="80.6" stroke="#0E2625" stroke-width="2" opacity=".75"/>
+</svg>

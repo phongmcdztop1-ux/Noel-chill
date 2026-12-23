@@ -4,6 +4,103 @@ use std::{collections::HashSet, rc::Rc};
 use web_sys::{HtmlDialogElement, HtmlInputElement};
 use yew::prelude::*;
 
+/// Species kept as favourites, stored as a JSON array of indices (e.g. `[1,7,23]`).
+const FAVORITES_KEY: &str = "noel-favorite-species-v1";
+const HISTORY_LIMIT: usize = 32;
+
+fn load_favorites() -> Vec<usize> {
+    let mut ids: Vec<usize> = util::stored(FAVORITES_KEY)
+        .unwrap_or_default()
+        .trim()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .split(',')
+        .filter_map(|part| part.trim().parse::<usize>().ok())
+        .filter(|index| *index < SPECIES.len())
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+fn save_favorites(ids: &[usize]) {
+    let mut sorted: Vec<usize> = ids
+        .iter()
+        .copied()
+        .filter(|index| *index < SPECIES.len())
+        .collect();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let raw = format!(
+        "[{}]",
+        sorted
+            .iter()
+            .map(|index| index.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    // Storage may be blocked (private mode); favourites then live for this visit only.
+    util::store(FAVORITES_KEY, &raw);
+}
+
+/// Replace the draft and remember the previous one so it can be undone later.
+fn remember(
+    draft: &UseStateHandle<TreeDesign>,
+    history: &UseStateHandle<Vec<TreeDesign>>,
+    next: TreeDesign,
+) {
+    let mut past = (**history).clone();
+    past.push((**draft).clone());
+    if past.len() > HISTORY_LIMIT {
+        past.remove(0);
+    }
+    history.set(past);
+    draft.set(next);
+}
+
+/// Inclusive random integer in `0..=max` that can never step outside the design contract.
+fn roll(max: u8) -> u8 {
+    let value = (js_sys::Math::random() * (f64::from(max) + 1.0)).floor();
+    if value.is_finite() && value >= 0.0 {
+        (value as u32).min(u32::from(max)) as u8
+    } else {
+        0
+    }
+}
+
+fn inspired_design(current: &TreeDesign) -> TreeDesign {
+    let mut next = current.clone();
+    // Name, theme and the falling-snow preference belong to the visitor, not the dice.
+    next.shape = roll((SHAPES.len() - 1) as u8);
+    next.species = roll((SPECIES.len() - 1) as u8);
+    next.foliage = roll((FOLIAGE.len() - 1) as u8);
+    next.density = 58 + roll(38);
+    next.lights = roll((LIGHTS.len() - 1) as u8);
+    next.light_motion = roll((LIGHT_MOTIONS.len() - 1) as u8);
+    next.brightness = 50 + roll(46);
+    next.ornaments = roll((ORNAMENTS.len() - 1) as u8);
+    next.ornament_count = 20 + roll(31);
+    next.garland = roll((GARLANDS.len() - 1) as u8);
+    next.topper = roll((TOPPERS.len() - 1) as u8);
+    next.base = roll((BASES.len() - 1) as u8);
+    next.skirt = roll((SKIRTS.len() - 1) as u8);
+    let mut accents = 0_u16;
+    for bit in 0..ACCENTS.len() {
+        if js_sys::Math::random() < 0.34 {
+            accents |= 1 << bit;
+        }
+    }
+    next.accents = if accents == 0 {
+        1 << roll((ACCENTS.len() - 1) as u8)
+    } else {
+        accents & 0x3FF
+    };
+    next.frost = matches!(next.theme, 2 | 7) || js_sys::Math::random() < 0.3;
+    // Every field was rolled inside the ranges accepted by `TreeDesign::decode`, so the
+    // result is always serialisable, even if the visitor has not named the tree yet.
+    next
+}
+
 const STEPS: &[(&str, &str, &str, &str)] = &[
     (
         "Dáng cây",
@@ -13,7 +110,7 @@ const STEPS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Tán lá",
-        "Từng cành nhỏ, từng chiếc lá kim, thành một tán thông thật đầy.",
+        "Từng cành nhỏ, từng chiếc lá kim, thành một tán thông thật đầy. Gõ tên không dấu cũng tìm ra, chạm ♡ để giữ mẫu cậu thích.",
         "Chọn tán lá của mình",
         "Lá dẹt, kim ngắn hay chùm lá dài? Xoay cây để ngắm cả những nhánh nhỏ nhé.",
     ),
@@ -105,12 +202,15 @@ fn choice_icon(field: &str, index: usize, color: &str) -> Html {
     </svg>}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn choices(
     field: &'static str,
     label: &str,
     options: &[Choice],
     selected: u8,
     draft: &UseStateHandle<TreeDesign>,
+    history: &UseStateHandle<Vec<TreeDesign>>,
+    favorites: Option<&UseStateHandle<Vec<usize>>>,
     compact: bool,
 ) -> Html {
     html! {
@@ -119,12 +219,32 @@ fn choices(
             <div class={classes!("decor-choice-grid", format!("decor-choices-{field}"))}>
                 {for options.iter().enumerate().map(|(i,(title,description,color))| {
                     let draft=draft.clone();
-                    let onchange=Callback::from(move |_:Event| {let mut d=(*draft).clone();d.set_choice(field,i as u8);draft.set(d);});
-                    let family = if field == "species" { match i { 0|1|6..=11=>"fir",2|3|12..=16=>"spruce",4|5|17..=20=>"pine",_=>"soft" } } else { "" };
+                    let history=history.clone();
+                    let onchange=Callback::from(move |_:Event| {let mut d=(*draft).clone();d.set_choice(field,i as u8);remember(&draft,&history,d);});
+                    let family = if field == "species" { species_family(i) } else { "" };
+                    let favorite = if field == "species" { favorites.map(|f| (i, f.clone(), f.contains(&i))) } else { None };
+                    let heart = favorite.map(|(index, favs, active)| {
+                        let onclick = Callback::from(move |e: MouseEvent| {
+                            // The heart sits inside the label: never let it tick the radio.
+                            e.prevent_default();
+                            e.stop_propagation();
+                            let mut ids = (*favs).clone();
+                            if let Some(pos) = ids.iter().position(|id| *id == index) {
+                                ids.remove(pos);
+                            } else {
+                                ids.push(index);
+                                ids.sort_unstable();
+                            }
+                            save_favorites(&ids);
+                            favs.set(ids);
+                        });
+                        html!{<button type="button" id={format!("decor-favorite-{index}")} data-species-index={index.to_string()} class={classes!("decor-favorite", active.then_some("is-favorite"))} aria-pressed={active.to_string()} aria-label={format!("{} {}", if active {"Bỏ yêu thích"} else {"Yêu thích"}, title)} title={if active {"Bỏ khỏi yêu thích"} else {"Thêm vào yêu thích"}} {onclick}><span aria-hidden="true">{if active {"♥"} else {"♡"}}</span></button>}
+                    });
                     html!{<label id={format!("decor-{field}-{i}-choice")} data-tree-family={family} class={classes!("decor-choice", (selected as usize==i).then_some("is-selected"))} style={format!("--choice-color:{color}")}>
                         <input type="radio" name={format!("decor-{field}")} id={format!("decor-{field}-{i}")} value={i.to_string()} checked={selected as usize==i} {onchange}/>
                         if !compact { {choice_icon(field,i,color)} }
                         <span class="decor-choice-copy"><strong>{title.to_string()}</strong>if !description.is_empty() {<small>{description.to_string()}</small>}</span>
+                        if let Some(heart) = heart { {heart} }
                         <span class="decor-choice-check" aria-hidden="true">{"✓"}</span>
                     </label>}
                 })}
@@ -140,8 +260,10 @@ fn slider(
     min: u8,
     max: u8,
     draft: &UseStateHandle<TreeDesign>,
+    history: &UseStateHandle<Vec<TreeDesign>>,
 ) -> Html {
     let draft = draft.clone();
+    let history = history.clone();
     let oninput = Callback::from(move |e: InputEvent| {
         if let Some(input) = e.target_dyn_into::<HtmlInputElement>() {
             if let Ok(value) = input.value().parse::<u8>() {
@@ -152,7 +274,9 @@ fn slider(
                     "ornament_count" => d.ornament_count = value.clamp(12, 60),
                     _ => (),
                 }
-                draft.set(d);
+                if d != *draft {
+                    remember(&draft, &history, d);
+                }
             }
         }
     });
@@ -172,7 +296,9 @@ pub struct TreeStudioProps {
 #[function_component]
 pub fn TreeStudio(props: &TreeStudioProps) -> Html {
     let draft = use_state_eq(|| (*props.design).clone());
+    let history = use_state_eq(Vec::<TreeDesign>::new);
     let species_filter = use_state_eq(|| "all");
+    let favorites = use_state_eq(load_favorites);
     let search = use_state_eq(String::new);
     let step = use_state_eq(|| 0_usize);
     let furthest = use_state_eq(|| if props.editing { 5_usize } else { 0 });
@@ -253,6 +379,32 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
         let step = step.clone();
         Callback::from(move |_: MouseEvent| step.set(step.saturating_sub(1)))
     };
+    let undo = {
+        let draft = draft.clone();
+        let history = history.clone();
+        Callback::from(move |_: MouseEvent| {
+            let mut past = (*history).clone();
+            if let Some(mut previous) = past.pop() {
+                // The typed name follows the visitor, not the undo stack.
+                let name = draft.name.clone();
+                previous.name = name.clone();
+                if TreeDesign::decode(&previous.encode()).is_ok() || name.trim().is_empty() {
+                    history.set(past);
+                    draft.set(previous);
+                }
+            }
+        })
+    };
+    let randomize = {
+        let draft = draft.clone();
+        let history = history.clone();
+        Callback::from(move |_: MouseEvent| {
+            let next = inspired_design(&draft);
+            if next != *draft {
+                remember(&draft, &history, next);
+            }
+        })
+    };
     let name_input = {
         let draft = draft.clone();
         Callback::from(move |e: InputEvent| {
@@ -270,33 +422,29 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
     };
     let snow_change = {
         let draft = draft.clone();
+        let history = history.clone();
         Callback::from(move |e: Event| {
             if let Some(i) = e.target_dyn_into::<HtmlInputElement>() {
                 let mut d = (*draft).clone();
                 d.snow = i.checked();
-                draft.set(d);
+                remember(&draft, &history, d);
             }
         })
     };
     let empty = use_memo((), |_| Rc::new(HashSet::new()));
     let name_valid = !draft.name.trim().is_empty();
-    let query = search.trim().to_lowercase();
-    let matching = SPECIES
-        .iter()
-        .enumerate()
-        .filter(|(i, (name, description, _))| {
-            let family = match i {
-                0 | 1 | 6..=11 => "fir",
-                2 | 3 | 12..=16 => "spruce",
-                4 | 5 | 17..=20 => "pine",
-                _ => "soft",
-            };
-            (*species_filter == "all" || *species_filter == family)
-                && format!("{name} {description}")
-                    .to_lowercase()
-                    .contains(&query)
-        })
-        .count();
+    let query = normalize_search(&search);
+    let favorites_empty = favorites.is_empty();
+    let visible_species = |i: usize| -> bool {
+        let family = species_family(i);
+        let passes_filter = match *species_filter {
+            "all" => true,
+            "favorites" => favorites.contains(&i),
+            other => other == family,
+        };
+        passes_filter && species_matches(i, &query)
+    };
+    let matching = (0..SPECIES.len()).filter(|i| visible_species(*i)).count();
     let search_input = {
         let search = search.clone();
         Callback::from(move |e: InputEvent| {
@@ -305,15 +453,9 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
             }
         })
     };
-    let hidden_species = SPECIES
-        .iter()
-        .enumerate()
-        .filter(|(_, (name, description, _))| {
-            !format!("{name} {description}")
-                .to_lowercase()
-                .contains(&query)
-        })
-        .map(|(i, _)| format!(".decor-species-library #decor-species-{i}-choice{{display:none}}"))
+    let hidden_species = (0..SPECIES.len())
+        .filter(|i| !visible_species(*i))
+        .map(|i| format!(".decor-species-library #decor-species-{i}-choice{{display:none}}"))
         .collect::<String>();
     html! {
         <dialog ref={dialog} id="decor-dialog" data-theme={draft.theme.to_string()} class={classes!("decor-dialog",(*finishing).then_some("is-celebrating"))} aria-labelledby="decor-title" aria-describedby="decor-introduction" oncancel={cancel} open={*modal_error}>
@@ -342,32 +484,50 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                 html!{<button type="button" id={format!("decor-step-{i}")} class={classes!((i==*step).then_some("is-active"),(i<*furthest).then_some("is-complete"))} aria-label={format!("Bước {}: {label}",i+1)} aria-current={if i==*step {Some("step")}else{None}} disabled={i>*furthest || *finishing} {onclick}><span aria-hidden="true">{if i<*furthest {"✓"}else{["♠","❧","✧","♢","★","❄"][i]}}</span><small>{*label}</small></button>}
                             })}
                         </nav>
+                        <div class="decor-tools" role="group" aria-label="Công cụ xưởng trang trí">
+                            <p class="decor-progress" aria-live="polite">{format!("Bước {} / 6", *step + 1)}</p>
+                            <div class="decor-tools-actions">
+                                <button id="decor-undo" class="decor-tool decor-undo" type="button" onclick={undo} disabled={history.is_empty() || *finishing} aria-label="Hoàn tác thay đổi vừa rồi" title="Hoàn tác thay đổi vừa rồi"><span aria-hidden="true">{"↶"}</span>{"Hoàn tác"}</button>
+                                <button id="decor-random" class="decor-tool decor-random" type="button" onclick={randomize} disabled={*finishing} aria-label="Ngẫu nhiên cảm hứng: phối một thiết kế mới, giữ tên và bộ màu" title="Phối ngẫu nhiên, giữ tên và bộ màu"><span aria-hidden="true">{"✦"}</span>{"Ngẫu nhiên cảm hứng"}</button>
+                            </div>
+                        </div>
                         <div id="decor-options" class="decor-options">
                             <fieldset class="decor-fields" disabled={*finishing}>
                             <div class="decor-section-heading" key={*step}><p class="decor-eyebrow">{format!("CHƯƠNG {:02} / 06",*step+1)}</p><h2 id="decor-step-title" tabindex="-1">{STEPS[*step].2}</h2><p id="decor-introduction">{STEPS[*step].1}</p></div>
+                            <div class="decor-step-body" key={*step}>
                             {match *step {
                                 0=>html!{<>
-                                    {choices("shape","Dáng cây của bạn",SHAPES,draft.shape,&draft,false)}
+                                    {choices("shape","Dáng cây của bạn",SHAPES,draft.shape,&draft,&history,None,false)}
                                     <div class="decor-inspiration"><p>{"Phối màu cây và căn phòng"}</p><div>{for THEMES.iter().enumerate().map(|(i,label)|{
-                                        let draft=draft.clone();let selected=draft.theme==i as u8;
-                                        let onclick=Callback::from(move |_:MouseEvent|{let mut d=(*draft).clone();d.apply_theme(i as u8);draft.set(d);});
+                                        let draft=draft.clone();let history=history.clone();let selected=draft.theme==i as u8;
+                                        let onclick=Callback::from(move |_:MouseEvent|{let mut d=(*draft).clone();d.apply_theme(i as u8);remember(&draft,&history,d);});
                                         html!{<button type="button" data-theme={i.to_string()} aria-pressed={selected.to_string()} class={format!("decor-preset decor-preset-{i}")} {onclick}><span aria-hidden="true"></span>{*label}</button>}
                                     })}</div><small>{"Bộ phối thay màu lá, đèn và đồ treo. Cậu vẫn có thể đổi từng món ở các bước sau."}</small></div>
                                 </>},
                                 1=>html!{<>
                                     <p class="decor-collection-heading">{format!("Bộ sưu tập {} loại cây", SPECIES.len())}<small>{"Chọn một loài, rồi phối cùng bốn dáng cây. Các mẫu được cách điệu cho thiệp Noel."}</small></p>
                                     <div class="decor-species-library" data-species-filter={*species_filter}>
-                                        <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" placeholder="Nordmann, Fraser, thông…" value={(*search).clone()} oninput={search_input}/></label>
+                                        <label class="species-search" for="decor-species-search">{"Tìm trong vườn ươm"}<input id="decor-species-search" type="search" maxlength="80" placeholder="Nordmann, Fraser, vân sam, không dấu…" value={(*search).clone()} oninput={search_input}/></label>
                                         <style>{hidden_species}</style>
                                         <div class="decor-species-filters" role="group" aria-label="Lọc nhóm cây">
                                             {for [("all","Tất cả · 24"),("fir","Linh sam · 8"),("spruce","Vân sam · 7"),("pine","Thông chùm · 6"),("soft","Tán mềm · 3")].into_iter().map(|(value,label)|{
                                                 let filter=species_filter.clone();
                                                 let active=*filter==value;
-                                                html!{<button type="button" aria-pressed={active.to_string()} onclick={Callback::from(move |_:MouseEvent|filter.set(value))}>{label}</button>}
+                                                html!{<button type="button" data-tree-family={value} aria-pressed={active.to_string()} onclick={Callback::from(move |_:MouseEvent|filter.set(value))}>{label}</button>}
                                             })}
+                                            {{
+                                                let filter=species_filter.clone();
+                                                let active=*species_filter=="favorites";
+                                                let count=favorites.len();
+                                                html!{<button type="button" id="decor-species-favorites-filter" class={classes!("decor-favorites-filter",active.then_some("is-active"))} data-favorites-count={count.to_string()} aria-pressed={active.to_string()} aria-label={format!("Lọc cây yêu thích, {count} mẫu")} onclick={Callback::from(move |_:MouseEvent|filter.set(if active {"all"} else {"favorites"}))}><span aria-hidden="true">{"♥"}</span>{format!("Yêu thích · {count}")}</button>}
+                                            }}
                                         </div>
-                                        {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,false)}
-                                        <p class="species-result" role="status">{if matching==0 {"Chưa thấy cây phù hợp. Thử tên khác hoặc chọn Tất cả nhé.".to_string()} else {format!("{matching} mẫu cây trong vườn ươm")}}</p>
+                                        {choices("species","Kiểu cành & lá kim",SPECIES,draft.species,&draft,&history,Some(&favorites),false)}
+                                        <p class="species-result" role="status">{if matching==0 {
+                                            if *species_filter=="favorites" && favorites_empty {"Chưa thấy cây yêu thích nào. Chạm ♡ trên một mẫu cây để giữ lại nhé.".to_string()}
+                                            else if *species_filter=="favorites" {"Chưa thấy cây yêu thích nào khớp tìm kiếm. Thử tên khác hoặc chọn Tất cả nhé.".to_string()}
+                                            else {"Chưa thấy cây phù hợp. Thử tên khác hoặc chọn Tất cả nhé.".to_string()}
+                                        } else {format!("{matching} mẫu cây trong vườn ươm")}}</p>
                                     </div>
                                     <p class="decor-species-note" aria-live="polite">{match draft.species {
                                         1=>"Fraser · Abies fraseri. Kim ngắn cong lên, mặt dưới ánh bạc, cành xếp tầng hướng lên.",
@@ -381,41 +541,43 @@ pub fn TreeStudio(props: &TreeStudioProps) -> Html {
                                         17..=20=>"Nhóm thông chùm: kim dài, độ cong và số lá mỗi chùm riêng. Máy yếu dùng ít cụm hơn để giữ chuyển động nhẹ.",
                                         _=>"Nhóm tán mềm: nhánh nhẹ, kim mảnh và đầu cành rủ. Xoay cây để xem độ sâu của từng tầng lá.",
                                     }}</p>
-                                    {choices("foliage","Sắc lá",FOLIAGE,draft.foliage,&draft,true)}
-                                    {slider("density","Độ đầy của tán lá",draft.density,45,100,&draft)}
-                                    <label class="winter-check"><input type="checkbox" id="decor-frost" checked={draft.frost} onchange={{let draft=draft.clone();Callback::from(move |_:Event|{let mut d=(*draft).clone();d.frost = !d.frost;draft.set(d);})}}/>{"Phủ tuyết lên đầu cành"}</label>
+                                    {choices("foliage","Sắc lá",FOLIAGE,draft.foliage,&draft,&history,None,true)}
+                                    {slider("density","Độ đầy của tán lá",draft.density,45,100,&draft,&history)}
+                                    <label class="winter-check"><input type="checkbox" id="decor-frost" checked={draft.frost} onchange={{let draft=draft.clone();let history=history.clone();Callback::from(move |_:Event|{let mut d=(*draft).clone();d.frost = !d.frost;remember(&draft,&history,d);})}}/>{"Phủ tuyết lên đầu cành"}</label>
                                     <p class="decor-detail-note"><span>{"❧"}</span>{"Cành phân nhánh và từng lá kim có gân, đầu lá cùng sắc độ riêng. Thử đổi loại tán rồi xoay cây để nhìn gần hơn."}</p>
                                 </>},
                                 2=>html!{<>
-                                    {choices("lights","Bảng màu dây LED",LIGHTS,draft.lights,&draft,false)}
-                                    if draft.lights<6 {{choices("light_motion","Nhịp sáng",LIGHT_MOTIONS,draft.light_motion,&draft,true)}{slider("brightness","Độ sáng của đèn",draft.brightness,25,100,&draft)}}
+                                    {choices("lights","Bảng màu dây LED",LIGHTS,draft.lights,&draft,&history,None,false)}
+                                    if draft.lights<6 {{choices("light_motion","Nhịp sáng",LIGHT_MOTIONS,draft.light_motion,&draft,&history,None,true)}{slider("brightness","Độ sáng của đèn",draft.brightness,25,100,&draft,&history)}}
                                 </>},
                                 3=>html!{<>
-                                    {choices("ornaments","Bộ đồ trang trí",ORNAMENTS,draft.ornaments,&draft,false)}
-                                    if draft.ornaments<6 {{slider("ornament_count","Số món nhỏ trên cành",draft.ornament_count,12,60,&draft)}}
-                                    {choices("garland","Một vòng dây duyên dáng",GARLANDS,draft.garland,&draft,true)}
+                                    {choices("ornaments","Bộ đồ trang trí",ORNAMENTS,draft.ornaments,&draft,&history,None,false)}
+                                    if draft.ornaments<6 {{slider("ornament_count","Số món nhỏ trên cành",draft.ornament_count,12,60,&draft,&history)}}
+                                    {choices("garland","Một vòng dây duyên dáng",GARLANDS,draft.garland,&draft,&history,None,true)}
                                     <fieldset class="decor-choice-group"><legend>{"Món nhỏ làm bằng tay · chọn nhiều"}</legend><div class="winter-accents">
                                         {for ACCENTS.iter().enumerate().map(|(i,name)|{
                                             let active=draft.accents & (1<<i)!=0;
                                             let draft=draft.clone();
-                                            let onchange=Callback::from(move |_:Event|{let mut d=(*draft).clone();d.accents^=1<<i;draft.set(d);});
+                                            let history=history.clone();
+                                            let onchange=Callback::from(move |_:Event|{let mut d=(*draft).clone();d.accents^=1<<i;remember(&draft,&history,d);});
                                             html!{<label class="winter-check"><input id={format!("accent-{i}")} type="checkbox" {onchange} checked={active}/><span aria-hidden="true">{["🎀","🔔","❄","🍪","🧸","🕯","🌰","🍒","🪽","🏠"][i]}</span>{*name}</label>}
                                         })}
                                     </div></fieldset>
                                     <button type="button" class="winter-link" data-winter-open="memories">{"Kẹp ảnh, treo thư và viết điều ước ›"}</button>
                                 </>},
                                 4=>html!{<>
-                                    {choices("topper","Điểm sáng trên đỉnh",TOPPERS,draft.topper,&draft,false)}
+                                    {choices("topper","Điểm sáng trên đỉnh",TOPPERS,draft.topper,&draft,&history,None,false)}
                                     <p class="decor-detail-note"><span>{"✦"}</span>{"Điều ước của cậu sẽ ở đây, cao hơn một chút và sáng hơn một chút."}</p>
                                 </>},
                                 _=>html!{<>
                                     <div class="decor-name-field"><label for="decor-tree-name">{"Gọi cây của mình là…"}</label><input id="decor-tree-name" type="text" maxlength="40" value={draft.name.clone()} oninput={name_input} placeholder="Một mùa lấp lánh" autocomplete="off" aria-invalid={(!name_valid).to_string()} aria-describedby="decor-name-hint"/><small id="decor-name-hint">{if name_valid {"Một cái tên nhỏ, một kỷ niệm rất riêng."}else{"Đặt cho cây một cái tên trước khi mang vào phòng nhé."}}</small></div>
-                                    {choices("base","Đặt cây vào đâu nhỉ?",BASES,draft.base,&draft,false)}
-                                    {choices("skirt","Dưới chân cây",SKIRTS,draft.skirt,&draft,true)}
+                                    {choices("base","Đặt cây vào đâu nhỉ?",BASES,draft.base,&draft,&history,None,false)}
+                                    {choices("skirt","Dưới chân cây",SKIRTS,draft.skirt,&draft,&history,None,true)}
                                     <label class="decor-snow-toggle"><span><strong>{"Một chút tuyết rơi"}</strong><small>{"Để mùa đông ghé qua thật khẽ"}</small></span><input id="decor-snow" type="checkbox" checked={draft.snow} onchange={snow_change}/><i aria-hidden="true"></i></label>
                                     <div class="decor-finished-note"><span>{"✧"}</span><p>{"Cây sẽ được giữ trên trình duyệt này. Cậu có thể trang trí lại bất cứ lúc nào trong phòng."}</p></div>
                                 </>},
                             }}
+                            </div>
                             </fieldset>
                         </div>
                     </section>

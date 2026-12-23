@@ -6,6 +6,10 @@ use std::{collections::HashSet, rc::Rc};
 use web_sys::{Element, HtmlCanvasElement, HtmlElement};
 use yew::prelude::*;
 
+const RENDER_ERROR: &str = "Phần xem cây chưa mở được. Bạn tải lại trang để thử lại nhé.";
+const SAVE_SUCCESS: &str = "Ảnh cây đã được tải về máy bạn.";
+const SAVE_ERROR: &str = "Chưa tải được ảnh. Bạn thử lại nhé.";
+
 struct View {
     pointer: Option<i32>,
     x: f64,
@@ -54,6 +58,7 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
     let error = use_state_eq(String::new);
     let saving = use_state_eq(|| false);
     let save_status = use_state_eq(String::new);
+    let design_key = props.design.encode();
     {
         let view = view.clone();
         use_effect_with(*paused, move |paused| {
@@ -75,25 +80,28 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
         let view = view.clone();
         let renderer = renderer.clone();
         let error = error.clone();
-        let design = props.design.encode();
+        let design = design_key.clone();
         let stage = props.stage;
         let studio = props.studio;
         use_effect_with((), move |_| {
-            if let Some(el) = canvas.cast::<HtmlCanvasElement>() {
-                match TreeRenderer::new(&el, !studio) {
+            match canvas.cast::<HtmlCanvasElement>() {
+                Some(el) => match TreeRenderer::new(&el, !studio) {
                     Some(scene) => {
                         scene.update(&design, stage);
                         *renderer.borrow_mut() = Some(Rc::new(scene));
                     }
-                    None => error
-                        .set("Phần xem cây chưa mở được. Bạn tải lại trang để thử lại nhé.".into()),
-                }
+                    None => error.set(RENDER_ERROR.into()),
+                },
+                None => error.set(RENDER_ERROR.into()),
             }
             let mut previous = util::now();
             let mut dimensions = (0, 0, 0, 0);
             let mut was_reduced = false;
             let frame_renderer = renderer.clone();
             let interval = Interval::new(33, move || {
+                if frame_renderer.borrow().is_none() {
+                    return;
+                }
                 let time = util::now();
                 let dt = ((time - previous) / 1000.0).clamp(0.0, 0.07);
                 previous = time;
@@ -240,6 +248,10 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
                     }
                 }
                 v.pointer = None;
+                // Touch pointers may not emit pointerleave reliably after a drag.
+                if e.pointer_type() == "touch" {
+                    v.hovering = false;
+                }
                 if let Some(el) = viewport.cast::<HtmlElement>() {
                     let _ = el.release_pointer_capture(e.pointer_id());
                 }
@@ -265,6 +277,10 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
                 "Home" => {
                     v.yaw = 0.0;
                     v.pitch = 0.0;
+                }
+                " " if e.repeat() => {
+                    e.prevent_default();
+                    return;
                 }
                 " " => paused.set(!*paused),
                 _ => return,
@@ -306,15 +322,16 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
                 return;
             }
             saving.set(true);
+            status.set(String::new());
             let saving = saving.clone();
             let status = status.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let result = scene.save().await;
                 status.set(
                     if result.is_ok() {
-                        "Ảnh cây đã được tải về máy bạn."
+                        SAVE_SUCCESS
                     } else {
-                        "Chưa tải được ảnh. Bạn thử lại nhé."
+                        SAVE_ERROR
                     }
                     .into(),
                 );
@@ -332,13 +349,13 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
         <div id={if props.studio {"decor-tree-focus"} else {"tree-focus"}} ref={viewport}
             class={classes!("tree-viewport", props.studio.then_some("decor-tree-viewport"))}
             tabindex="0" role="group" aria-label={if props.studio {"Xem cây thông 3D của bạn"} else {"Cây thông tương tác với sáu món quà"}}
-            aria-describedby={help_id} data-design={props.design.encode()}
+            aria-describedby={help_id} data-design={design_key}
             onpointerdown={down} onpointermove={movement} onpointerup={up.clone()} onpointercancel={up.clone()} onlostpointercapture={up}
             onpointerenter={hover} onpointerleave={leave} onkeydown={key}>
             <div class="tree-drawing"><canvas ref={canvas} class="tree-canvas" width="440" height="600" role="img" aria-label={props.design.description()}></canvas><winter-keepsakes></winter-keepsakes></div>
             if !error.is_empty() { <p class="tree-render-error" role="alert">{&*error}</p> }
             if !props.studio {
-                <div class="tree-gifts">
+                <div class="tree-gifts" role="group" aria-label="Sáu món quà Giáng sinh">
                 <svg class="tree-gift-leaders" aria-hidden="true" preserveAspectRatio="none">{for (0..6).map(|_| html!{<line/>})}</svg>
                 {for props.content.wishes.iter().enumerate().map(|(index,w)| {
                     let onopen=props.onopen.clone(); let click=Callback::from(move|_:MouseEvent|onopen.emit(index)); let opened=props.opened.contains(&index);

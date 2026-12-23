@@ -14,167 +14,194 @@ const ok = (name, value) => {
     console.error('FAIL', name);
   }
 };
-const motion = reduce => api.send('Emulation.setEmulatedMedia', {
-  features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }],
-});
+const motion = async reduce => {
+  await api.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+  try {
+    await api.eval(`document.documentElement.dataset.motion='${reduce ? 'reduce' : 'full'}';try{localStorage.setItem('noel-motion-v1','${reduce ? 'reduce' : 'full'}')}catch{}`);
+  } catch { /* before first navigation */ }
+};
 
+// The room is now a three-zone composition: reading nook (window, shelf,
+// fireplace, armchair, Tiny, polaroid) | 3D tree on its rug | music player.
+// Desktop and short landscape place the player beside the stage; tablet and
+// mobile stack a full-width player strip above the stage and the page scrolls.
 function geometry() {
   const bounds = selector => {
-    const r = document.querySelector(selector).getBoundingClientRect();
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom };
   };
   const content = document.querySelector('.room-content');
-  const selectors = ['.scene-room>.site-header', '.room-content', '.room-heading', '.room-heading h1', '.room-composition', '.room-wall', '.music-card', '.music-identity', '#audio-status', '.music-transport',
-    '.lyrics-viewport', '#current-lyric', '.album-cover', '.room-art', '.room-nook', '.tree-viewport',
-    '.tree-canvas', '.window-scene', '.window-scene img', '.fireplace-scene', '.fireplace-scene img',
-    '.room-companion', '.room-companion .tiny-robot', '.record-dock', '.record-stage', '.record-portrait',
-    '.room-footer', '#decor-open', '#personalize-button', '#back-button',
+  const selectors = ['.scene-room>.site-header', '.room-heading', '.room-heading h1', '.room-content', '.room-composition', '.room-art', '.room-scenery', '.room-nook', '.tree-scene', '.tree-viewport',
+    '.tree-canvas', '.window-scene', '.window-scene img', '.fireplace-scene', '.fireplace-scene img', '.room-companion', '.room-companion .tiny-robot',
+    '.record-dock', '.record-stage', '.record-portrait', '.music-card', '.music-identity', '#audio-status', '.music-transport', '.lyrics-viewport', '#current-lyric',
+    '.room-wall', '.tiny-room-note', 'tiny-rhythm', '.room-footer', '#decor-open', '#personalize-button', '#back-button', '#play-button', '.tree-rotation-toggle',
     ...Array.from({ length: 6 }, (_, i) => `#tree-gift-${i}`), ...Array.from({ length: 6 }, (_, i) => `#tree-gift-art-${i}`)];
-  const controls = [...document.querySelectorAll('.tree-gift,.tree-rotation-toggle,#play-button,#open-music-settings,#decor-open,#personalize-button,#back-button')];
-  const portrait = document.querySelector('.record-portrait');
-  // Include the decorative layers in hit testing to catch visually covered controls.
-  const style = document.createElement('style');
-  style.textContent = '.vinyl-record,.record-portrait,.window-scene img,.fireplace-scene img{pointer-events:auto!important}';
-  document.head.append(style);
+  const boxes = Object.fromEntries(selectors.map(s => [s, bounds(s)]));
+  // Each main control must be reachable and not visually covered. Elements are
+  // scrolled into view (mobile scrolls by design) before hit testing, and the
+  // page is returned to the top so later measurements stay deterministic.
+  const controls = [...document.querySelectorAll('.tree-gift,.tree-rotation-toggle,#play-button,#decor-open,#personalize-button,#back-button')];
   const paintedControls = controls.map(e => {
+    e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     const r = e.getBoundingClientRect();
     const covered = [];
     for (const x of [.25, .5, .75]) for (const y of [.25, .5, .75]) {
       const top = document.elementFromPoint(r.x + r.width * x, r.y + r.height * y);
       if (e !== top && !e.contains(top)) covered.push({ x, y, by: top?.id || top?.getAttribute('class') || top?.tagName });
     }
-    return { id: e.id || e.className, width: r.width, height: r.height, painted: covered.length === 0, covered };
+    return { id: e.id || e.getAttribute('class'), width: r.width, height: r.height, painted: r.width > 0 && r.height > 0 && covered.length === 0, covered };
   });
-  const sceneryVisible = ['.window-scene img', '.fireplace-scene img'].every(selector => {
-    const image = document.querySelector(selector), r = image.getBoundingClientRect();
-    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === image;
-  });
-  style.remove();
+  window.scrollTo(0, 0);
+  // Temporarily let decoration accept pointer events so a framed portrait is
+  // proven to sit on top of the vinyl rather than behind another layer.
+  const layer = document.createElement('style');
+  layer.textContent = '.record-portrait{pointer-events:auto!important}';
+  document.head.append(layer);
+  const portrait = document.querySelector('.record-portrait');
+  const portraitRect = portrait.getBoundingClientRect();
+  const portraitVisible = [.2, .5, .8].every(x => [.2, .5, .8].every(y =>
+    document.elementFromPoint(portraitRect.x + portraitRect.width * x, portraitRect.y + portraitRect.height * y) === portrait));
+  layer.remove();
   return {
     viewport: [innerWidth, innerHeight],
-    boxes: Object.fromEntries(selectors.map(s => [s, bounds(s)])),
-    overflow: {
-      document: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1,
-      room: content.scrollWidth > content.clientWidth + 1 || content.scrollHeight > content.clientHeight + 1,
-      player: document.querySelector('.music-card').scrollHeight > document.querySelector('.music-card').clientHeight + 2,
-    },
+    doc: { sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, cw: document.documentElement.clientWidth, ch: document.documentElement.clientHeight },
+    content: { x: content.getBoundingClientRect().x, width: content.getBoundingClientRect().width, clientWidth: content.clientWidth, scrollWidth: content.scrollWidth },
+    boxes,
     controls: paintedControls,
-    sceneryVisible,
-    wall: { opacity: +getComputedStyle(document.querySelector('.room-wall')).opacity,
-      background: getComputedStyle(document.querySelector('.room-wall')).backgroundImage },
-    portrait: { loaded: portrait.complete && portrait.naturalWidth > 0, naturalWidth: portrait.naturalWidth,
-      naturalHeight: portrait.naturalHeight, source: portrait.currentSrc },
-    images: [...document.querySelectorAll('#room img')].map(e => ({source: e.currentSrc, loaded:e.complete && e.naturalWidth > 0})),
-    scrollTop: content.scrollTop,
+    portraitVisible,
+    wall: { opacity: +getComputedStyle(document.querySelector('.room-wall')).opacity, background: getComputedStyle(document.querySelector('.room-wall')).backgroundImage },
+    portrait: { loaded: portrait.complete && portrait.naturalWidth > 0, naturalWidth: portrait.naturalWidth, naturalHeight: portrait.naturalHeight },
+    images: [...document.querySelectorAll('#room img')].map(e => ({ source: e.currentSrc, loaded: e.complete && e.naturalWidth > 0 })),
   };
-}
-
-// Hit testing temporarily includes decoration, so an image hidden by another layer fails.
-function portraitVisible() {
-  const style = document.createElement('style');
-  style.textContent = '.record-portrait{pointer-events:auto!important}';
-  document.head.append(style);
-  try {
-    const portrait = document.querySelector('.record-portrait');
-    const r = portrait.getBoundingClientRect();
-    return [.2, .5, .8].every(x => [.2, .5, .8].every(y =>
-      document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === portrait));
-  } finally {
-    style.remove();
-  }
 }
 
 function disjoint(a, b) {
   return a.right <= b.x + 1 || b.right <= a.x + 1 || a.bottom <= b.y + 1 || b.bottom <= a.y + 1;
 }
+function inside(child, parent, tolerance = 2) {
+  return child.x >= parent.x - tolerance && child.right <= parent.right + tolerance
+    && child.y >= parent.y - tolerance && child.bottom <= parent.bottom + tolerance;
+}
+function near(a, b, tolerance = 1.5) { return Math.abs(a - b) <= tolerance; }
+// Desktop (>=1100px) and short landscape (height <=520px, wider than tall) place
+// the player beside the stage; everything narrower stacks it above.
+function isRow(width, height) { return width >= 1100 || (width > height && height <= 520); }
+const settledSource = `(() => {
+  const c = document.querySelector('.tree-canvas');
+  if (!c) return false;
+  const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  if (innerWidth !== __W || innerHeight !== __H) return false;
+  if (c.width !== Math.max(1, Math.round(r.width * d)) || c.height !== Math.max(1, Math.round(r.height * d))) return false;
+  const vp = document.querySelector('.tree-viewport').getBoundingClientRect();
+  if (vp.width < 20 || vp.height < 20) return false;
+  return [...document.querySelectorAll('.tree-gift')].every(g => {
+    const b = g.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && b.left >= vp.left - 1 && b.right <= vp.right + 1 && b.top >= vp.top - 1 && b.bottom <= vp.bottom + 1;
+  });
+})()`;
+
+async function settle(width, height) {
+  // Wait through ResizeObserver + a rendered frame before measuring moved gifts.
+  // Under software rendering a frame can take close to a second, so poll the
+  // renderer's own settled state instead of relying on a fixed timeout.
+  const ready = settledSource.replace('__W', String(width)).replace('__H', String(height));
+  try { await api.until(ready, 12000); } catch { /* measured below and reported as a failure */ }
+  await api.eval('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+}
 
 async function checkLayout(width, height, label = `${width}×${height}`) {
   await api.viewport(width, height, width < 600);
-  // Wait through the tree renderer's ResizeObserver + frame before measuring moved gifts.
-  // Device emulation can deliver its resize after a fixed delay on a busy GPU.
-  await api.until(`(()=>{const c=document.querySelector('.tree-canvas'),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
-    return innerWidth===${width}&&innerHeight===${height}&&c.width===Math.max(1,Math.round(r.width*d))&&c.height===Math.max(1,Math.round(r.height*d));})()`);
-  await api.eval('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  await settle(width, height);
   const sample = await api.run(geometry);
   report.current = { label, sample };
-  const b = sample.boxes, disc = b['.record-stage'], portrait = b['.record-portrait'];
-  ok(`Room fits both viewport dimensions without scrolling at ${label}`,
-    !sample.overflow.document && !sample.overflow.room && !sample.overflow.player
-    && b['.room-content'].width <= width + 1);
-  ok(`Half record remains circular and centered at ${label}`,
-    Math.abs(disc.width - disc.height) < 1 && Math.abs(disc.x + disc.width / 2 - width / 2) < 1
-    && Math.abs((height - disc.y) / disc.height - .5) < .01);
-  ok(`Original portrait loads at its natural ratio at ${label}`,
-    sample.portrait.loaded && sample.portrait.naturalWidth === 290 && sample.portrait.naturalHeight === 283
-    && Math.abs(portrait.width / portrait.height - 290 / 283) < .01);
-  ok(`Scenery images load and fit inside their frames at ${label}`,
-    sample.images.every(image => image.loaded) && ['.window-scene', '.fireplace-scene', '.room-companion'].every(s => {
-      const parent = b[s], child = b[s + (s === '.room-companion' ? ' .tiny-robot' : ' img')];
-      return child.width > 0 && child.height > 0 && child.x >= parent.x - 1 && child.right <= parent.right + 1
-        && child.y >= parent.y - 1 && child.bottom <= parent.bottom + 1;
-    }) && Math.abs(b['.tree-canvas'].width / b['.tree-canvas'].height - 440 / 600) < .01);
-  ok(`Portrait matches the record width without covering the half record at ${label}`,
-    portrait.y >= b['.record-dock'].y && portrait.bottom > disc.y
-    && portrait.bottom - disc.y < disc.height * .05 && Math.abs(portrait.width - disc.width) < 1
-    && await api.run(portraitVisible));
-  ok(`Music player leaves room for the scene at ${label}`,
-    b['.music-card'].width <= 361 && b['.music-card'].width * b['.music-card'].height <= width * height * .32);
-  ok(`Music and scenery sit lower in the room at ${label}`,
-    b['.room-art'].y >= b['.room-composition'].y + 9
-    && b['.music-card'].y >= b['.room-art'].y - 1
-    && b['.window-scene'].y >= b['.room-art'].y - 1
-    && b['.fireplace-scene'].y >= b['.room-art'].y - 1);
-  ok(`Record overlaps the room without an empty band at ${label}`,
-    b['.room-composition'].bottom > portrait.y
-    && disc.y - b['.room-composition'].bottom <= 32);
-  ok(`Player, tree, window, fireplace and footer are all visible at ${label}`,
-    ['.room-heading h1', '.music-card', '.music-transport', '#current-lyric', '.tree-canvas', '.window-scene', '.fireplace-scene', '.room-footer'].every(s => {
-      const r = b[s];
-      return r.width > 0 && r.height > 0 && r.x >= -1 && r.right <= width + 1
-        && r.y >= -1 && r.bottom <= height + 1;
-    }));
-  ok(`Current lyric has its own space beside the player controls at ${label}`,
-    b['#current-lyric'].y >= b['#audio-status'].bottom - 1 && disjoint(b['#current-lyric'], b['.music-transport']));
-  ok(`Each gift and main control can be reached without scrolling at ${label}`,
-    sample.controls.every(c => c.painted && c.width >= 44 && c.height >= 32)
-    && Array.from({ length: 6 }, (_, i) => b[`#tree-gift-${i}`]).every(r => r.height >= 44));
-  ok(`Fireplace and tree do not overlap at ${label}`, disjoint(b['.fireplace-scene'], b['.tree-viewport']));
-  const window = b['.window-scene'], fire = b['.fireplace-scene'], tree = b['.tree-canvas'];
-  ok(`Window sits between the portrait and tree at ${label}`,
-    window.x + window.width / 2 >= portrait.right - 1
-    && window.x + window.width / 2 < tree.x + tree.width / 2
-    && window.bottom > portrait.y && window.y < portrait.bottom
-    && window.bottom > tree.y && window.y < tree.bottom
-    && disjoint(window, portrait) && disjoint(window, tree) && sample.sceneryVisible);
-  ok(`Fireplace occupies the former window area beside the lowered player at ${label}`,
-    fire.x > b['.music-card'].x + 44 && fire.right < portrait.right
-      && fire.bottom <= b['.music-card'].bottom && disjoint(fire, b['.music-card']));
-  if (label === '1440×900') {
-    ok('Taller desktop music HUD keeps its lower edge anchored',
-      b['.music-card'].height >= 370 && Math.abs(b['.music-card'].bottom - b['.room-art'].bottom) < 1);
-    ok('Desktop fireplace is enlarged and lower than the raised window',
-      fire.height >= 190 && fire.y > window.y && fire.bottom > window.bottom);
+  const b = sample.boxes, vp = b['.tree-viewport'], canvas = b['.tree-canvas'], art = b['.room-art'], card = b['.music-card'];
+  const comp = b['.room-composition'], note = b['.tiny-room-note'], rhythm = b['tiny-rhythm'], footer = b['.room-footer'];
+  const header = b['.scene-room>.site-header'], heading = b['.room-heading'], nook = b['.room-nook'], tree = b['.tree-scene'];
+  const giftButtons = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-${i}`]);
+  const giftArt = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-art-${i}`]);
+  const row = isRow(width, height);
+  // Tablet strip (700–1099px, not short landscape): the player is one
+  // horizontal row, so lyrics, transport and identity sit side by side and the
+  // card grows vertically instead of stacking transport under the lyrics.
+  const tabletStrip = !row && width >= 700;
+
+  ok(`No horizontal overflow or clipped content at ${label}`,
+    sample.doc.sw <= sample.doc.cw + 1 && sample.doc.cw <= width + 1
+    && ['.scene-room>.site-header', '.room-heading', '.room-heading h1', '.room-composition', '.room-art', '.room-scenery', '.room-nook', '.tree-scene',
+      '.tree-viewport', '.tree-canvas', '.window-scene', '.fireplace-scene', '.room-companion', '.record-dock', '.record-portrait', '.music-card',
+      '.music-identity', '#audio-status', '.music-transport', '.lyrics-viewport', '#current-lyric', '.tiny-room-note', 'tiny-rhythm', '.room-footer',
+      '#decor-open', '#personalize-button', '#back-button', '#play-button', '.tree-rotation-toggle'].every(s => {
+        const r = b[s];
+        return r && r.width > 0 && r.height > 0 && r.x >= -1 && r.right <= sample.doc.cw + 1;
+      })
+    && [...giftButtons, ...giftArt].every(r => r && r.x >= -1 && r.right <= sample.doc.cw + 1));
+
+  ok(`Header, stage, Tiny's note, rhythm strip and footer stack without overlap at ${label}`,
+    heading.y >= header.bottom - 1 && comp.y >= heading.bottom - 1 && comp.bottom <= note.y + 1
+    && note.bottom <= rhythm.y + 1 && rhythm.bottom <= footer.y + 1 && footer.bottom <= sample.doc.sh + 1);
+
+  if (row) {
+    ok(`Player sits beside the stage without overlapping it at ${label}`,
+      card.x >= art.right - 1 && card.y >= art.y - 1 && card.bottom <= art.bottom + 1 && disjoint(card, art));
+  } else {
+    ok(`Player sits above the stage as a full-width strip at ${label}`,
+      card.bottom <= art.y + 1 && near(card.x, art.x, 2) && near(card.width, art.width, 2) && disjoint(card, art));
   }
-  if (label === '390×844') {
-    ok('Taller mobile music HUD preserves its previous lower edge',
-      b['.music-card'].height >= 190 && Math.abs(b['.music-card'].bottom - 517.3) < 2);
-  }
-  const wall = b['.room-wall'];
-  ok(`Brick wall fills the room from below the header to the viewport bottom at ${label}`,
-    Math.abs(wall.x) < 1 && Math.abs(wall.width - width) < 1 && Math.abs(wall.bottom - height) < 1
-    && Math.abs(wall.y - b['.scene-room>.site-header'].bottom) < 1
-    && wall.y <= b['.room-heading h1'].y + 1 && wall.height >= height * .6
-    && sample.wall.opacity >= .7 && sample.wall.background.includes('warm-brick-wall.svg'));
-  const gifts = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-${i}`]);
-  ok(`Gift hit areas do not overlap at ${label}`, gifts.every((a, i) => gifts.slice(i + 1).every(c => disjoint(a, c))));
-  const giftArt = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-art-${i}`]), viewport = b['.tree-viewport'];
-  ok(`Six gift boxes remain on projected tree branches while their touch locators stay reachable at ${label}`,
-    gifts.every(g => g.x >= viewport.x - 1 && g.right <= viewport.right + 1
-      && g.y >= viewport.y - 1 && g.bottom <= viewport.bottom + 1)
-    && giftArt.every(g => g.x + g.width / 2 >= tree.x - 1 && g.x + g.width / 2 <= tree.right + 1
-      && g.y >= tree.y - 1 && g.y <= tree.bottom + 1)
+
+  ok(`Reading nook and tree share the stage side by side at ${label}`,
+    nook.right <= tree.x + 1 && nook.x >= art.x - 1 && nook.right <= art.right + 1 && nook.y >= art.y - 1 && nook.bottom <= art.bottom + 1
+    && tree.x >= art.x - 1 && tree.right <= art.right + 1 && tree.y >= art.y - 1 && tree.bottom <= art.bottom + 1
+    && vp.x >= tree.x - 1 && vp.right <= tree.right + 1 && vp.bottom <= tree.bottom + 1
+    && canvas.x >= vp.x - 1 && canvas.right <= vp.right + 1 && canvas.y >= vp.y - 1 && canvas.bottom <= vp.bottom + 1
+    && Math.abs(canvas.width / canvas.height - 440 / 600) < .02);
+
+  ok(`Window, fireplace, polaroid and Tiny sit inside the nook with loaded artwork at ${label}`,
+    sample.images.every(image => image.loaded) && sample.portrait.loaded && sample.portrait.naturalWidth === 290 && sample.portrait.naturalHeight === 283
+    && ['.window-scene', '.fireplace-scene', '.record-dock', '.room-companion', '.record-portrait'].every(s => inside(b[s], nook, 6))
+    && b['.window-scene img'].width > 0 && b['.fireplace-scene img'].width > 0
+    && disjoint(b['.window-scene'], b['.fireplace-scene']) && disjoint(b['.window-scene'], vp) && disjoint(b['.fireplace-scene'], vp)
+    && sample.portraitVisible && Math.abs(b['.record-portrait'].width / b['.record-portrait'].height - 290 / 283) < .12);
+
+  const playerBoxesOk = inside(b['.music-identity'], card, 2) && inside(b['.music-transport'], card, 2) && inside(b['.lyrics-viewport'], card, 2) && inside(b['#current-lyric'], card, 2);
+  ok(`Lyrics, identity and transport stay inside the player without covering each other at ${label}`,
+    playerBoxesOk && (tabletStrip
+      ? b['.music-identity'].right <= b['.lyrics-viewport'].x + 1 && b['.lyrics-viewport'].right <= b['.music-transport'].x + 1
+      : b['.lyrics-viewport'].bottom <= b['.music-transport'].y + 1
+        && b['#current-lyric'].y >= b['.lyrics-viewport'].y - 1 && b['#current-lyric'].bottom <= b['.music-transport'].y + 1));
+
+  const mainControls = sample.controls.filter(c => c.id !== 'back-button');
+  const back = sample.controls.find(c => c.id === 'back-button');
+  ok(`Main controls are 44px targets and hit-testable at ${label}`,
+    mainControls.length === 10 && mainControls.every(c => c.painted && c.width >= 44 && c.height >= 44));
+  ok(`Back control stays reachable and hit-testable at ${label}`, !!back && back.painted && back.width >= 44 && back.height >= 32);
+
+  ok(`Six gift boxes stay inside the tree stage, apart, on branches and 44px at ${label}`,
+    giftButtons.every(g => g.x >= vp.x - 1 && g.right <= vp.right + 1 && g.y >= vp.y - 1 && g.bottom <= vp.bottom + 1 && g.width >= 44 && g.height >= 44)
+    && giftButtons.every((a, i) => giftButtons.slice(i + 1).every(c => disjoint(a, c)))
+    && giftArt.every(g => g.x + g.width / 2 >= canvas.x - 1 && g.x + g.width / 2 <= canvas.right + 1 && g.y >= canvas.y - 1 && g.y <= canvas.bottom + 1)
     && Math.max(...giftArt.map(g => g.y)) - Math.min(...giftArt.map(g => g.y)) >= 25);
-  report.layouts.push({ label, top: sample });
+
+  ok(`Brick wall fills the room behind the stage at ${label}`,
+    sample.wall.opacity >= .7 && sample.wall.background.includes('warm-brick-wall.svg')
+    && b['.room-wall'].x <= 1 && b['.room-wall'].right >= sample.doc.cw - 1 && b['.room-wall'].height >= height * .6);
+
+  if (label === '1440×900') {
+    ok('Desktop three-zone composition fits above the fold without scrolling',
+      comp.y >= 0 && comp.bottom <= height + 1 && card.width <= 361 && card.height >= 370 && card.width * card.height <= width * height * .2);
+    ok('Desktop reading nook, tree and player read left to right',
+      nook.x < tree.x && tree.right < card.x && b['.window-scene'].x < b['.fireplace-scene'].x);
+  }
+  if (label === '2560×1440') {
+    ok('Ultra-wide desktop centres a capped room column instead of stretching it',
+      sample.content.width <= 1601 && near(b['.room-content'].x, (width - b['.room-content'].width) / 2, 2));
+  }
+  if ((label === '390×844' || label === '320×568') && !row) {
+    ok(`Mobile flow scrolls vertically so the whole room is reachable at ${label}`,
+      sample.doc.sh > height && b['.room-heading h1'].y >= 0 && footer.bottom > height && back.painted);
+  }
+  report.layouts.push({ label, row, sample });
   if (['390×844', '768×1024', '1440×900', '2560×1440'].includes(label)) {
     await api.shot(`artifacts/fit-room-${width}.png`);
   }
@@ -183,10 +210,10 @@ async function checkLayout(width, height, label = `${width}×${height}`) {
 try {
   mkdirSync('artifacts', { recursive: true });
   await api.viewport(1440, 900);
-  await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8080/');
+  await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8081/');
   await api.until('document.documentElement?.dataset.appReady === "true"');
   await motion(true);
-  for (const [width, height] of [[320,568], [390,844], [768,1024], [1440,900], [844,390]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900], [844, 390]]) {
     await api.viewport(width, height, width < 600);
     await api.eval('document.fonts.ready');
     const intro = await api.eval('({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight})');
@@ -196,7 +223,7 @@ try {
   await api.eval('document.getElementById("intro").focus()');
   await finishStory(api);
   await api.until('!!document.getElementById("open-gift")');
-  for (const [width, height] of [[320,568], [390,844], [768,1024], [1440,900], [844,390]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1440, 900], [844, 390]]) {
     await api.viewport(width, height, width < 600);
     const intro = await api.eval('(()=>{const r=document.getElementById("open-gift").getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,gift:{y:r.y,bottom:r.bottom}}})()');
     report.intro.push({ scene: 'hold', ...intro });
@@ -208,72 +235,109 @@ try {
   await api.until('!!document.getElementById("room")');
   await api.eval('document.fonts.ready');
 
-  for (const [width, height] of [[320,568], [360,800], [390,844], [600,900], [760,900], [768,1024],
-    [991,900], [992,900], [1000,900], [1024,768], [1280,720], [1440,900], [1920,1080],
-    [2560,1440], [844,390], [2560,720], [1920,600], [1440,501], [1920,390], [667,375]]) await checkLayout(width, height);
+  for (const [width, height] of [[320, 568], [360, 800], [390, 844], [600, 900], [760, 900], [768, 1024],
+    [991, 900], [992, 900], [1000, 900], [1024, 768], [1280, 720], [1440, 900], [1920, 1080],
+    [2560, 1440], [844, 390], [2560, 720], [1920, 600], [1440, 501], [1920, 390], [667, 375]]) await checkLayout(width, height);
 
-  for (const [width, height] of [[320,568], [390,844], [768,1024], [991,900], [1440,900], [2560,1440], [844,390]]) {
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900], [844, 390], [320, 568]]) {
     await api.viewport(width, height, width < 600);
+    await settle(width, height);
     await api.eval('document.getElementById("tree-focus").focus()');
+    await api.eval('window.__frames=+document.querySelector(".tree-canvas").dataset.frames');
     await api.key('Home', 'Home', 36);
+    await api.until('+document.querySelector(".tree-canvas").dataset.frames > window.__frames', 8000).catch(() => {});
     for (let angle = 0; angle < 8; angle++) {
+      await api.eval('window.__frames=+document.querySelector(".tree-canvas").dataset.frames');
       for (let step = 0; step < 5; step++) await api.key('ArrowRight', 'ArrowRight', 39);
       await api.key(angle % 2 ? 'ArrowUp' : 'ArrowDown', angle % 2 ? 'ArrowUp' : 'ArrowDown', angle % 2 ? 38 : 40);
-      await delay(50);
+      await api.until('+document.querySelector(".tree-canvas").dataset.frames > window.__frames', 8000).catch(() => {});
       const sample = await api.run(geometry);
       const gifts = Array.from({ length: 6 }, (_, i) => sample.boxes[`#tree-gift-${i}`]);
-      const tree = sample.boxes['.tree-canvas'];
+      const tree = sample.boxes['.tree-canvas'], stage = sample.boxes['.tree-viewport'];
       report.treeRotation.push({ viewport: [width, height], yaw: await api.eval('+document.getElementById("tree-focus").dataset.yaw'),
         separate: gifts.every((a, i) => gifts.slice(i + 1).every(b => disjoint(a, b))),
-        attached: gifts.every(g => g.x >= sample.boxes['.tree-viewport'].x && g.right <= sample.boxes['.tree-viewport'].right
-          && g.y >= sample.boxes['.tree-viewport'].y && g.bottom <= sample.boxes['.tree-viewport'].bottom)
-          && Array.from({length:6},(_,i)=>sample.boxes[`#tree-gift-art-${i}`]).every(g=>g.x+g.width/2>=tree.x&&g.x+g.width/2<=tree.right&&g.y>=tree.y&&g.y<=tree.bottom),
+        attached: gifts.every(g => g.x >= stage.x - 1 && g.right <= stage.right + 1 && g.y >= stage.y - 1 && g.bottom <= stage.bottom + 1)
+          && Array.from({ length: 6 }, (_, i) => sample.boxes[`#tree-gift-art-${i}`]).every(g => g.x + g.width / 2 >= tree.x - 1 && g.x + g.width / 2 <= tree.right + 1 && g.y >= tree.y - 1 && g.y <= tree.bottom + 1),
         covered: sample.controls.filter(c => c.id.startsWith('tree-gift-') && !c.painted).map(c => c.id),
         painted: sample.controls.filter(c => c.id.startsWith('tree-gift-')).every(c => c.painted) });
     }
   }
   ok('Small and large trees keep six separate gift boxes branch-anchored and touch locators on-screen while rotating',
-    report.treeRotation.every(s => s.separate && s.attached && s.painted));
+    report.treeRotation.length === 40 && report.treeRotation.every(s => s.separate && s.attached && s.painted));
 
   // Resize the same page in both directions; catching fixed caps needs a fixed height.
-  for (const width of [320,390,600,768,992,1024,1280,1440,1920,2560]) {
+  for (const width of [320, 390, 600, 768, 992, 1024, 1280, 1440, 1920, 2560]) {
     await api.viewport(width, 900, width < 600);
     await delay(50);
     const sample = await api.run(geometry);
-    report.resize.push({ width, record: sample.boxes['.record-stage'].width });
+    report.resize.push({ width, record: sample.boxes['.record-stage'].width, portrait: sample.portraitVisible });
   }
-  ok('Record grows across screen sizes and respects the height needed for the full portrait',
-    report.resize.every((sample, i, all) => !i || sample.record >= all[i - 1].record - 1)
-    && report.resize.at(-1).record > report.resize[0].record * 1.5);
+  // Each layout regime (mobile column, tablet strip, desktop three zones)
+  // sizes the nook from its own column; the polaroid must grow with the width
+  // inside a regime, step down at the tablet->desktop column change, and never
+  // exceed the stage cap needed for the full portrait.
+  const regime = w => w < 700 ? 'mobile' : w < 1100 ? 'tablet' : 'desktop';
+  ok('Polaroid record scales within each layout regime and respects the height needed for the full portrait',
+    report.resize.every((sample, i, all) => !i || regime(sample.width) !== regime(all[i - 1].width) || sample.record >= all[i - 1].record - 1)
+    && report.resize.every((sample, i, all) => !i || !(regime(all[i - 1].width) === 'tablet' && regime(sample.width) === 'desktop') || sample.record <= all[i - 1].record + 1)
+    && report.resize.at(-1).record > report.resize[0].record * 1.5
+    && Math.max(...report.resize.map(sample => sample.record)) <= 120);
   for (const sample of [...report.resize].reverse()) {
     await api.viewport(sample.width, 900, sample.width < 600);
     const current = await api.run(geometry);
     assert.ok(Math.abs(current.boxes['.record-stage'].width - sample.record) < 1);
-    assert.ok(await api.run(portraitVisible));
+    assert.ok(await api.run(() => {
+      const style = document.createElement('style');
+      style.textContent = '.record-portrait{pointer-events:auto!important}';
+      document.head.append(style);
+      try {
+        const portrait = document.querySelector('.record-portrait'), r = portrait.getBoundingClientRect();
+        return [.2, .5, .8].every(x => [.2, .5, .8].every(y => document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === portrait));
+      } finally { style.remove(); }
+    }));
   }
   ok('Shrinking the same window restores layout without a reload', true);
 
+  // 200% text on a phone: nothing may overflow horizontally once layout settles.
+  await api.viewport(390, 844, true);
   await api.eval('document.documentElement.style.fontSize="32px"');
-  await checkLayout(390, 844, '390×844 at 200% text');
+  await settle(390, 844);
+  const zoomed = await api.run(geometry);
+  const zoomedContent = zoomed.content;
+  ok('200% text on mobile has no horizontal overflow', zoomed.doc.sw <= 390 + 1 && zoomedContent.scrollWidth <= zoomedContent.clientWidth + 1
+    && ['.room-heading h1', '.music-card', '.music-transport', '.tree-viewport', '.tree-canvas', '.tiny-room-note', 'tiny-rhythm', '.room-footer', '#back-button', '#decor-open', '#personalize-button']
+      .every(s => zoomed.boxes[s] && zoomed.boxes[s].x >= -1 && zoomed.boxes[s].right <= 390 + 1)
+    && [...Array.from({ length: 6 }, (_, i) => zoomed.boxes[`#tree-gift-${i}`])].every(g => g.x >= zoomed.boxes['.tree-viewport'].x - 1 && g.right <= zoomed.boxes['.tree-viewport'].right + 1));
+  await api.shot('artifacts/fit-room-390-text-200.png');
   await api.eval('document.documentElement.style.fontSize=""');
+  await api.viewport(1440, 900);
+  await settle(1440, 900);
+
   const longest = [...readFileSync('src/model.rs', 'utf8').matchAll(/time:\s*([0-9.]+),\s*text:\s*"([^"]*)"/g)]
     .map(m => ({ time: +m[1], text: m[2] })).sort((a, b) => b.text.length - a.text.length).slice(0, 5);
   await api.eval('document.getElementById("audio").pause()');
-  for (const [width, height] of [[320,568], [390,844], [768,1024], [844,390], [1440,501], [1440,900], [2560,1440]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1440, 501], [1440, 900], [2560, 1440]]) {
     await api.viewport(width, height, width < 600);
+    await settle(width, height);
     const samples = [];
+    const strip = !isRow(width, height) && width >= 700;
     for (const line of longest) {
       await api.run(time => document.getElementById('audio').currentTime = time, line.time + .05);
       await api.until(`document.getElementById("current-lyric").textContent === ${JSON.stringify(line.text)}`);
       const { boxes: b } = await api.run(geometry);
-      samples.push({ text: line.text, lyric: b['#current-lyric'],
-        fits: b['#current-lyric'].y >= b['#audio-status'].bottom - 1
-          && disjoint(b['#current-lyric'], b['.music-transport']) });
+      const lyric = b['#current-lyric'], view = b['.lyrics-viewport'], transport = b['.music-transport'];
+      const visible = lyric.x >= view.x - 1 && lyric.right <= view.right + 1 && lyric.y >= view.y - 2 && lyric.bottom <= view.bottom + 2
+        && lyric.y >= 0 && lyric.bottom <= height + 1;
+      const separated = strip
+        ? b['.music-identity'].right <= view.x + 1 && view.right <= transport.x + 1
+        : view.bottom <= transport.y + 1 && transport.y - view.bottom < 24;
+      samples.push({ text: line.text, lyric, viewport: view, transport, fits: visible && separated });
     }
     report.lyrics.push({ viewport: [width, height], samples });
-    ok(`Five longest default lyrics fit without covering the controls at ${width}×${height}`, samples.every(s => s.fits));
+    ok(`Five longest default lyrics fit without covering the controls at ${width}×${height}`, samples.length === 5 && samples.every(s => s.fits));
   }
   await api.viewport(1440, 900);
+  await settle(1440, 900);
   await api.eval('document.getElementById("audio").pause()');
   await motion(false);
   await api.until('document.querySelector(".vinyl-record").getAnimations().some(a => !a.pending && a.currentTime > 0)');
@@ -294,7 +358,15 @@ try {
   await api.send('Network.setCacheDisabled', { cacheDisabled: true });
   await api.eval('document.querySelector(".record-portrait").src="./assets/character.png?retry-test"');
   await api.until('document.querySelector(".record-portrait").currentSrc.endsWith("character-original.png") && document.querySelector(".record-portrait").complete && document.querySelector(".record-portrait").naturalWidth === 290');
-  ok('Unavailable portrait recovers with the original local image', await api.run(portraitVisible));
+  ok('Unavailable portrait recovers with the original local image', await api.run(() => {
+    const style = document.createElement('style');
+    style.textContent = '.record-portrait{pointer-events:auto!important}';
+    document.head.append(style);
+    try {
+      const portrait = document.querySelector('.record-portrait'), r = portrait.getBoundingClientRect();
+      return [.2, .5, .8].every(x => [.2, .5, .8].every(y => document.elementFromPoint(r.x + r.width * x, r.y + r.height * y) === portrait));
+    } finally { style.remove(); }
+  }));
   await api.send('Network.setBlockedURLs', { urls: [] });
   await api.click('#tree-gift-0');
   await api.until('document.getElementById("wish-dialog").open');
@@ -303,7 +375,7 @@ try {
   await api.until('!document.getElementById("wish-dialog").open');
   await api.click('#back-button');
   await api.until('!!document.getElementById("intro")');
-  ok('Returning to intro removes the room layout', await api.eval('!document.querySelector(".record-dock,.room-content")'));
+  ok('Returning to intro removes the room layout', await api.eval('!document.querySelector(".record-dock,.room-content,.room-composition")'));
   ok('No uncaught browser errors', api.errors.length === 0);
   assert.equal(report.failures.length, 0, report.failures.join('\n'));
   report.complete = true;

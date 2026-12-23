@@ -1,0 +1,1037 @@
+/* ==========================================================================
+   Noël · Căn phòng (Room stage)
+   Linked after journey.css. Everything is scoped under #room so the old
+   floating record / portrait / fireplace coordinates in styles.css,
+   winter.css and journey.css are replaced by one intentional composition.
+
+   Desktop (>= 1100px) — one editorial row on a shared wooden floor:
+     [ reading nook: window · shelf · fireplace · armchair · Tiny · polaroid ]
+     [ hero 3D tree standing on its rug                                      ]
+     [ calm music player card on the right                                   ]
+   Tablet (700–1099px) — compact horizontal player above a two-column stage.
+   Mobile (< 700px)     — one vertical flow; the page scrolls.
+   Short landscape      — compact side-by-side stage that keeps Tiny, the
+                          player and the tree inside the first viewport.
+   ========================================================================== */
+
+#room.scene-room {
+  --room-pad: clamp(16px, 2.8vw, 40px);
+  --room-max: 1600px;
+  --room-gap: clamp(16px, 2.2vw, 36px);
+  --nook-gap: clamp(8px, 1.6vw, 28px);
+  --stage-h: clamp(420px, calc(100dvh - 346px), 760px);
+  --floor-h: clamp(46px, 8.6dvh, 92px);
+  --player-w: clamp(248px, 21vw, 304px);
+  --nook-share: 50fr;
+  --tree-share: 50fr;
+  --bleed: calc(var(--room-pad) + max(0px, (100vw - var(--room-max)) / 2));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background:
+    radial-gradient(ellipse at 74% 26%, #2d504442, transparent 56%),
+    radial-gradient(ellipse at 14% 74%, #5c35543d, transparent 54%),
+    #102b2c;
+}
+
+/* ---------- Back wall: brick, warm light pools and a soft vignette -------- */
+#room .room-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 1;
+  border: 0;
+  box-shadow: none;
+  background:
+    radial-gradient(ellipse at 50% 18%, #3a655430 0%, transparent 56%),
+    radial-gradient(ellipse at 17% 58%, #f0a35a1a 0%, transparent 42%),
+    radial-gradient(ellipse at 83% 56%, #f6d38f17 0%, transparent 40%),
+    linear-gradient(180deg, #0b2224e6 0%, #102b2c80 22%, #102b2c99 62%, #08191b 100%),
+    url('./assets/warm-brick-wall.svg') center top / clamp(210px, 16vw, 340px) auto repeat,
+    #14322f;
+  pointer-events: none;
+}
+#room .room-wall::before {
+  inset: 0;
+  opacity: 1;
+  background:
+    radial-gradient(ellipse at 50% 42%, #ffd89a12 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 108%, transparent 46%, #041214cc 100%);
+}
+#room .room-wall::after {
+  inset: auto 0 0 0;
+  height: 24%;
+  border: 0;
+  opacity: 1;
+  background: linear-gradient(180deg, transparent 0%, #06171ac9 60%, #041214f0 100%);
+}
+/* Finale dimming still applies with the new wall. */
+#room:has(#finale-dialog[open]) .room-wall { opacity: .42; }
+
+/* ---------- Header and heading ------------------------------------------- */
+#room.scene-room > .site-header {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: var(--room-max);
+  margin: 0 auto;
+  padding: 8px var(--room-pad);
+  gap: 10px 16px;
+  border-bottom: 1px solid #d8c3911f;
+  background: linear-gradient(180deg, #0a2123f5 0%, #0d2728d6 68%, #0d272800 100%);
+}
+#room .wordmark {
+  min-height: 44px;
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  line-height: 1;
+}
+#room .header-actions { min-width: 0; gap: 8px 12px; }
+#room .room-heading {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 100%;
+  max-width: 1180px;
+  margin: clamp(2px, .8dvh, 8px) auto 0;
+  padding: 0 var(--room-pad);
+  text-align: center;
+}
+#room .room-heading .eyebrow {
+  margin: 0 0 3px;
+  font-size: .6rem;
+  letter-spacing: .2em;
+  color: var(--gold);
+}
+#room .room-heading h1 {
+  margin: 0 0 3px;
+  font-size: clamp(1.35rem, 2.6vw, 2.3rem);
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  color: #fbf3e2;
+  text-shadow: 0 0 26px #f5d2a333;
+  text-wrap: balance;
+}
+#room .room-heading > p:last-child {
+  margin: 0;
+  font-size: .78rem;
+  line-height: 1.6;
+  color: #a9beb2;
+}
+
+/* ---------- Content flow: composition, Tiny's note, footer ---------------- */
+#room .room-content {
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(8px, 1.4dvh, 14px);
+  width: 100%;
+  max-width: var(--room-max);
+  min-width: 0;
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(8px, 1.4dvh, 14px) var(--room-pad) clamp(10px, 1.6dvh, 16px);
+  grid-template-rows: none;
+}
+
+/* ---------- Desktop composition: nook | hero tree | player --------------- */
+#room .room-composition {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--player-w);
+  grid-template-rows: var(--stage-h);
+  align-items: stretch;
+  justify-content: stretch;
+  column-gap: var(--room-gap);
+  row-gap: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+#room .room-art {
+  position: relative;
+  z-index: 1;
+  grid-area: auto;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  container: room-art / size;
+}
+#room .room-scenery {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, var(--nook-share)) minmax(0, var(--tree-share));
+  align-items: stretch;
+  column-gap: var(--nook-gap);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Shared wooden floor under the nook and the tree. Everything stands on it. */
+#room .room-scenery::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: calc(-1 * var(--bleed));
+  /* runs past the tree AND under the player column to the viewport edge */
+  right: calc(-1 * (var(--bleed) + var(--player-w) + var(--room-gap)));
+  bottom: 0;
+  height: var(--floor-h);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 24% 0%, #ffb06629, transparent 52%),
+    radial-gradient(ellipse at 68% 0%, #ffe3a520, transparent 46%),
+    linear-gradient(180deg, #07191bb3 0%, #07191b00 30%),
+    repeating-linear-gradient(90deg, #0000 0 118px, #1c110c30 118px 121px),
+    linear-gradient(180deg, #7f4e37 0%, #623a2b 42%, #42261e 100%);
+  border-top: 2px solid #d8b07559;
+  box-shadow:
+    0 -1px 0 #1a0e0a99,
+    0 -14px 28px #04121459,
+    inset 0 16px 26px #07181a66,
+    inset 0 -26px 34px #180d0a80;
+}
+
+/* ---------- Reading nook: one aspect-locked diorama (scales as a unit) ---- */
+#room .room-nook {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  grid-column: 1;
+  align-self: end;
+  justify-self: start;
+  width: min(100%, calc((100cqh - var(--floor-h)) * 1.25));
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  margin: 0 0 var(--floor-h);
+  min-width: 0;
+  min-height: 0;
+  container: room-nook / inline-size;
+}
+/* Soft contact shadow where the nook furniture meets the floor. */
+#room .room-nook::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  bottom: -2%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, #04121473, transparent 68%);
+  box-shadow: none;
+  pointer-events: none;
+}
+#room .room-garland {
+  position: absolute;
+  z-index: 3;
+  top: -4%;
+  left: 23%;
+  width: 77%;
+  aspect-ratio: 6 / 1;
+  background: url('./assets/room-garland.svg') center top / contain no-repeat;
+  pointer-events: none;
+}
+#room .window-scene {
+  position: absolute;
+  z-index: 2;
+  inset: auto;
+  left: 25%;
+  top: 10%;
+  width: 37%;
+  height: auto;
+  aspect-ratio: 340 / 360;
+  pointer-events: none;
+}
+#room .window-scene img,
+#room .fireplace-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#room .window-scene::before { opacity: .55; }
+#room .reading-corner {
+  position: absolute;
+  z-index: 3;
+  inset: auto;
+  left: -1%;
+  bottom: 0;
+  width: 38%;
+  height: auto;
+  aspect-ratio: 430 / 310;
+  background: url('./assets/reading-corner.svg') center bottom / contain no-repeat;
+  pointer-events: none;
+}
+html[data-lite] #room .reading-corner {
+  background-image: url('./assets/reading-corner.svg#still');
+}
+#room .room-shelf {
+  position: absolute;
+  z-index: 2;
+  left: 31%;
+  bottom: 0;
+  width: 33%;
+  aspect-ratio: 2.05 / 1;
+  background: url('./assets/room-shelf.svg') center bottom / contain no-repeat;
+  pointer-events: none;
+}
+#room .fireplace-scene {
+  position: absolute;
+  z-index: 2;
+  inset: auto;
+  left: 63%;
+  bottom: 0;
+  width: 37%;
+  height: auto;
+  aspect-ratio: 300 / 360;
+  pointer-events: none;
+}
+#room .fireplace-scene::before { inset: 10% -26% 0; opacity: .5; }
+#room .fireplace-scene::after { display: none; }
+
+/* Tiny sits in front of the armchair, on the same floor line. */
+#room .room-companion {
+  position: absolute;
+  inset: auto;
+  z-index: 4;
+  left: 5%;
+  bottom: -1%;
+  display: block;
+  width: 23%;
+  height: auto;
+  aspect-ratio: 320 / 340;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-radius: 26px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#room .room-companion .tiny-robot {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: 100%;
+  transform: translateX(-50%);
+}
+#room .room-companion > span {
+  position: absolute;
+  left: 2%;
+  right: auto;
+  bottom: -17px;
+  transform: none;
+  display: block;
+  padding: 3px 9px;
+  border: 1px solid #e3bd7c3d;
+  border-radius: 999px;
+  background: #0b2224c4;
+  box-shadow: 0 4px 12px #04121466;
+  color: #ffe4b0;
+  font-size: clamp(.48rem, 2.4cqw, .6rem);
+  line-height: 1.4;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#room .room-companion:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* The old giant record dock is now a small polaroid with a vinyl peeking out. */
+#room .record-dock {
+  position: absolute;
+  inset: auto;
+  z-index: 5;
+  left: .5%;
+  top: -1%;
+  width: 24%;
+  height: auto;
+  aspect-ratio: 1.1 / 1;
+  overflow: visible;
+  pointer-events: none;
+}
+#room .record-dock .record-stage {
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  width: 54%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: rotate(9deg);
+  pointer-events: none;
+  /* keeps the vinyl behind the polaroid, never over it */
+}
+#room .record-dock .record-stage > .sparkle-field,
+#room .record-dock .record-note { display: none; }
+#room .record-dock .vinyl-record {
+  border-width: 2px;
+  box-shadow: 0 6px 14px #020c1b80, 0 0 12px #e1b6d326;
+}
+#room .record-dock .vinyl-record span {
+  font-size: 0;
+  letter-spacing: 0;
+  border-width: 1px;
+}
+#room .record-dock .vinyl-record i { inset: 46%; border-width: 1px; }
+#room .record-portrait-frame {
+  position: absolute;
+  inset: auto;
+  z-index: 3;
+  left: 2%;
+  top: 14%;
+  bottom: auto;
+  box-sizing: content-box;
+  width: 68%;
+  height: auto;
+  aspect-ratio: 290 / 283;
+  padding: 5px 5px 15px;
+  border-radius: 4px;
+  background: #f7edd8;
+  box-shadow: 0 10px 22px #030f12a6, 0 0 0 1px #d9c69e;
+  transform: rotate(-5deg);
+}
+#room .record-portrait-frame::after {
+  content: "noël";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(.42rem, 1.9cqw, .55rem);
+  line-height: 1.4;
+  letter-spacing: .14em;
+  color: #7c5d43;
+}
+#room .record-portrait {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  border-radius: 2px;
+  animation: portrait-float 7s ease-in-out infinite;
+}
+@container room-nook (max-width: 220px) {
+  #room .record-portrait-frame { padding: 3px 3px 4px; }
+  #room .record-portrait-frame::after { display: none; }
+  #room .room-companion > span { left: 0; bottom: -13px; padding: 2px 6px; }
+}
+
+/* ---------- Hero tree on its rug ----------------------------------------- */
+#room .tree-scene {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+#room .tree-rug {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 0;
+  width: min(90%, 600px);
+  aspect-ratio: 3.4 / 1;
+  transform: translateX(-50%);
+  background: url('./assets/room-rug.svg') center bottom / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px #020c0e66);
+}
+#room .tree-viewport {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: clamp(4px, 1.2dvh, 10px) 0 0;
+  border-radius: 22px;
+}
+#room .tree-viewport:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+#room .tree-drawing {
+  align-items: end;
+  justify-items: center;
+}
+#room .tree-scene .tree-controls {
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  right: 0;
+  margin: 0;
+}
+#room .tree-rotation-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #e3bd7c40;
+  border-radius: 50%;
+  background: #0b2325b8;
+  box-shadow: 0 8px 20px #030f124d;
+  color: var(--gold);
+  font-size: 0;
+  backdrop-filter: blur(6px);
+}
+#room .tree-rotation-toggle:hover { border-color: #e3bd7c80; background: #123437cc; }
+#room .gift-counter {
+  position: static;
+  z-index: 4;
+  align-self: flex-end;
+  flex: none;
+  max-width: 100%;
+  margin: 4px 4px 0 0;
+  padding: 5px 12px;
+  border: 1px solid #e3bd7c2e;
+  border-radius: 999px;
+  background: #0a2224a6;
+  color: var(--gold);
+  font-size: .66rem;
+  line-height: 1.5;
+  letter-spacing: .03em;
+  text-align: right;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- Music player: calm side module -------------------------------- */
+#room .music-card {
+  grid-area: auto;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: stretch;
+  width: 100%;
+  height: clamp(300px, 44dvh, 430px);
+  max-height: 100%;
+  margin: 0 0 var(--floor-h); /* floats above the shared floor */
+  padding: 16px 15px 14px;
+  gap: 8px;
+  border: 1px solid #f0cfc052;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 90% 8%, #e58bbe2b, transparent 58%),
+    radial-gradient(ellipse at 4% 88%, #8ae4ce24, transparent 56%),
+    linear-gradient(155deg, #27464a 0%, #1b2a41 56%, #33263f 100%);
+  box-shadow:
+    0 24px 60px #04151a66,
+    0 0 0 1px #ffffff0a inset,
+    0 1px 0 #ffe8d433 inset;
+  container: music-card / size;
+}
+#room .music-card::after {
+  background: linear-gradient(90deg, transparent, #ffe2d6cc, transparent);
+}
+#room .music-card .music-identity { gap: 12px; }
+#room .music-card .album-cover,
+#room .music-card .cover-fallback {
+  border: 2px solid #f5c5d88a;
+  border-radius: 12px;
+  box-shadow: 4px 7px 0 #060e222e;
+}
+#room .music-identity .eyebrow { margin-bottom: 5px; letter-spacing: .1em; }
+#room #track-name { color: #fff3da; }
+#room .music-card .lyrics-viewport { padding-inline: 2px; }
+#room .music-card .lyric-current { color: #fff4d2; }
+
+/* ---------- Tiny's journey note (compact bar, message + six stars) -------- */
+#room .tiny-room-note {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px clamp(10px, 1.6vw, 20px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 12px 8px 20px;
+  text-align: left;
+  border: 1px solid #d7bd8a3d;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #1a3b37eb, #122c2fe6);
+  box-shadow: 0 14px 34px #0413154d, 0 1px 0 #ffe3b31a inset;
+  backdrop-filter: blur(10px);
+}
+#room .tiny-room-note > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid #e3bd7c33;
+  border-radius: 999px;
+  background: #e3bd7c12;
+  color: var(--gold);
+  font-size: .6rem;
+  line-height: 1.5;
+  letter-spacing: .22em;
+  white-space: nowrap;
+}
+#room .tiny-room-note p {
+  margin: 0;
+  min-height: 0;
+  font-size: .82rem;
+  line-height: 1.6;
+  color: #d6e0d2;
+  overflow-wrap: anywhere;
+}
+#room .journey-stars {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#room .journey-stars li { display: flex; }
+#room .journey-stars button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: auto;
+  min-height: 48px;
+  padding: 3px 0;
+  border: 1px solid #ffffff0f;
+  border-radius: 14px;
+  background: #ffffff08;
+  color: #9fb6a8;
+  line-height: 1;
+  transition: transform .2s, color .2s, background .2s, border-color .2s;
+}
+#room .journey-stars button span { font-size: 1.25rem; line-height: 1; }
+#room .journey-stars small { font-size: .52rem; line-height: 1.2; color: inherit; opacity: .8; }
+#room .journey-stars button.is-lit {
+  border-color: #e3bd7c4d;
+  background: #e3bd7c1c;
+  color: var(--gold);
+}
+#room .journey-stars button:hover { border-color: #e3bd7c66; transform: translateY(-2px); }
+
+/* ---------- Footer -------------------------------------------------------- */
+#room .room-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px 18px;
+  width: 100%;
+  max-width: 1360px;
+  height: auto;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 2px 214px 2px 6px; /* keeps the fixed rhythm pill clear of controls */
+  font-size: .68rem;
+  line-height: 1.5;
+  color: #a9bdb1;
+  pointer-events: none;
+}
+#room .room-footer button { pointer-events: auto; }
+#room .room-footer > #back-button {
+  flex: none;
+  max-width: none;
+  min-height: 44px;
+  padding: 6px 14px;
+  overflow: visible;
+  border: 1px solid #d8c3912e;
+  border-radius: 999px;
+  background: #0e292a8c;
+  color: #e7d9bd;
+  font-size: .72rem;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+#room .room-footer > #back-button:hover { border-color: #e3bd7c66; color: #ffe9c2; }
+#room .room-footer > span {
+  display: block;
+  flex: 1 1 auto;
+  max-width: 56%;
+  overflow: hidden;
+  color: #9fb2a6;
+  font-size: .64rem;
+  letter-spacing: .02em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#room .room-footer .room-replay-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+#room .room-footer .room-replay-controls button {
+  padding: 8px 15px;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+#room .room-footer:has(.room-replay-controls) > span { display: none; }
+
+/* ---------- Winter fullscreen tree view (kept from winter.css) ------------ */
+#room.winter-view .room-scenery::after { display: none; }
+/* The size container on .room-art would otherwise trap position:fixed. */
+#room.winter-view .room-art { container: none; isolation: auto; z-index: auto; }
+#room.winter-view .tiny-room-note { visibility: hidden; pointer-events: none; }
+#room.winter-view .tree-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  width: 100vw;
+  height: 100dvh;
+  padding: 14px 14px 0;
+  background:
+    radial-gradient(ellipse at 50% 46%, #1f423a 0%, #0b2225 72%);
+}
+#room.winter-view .tree-drawing { align-items: center; justify-items: center; }
+#room.winter-view .exit-winter-view {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+}
+
+/* ==========================================================================
+   Tablet and below (<= 1099px): player becomes a slim horizontal strip above
+   a two-column stage. The note bar and footer keep their flow below.
+   ========================================================================== */
+@media (max-width: 1099px) {
+  #room.scene-room {
+    --room-pad: clamp(12px, 2.6vw, 24px);
+    --room-gap: 12px;
+    --nook-gap: clamp(8px, 1.6vw, 18px);
+    --floor-h: clamp(38px, 6.4dvh, 70px);
+  }
+  #room .room-content {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px var(--room-pad) 72px;
+  }
+  #room .room-heading h1 { font-size: clamp(1.35rem, 3.6vw, 2rem); }
+  #room .room-composition {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 12px;
+    column-gap: 0;
+  }
+  #room .room-scenery::after { right: calc(-1 * var(--bleed)); }
+  #room .music-card {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(170px, .85fr) minmax(0, 1.25fr) minmax(190px, .9fr);
+    align-items: center;
+    gap: 6px 16px;
+    padding: 10px 14px;
+    border-radius: 22px;
+    container: music-card / inline-size;
+  }
+  #room .music-card .music-identity { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  #room .music-card .music-identity.has-cover-error { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  #room .music-card .album-cover,
+  #room .music-card .cover-fallback { width: 44px; height: 44px; border-radius: 8px; }
+  #room .music-card .music-identity .eyebrow,
+  #room .music-card .lyric-neighbor { display: none; }
+  #room #track-name { margin: 0 0 1px; font-size: 1.1rem; }
+  #room .music-card .artist { margin: 0; font-size: .68rem; line-height: 1.5; }
+  #room .music-card .audio-status { margin: 0; font-size: .66rem; line-height: 1.25; }
+  #room .music-card .lyrics-viewport { flex: none; min-height: 0; padding: 2px 6px; gap: 2px; }
+  #room .music-card .lyric-current { font-size: clamp(.86rem, 2.6cqw, 1.05rem); line-height: 1.4; rotate: 0deg; }
+  #room .music-card .music-transport { gap: 8px; }
+  #room .music-card .player-bottom { font-size: .6rem; }
+  #room .room-art {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    height: clamp(360px, 52dvh, 520px);
+  }
+  #room .tree-rug { width: min(88%, 480px); }
+  #room .tiny-room-note {
+    max-width: 100%;
+    padding: 8px 10px 8px 16px;
+  }
+  #room .room-footer { padding: 2px 6px; }
+}
+
+/* ==========================================================================
+   Mobile (< 700px): single vertical flow — header, heading, compact player,
+   stage (nook + tree), Tiny's note, footer. Scrolling is expected.
+   ========================================================================== */
+@media (max-width: 699px) {
+  #room.scene-room {
+    --room-pad: clamp(10px, 3.2vw, 20px);
+    --floor-h: clamp(30px, 4.4dvh, 44px);
+    --nook-share: 46fr;
+    --tree-share: 54fr;
+    --nook-gap: 6px;
+  }
+  #room.scene-room > .site-header { flex-wrap: wrap; padding: 5px 10px; gap: 4px 8px; }
+  #room .wordmark { font-size: 1.5rem; letter-spacing: -1.2px; }
+  #room .header-actions { flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  #room .header-actions > .pill-button { padding: 8px 9px; font-size: .65rem; }
+  #room .room-heading { margin-top: 4px; }
+  #room .room-heading .eyebrow,
+  #room .room-heading > p:last-child { display: none; }
+  #room .room-heading h1 {
+    margin: 0;
+    padding: 0 6px;
+    font-size: clamp(1.2rem, 5.6vw, 1.7rem);
+    line-height: 1.3;
+  }
+  #room .room-content {
+    gap: 10px;
+    padding: 6px var(--room-pad) 76px;
+  }
+  #room .room-composition { row-gap: 8px; }
+  #room .music-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 8px 12px 10px;
+    border-radius: 20px;
+  }
+  #room .music-card .music-identity { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
+  #room .music-card .music-identity.has-cover-error { grid-template-columns: 36px minmax(0, 1fr) 44px; }
+  #room .music-card .album-cover,
+  #room .music-card .cover-fallback { width: 36px; height: 36px; border-radius: 8px; }
+  #room #track-name { font-size: 1rem; }
+  #room .music-card .artist { display: none; }
+  #room .music-card .audio-status { font-size: .68rem; }
+  #room .music-card .lyrics-viewport { padding: 2px 6px; }
+  #room .music-card .lyric-current { font-size: clamp(.88rem, 3.4cqw, 1rem); }
+  #room .room-art { height: clamp(328px, 88vw, 430px); }
+  #room .room-scenery { column-gap: 6px; }
+  #room .tree-rug { width: 94%; aspect-ratio: 3.2 / 1; }
+  #room .tree-scene .tree-controls { top: 0; right: 0; }
+  #room .gift-counter {
+    margin: 2px 0 0 0;
+    padding: 4px 9px;
+    font-size: .6rem;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.35;
+  }
+  #room .tiny-room-note {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    padding: 14px 12px 12px;
+    text-align: center;
+    border-radius: 22px;
+  }
+  #room .tiny-room-note p { min-height: 3.2em; font-size: .8rem; line-height: 1.65; }
+  #room .journey-stars { justify-content: center; gap: 4px; }
+  #room .journey-stars button { height: auto; min-height: 48px; }
+  #room .room-footer {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px 0;
+    font-size: .64rem;
+    text-align: center;
+  }
+  #room .room-footer > #back-button { align-self: center; }
+  #room .room-footer > span {
+    flex: none;
+    max-width: 100%;
+    overflow: visible;
+    text-align: center;
+    white-space: normal;
+    text-overflow: clip;
+  }
+  #room .room-footer .room-replay-controls { flex-wrap: wrap; justify-content: center; }
+  #room .room-footer:has(.room-replay-controls) > span { display: block; }
+}
+
+@media (max-width: 480px) {
+  #room .wordmark { font-size: 1.32rem; letter-spacing: -1px; }
+  #room.scene-room > .site-header { padding-inline: 8px; gap: 3px 6px; }
+  #room .header-actions > .pill-button { padding: 8px 7px; font-size: .6rem; }
+  #room .room-footer .room-replay-controls button { padding: 7px 11px; font-size: .64rem; }
+}
+
+/* ---------- Short desktop heights: keep the one-screen composition -------- */
+@media (min-width: 1100px) and (max-height: 800px) {
+  #room.scene-room {
+    --stage-h: clamp(372px, calc(100dvh - 272px), 660px);
+  }
+  #room .room-heading { margin-top: 4px; }
+  #room .room-heading .eyebrow,
+  #room .room-heading > p:last-child { display: none; }
+  #room .room-heading h1 { margin: 0; font-size: 1.35rem; }
+  #room .tiny-room-note { padding-block: 4px; }
+  #room .journey-stars button { height: auto; min-height: 44px; }
+  #room .room-footer > #back-button { padding-block: 4px; }
+}
+
+/* ==========================================================================
+   Short landscape (phones held sideways, small laptops with tiny heights):
+   one compact HUD row — stage on the left, vertical player on the right.
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 520px) {
+  #room.scene-room {
+    --room-pad: clamp(10px, 2vw, 20px);
+    --room-gap: 10px;
+    --nook-gap: 10px;
+    --floor-h: clamp(20px, 6dvh, 30px);
+    --player-w: clamp(170px, 28vw, 230px);
+    --nook-share: 42fr;
+    --tree-share: 58fr;
+    min-height: 100dvh;
+  }
+  #room.scene-room > .site-header { padding: 2px var(--room-pad); gap: 6px; }
+  #room .wordmark { min-height: 40px; font-size: 1.35rem; }
+  #room .header-actions { gap: 5px; }
+  #room .header-actions > .pill-button { padding: 6px 10px; font-size: .62rem; }
+  #room .room-heading { margin: 0 auto; padding: 0 var(--room-pad); }
+  #room .room-heading .eyebrow,
+  #room .room-heading > p:last-child { display: none; }
+  #room .room-heading h1 { margin: 0; font-size: .95rem; line-height: 1.3; }
+  #room .room-heading { margin: 0 auto; }
+  #room .room-content {
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 4px var(--room-pad) 8px;
+  }
+  #room .tree-viewport { margin-top: 0; }
+  #room .room-composition {
+    grid-template-columns: minmax(0, 1fr) var(--player-w);
+    grid-template-rows: auto;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  #room .room-art {
+    grid-column: 1;
+    grid-row: 1;
+    height: clamp(204px, calc(100dvh - 182px), 440px);
+  }
+  #room .room-scenery::after {
+    right: calc(-1 * (var(--bleed) + var(--player-w) + var(--room-gap)));
+  }
+  #room .music-card {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    align-items: stretch;
+    justify-content: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 18px;
+  }
+  #room .music-card .music-identity { grid-template-columns: 36px minmax(0, 1fr); gap: 8px; }
+  #room .music-card .music-identity.has-cover-error { grid-template-columns: 36px minmax(0, 1fr) 44px; }
+  #room .music-card .album-cover,
+  #room .music-card .cover-fallback { width: 36px; height: 36px; }
+  #room #track-name { font-size: .95rem; }
+  #room .music-card .artist { display: none; }
+  #room .music-card .lyrics-viewport { flex: 1 1 0; min-height: 0; padding: 2px 2px; }
+  #room .music-card .lyric-current { font-size: clamp(.8rem, 3.3cqw, .95rem); line-height: 1.35; }
+  #room .music-card .music-transport { gap: 6px; }
+  #room .music-card .music-seek { height: 28px; min-height: 28px !important; }
+  #room .music-card .player-bottom { font-size: .56rem; }
+  #room .tree-rug { width: min(88%, 360px); }
+  #room .tree-scene .tree-controls { top: 0; right: 0; }
+  #room .gift-counter { margin: 2px 0 0 0; padding: 3px 8px; font-size: .55rem; }
+  #room .tiny-room-note {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    justify-items: stretch;
+    gap: 2px 10px;
+    max-width: 100%;
+    padding: 4px 8px 4px 12px;
+    text-align: left;
+    border-radius: 16px;
+  }
+  #room .tiny-room-note > span { padding: 2px 7px; font-size: .52rem; }
+  #room .tiny-room-note p { min-height: 0; font-size: .68rem; line-height: 1.45; }
+  #room .journey-stars { justify-content: flex-end; gap: 3px; }
+  #room .journey-stars button { width: 44px; min-width: 44px; height: auto; min-height: 44px; padding: 2px 0; border-radius: 12px; }
+  #room .journey-stars small { display: none; }
+  #room .journey-stars button span { font-size: 1.02rem; }
+  #room .room-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 0 min(230px, 32vw) 0 4px;
+    text-align: left;
+  }
+  #room .room-footer > #back-button { padding: 4px 10px; font-size: .64rem; }
+  #room .room-footer > span {
+    max-width: 52%;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #room .room-footer .room-replay-controls { flex-wrap: nowrap; }
+  #room .room-footer .room-replay-controls button { min-height: 34px; padding: 5px 10px; font-size: .62rem; }
+}
+
+/* ---------- Small helpers ------------------------------------------------- */
+@media (max-width: 370px) {
+  #room .wordmark { font-size: 1.12rem; letter-spacing: -.8px; }
+  #room .header-actions > .pill-button { padding: 8px 6px; font-size: .58rem; }
+}
+
+html[data-motion="reduce"] #room .vinyl-record,
+html[data-motion="reduce"] #room .record-portrait {
+  animation: none !important;
+}
+html[data-motion="reduce"] #room .journey-stars button { transition: none; }

@@ -3,6 +3,9 @@ use crate::{config, util};
 pub const STORAGE_KEY: &str = "noel-tree-v1";
 pub const TREE_STORY_STEP: usize = 7;
 
+const MAX_ENCODED_LEN: usize = 1200;
+const MAX_NAME_CHARS: usize = 40;
+
 #[derive(Clone, PartialEq, Debug)]
 pub struct TreeDesign {
     pub shape: u8,
@@ -58,23 +61,27 @@ impl TreeDesign {
     }
 
     pub fn encode(&self) -> String {
-        let mut raw = format!(
-            "tree-v2~{}~{}~{}~{}~{}~{}~{}~{}~{}~{}~{}~{}~{}~{}",
-            self.shape,
-            self.foliage,
-            self.density,
-            self.lights,
-            self.light_motion,
-            self.brightness,
-            self.ornaments,
-            self.ornament_count,
-            self.garland,
-            self.topper,
-            self.base,
-            u8::from(self.snow),
+        // Field order is part of the persisted `tree-v2` contract:
+        // shape, foliage, density, lights, light_motion, brightness, ornaments,
+        // ornament_count, garland, topper, base, snow, name, species, then optional winter.
+        let mut raw = [
+            "tree-v2".to_owned(),
+            self.shape.to_string(),
+            self.foliage.to_string(),
+            self.density.to_string(),
+            self.lights.to_string(),
+            self.light_motion.to_string(),
+            self.brightness.to_string(),
+            self.ornaments.to_string(),
+            self.ornament_count.to_string(),
+            self.garland.to_string(),
+            self.topper.to_string(),
+            self.base.to_string(),
+            u8::from(self.snow).to_string(),
             config::escape(&self.name),
-            self.species
-        );
+            self.species.to_string(),
+        ]
+        .join("~");
         if (self.theme, self.accents, self.frost, self.skirt) != (0, 0, false, 0) {
             raw.push_str(&format!(
                 "~winter~{}~{}~{}~{}",
@@ -88,47 +95,64 @@ impl TreeDesign {
     }
 
     pub fn decode(raw: &str) -> Result<Self, String> {
-        if raw.len() > 1200 {
+        if raw.len() > MAX_ENCODED_LEN {
             return Err("Thiết kế cây quá dài.".into());
         }
         let f: Vec<&str> = raw.split('~').collect();
-        let legacy = f.len() == 14 && f[0] == "tree-v1";
-        let winter = f.len() == 20 && f[15] == "winter";
-        if !legacy && ((!winter && f.len() != 15) || f[0] != "tree-v2") {
+        let version = f.first().copied().unwrap_or_default();
+        let legacy = f.len() == 14 && version == "tree-v1";
+        let winter = f.len() == 20 && f.get(15) == Some(&"winter");
+        if !legacy && (version != "tree-v2" || !(winter || f.len() == 15)) {
             return Err("Thiết kế cây không đúng phiên bản.".into());
         }
-        let n = |i: usize, min: u8, max: u8| -> Result<u8, String> {
-            f[i].parse::<u8>()
+        let choice = |i: usize, min: u8, max: u8| -> Result<u8, String> {
+            let value = f.get(i).copied().unwrap_or_default();
+            // Accept digits only: `u8::from_str` would also accept a leading `+`.
+            if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+                return Err("Lựa chọn trang trí không hợp lệ.".into());
+            }
+            value
+                .parse::<u8>()
                 .ok()
                 .filter(|v| (min..=max).contains(v))
                 .ok_or_else(|| "Lựa chọn trang trí không hợp lệ.".into())
         };
-        let name = config::unescape(f[13])?;
-        if name.trim().is_empty() || name.chars().count() > 40 || name.chars().any(char::is_control)
+        let encoded_name = f
+            .get(13)
+            .copied()
+            .ok_or("Thiết kế cây không đúng phiên bản.")?;
+        let name = config::unescape(encoded_name)?;
+        if name.trim().is_empty()
+            || name.chars().count() > MAX_NAME_CHARS
+            || name.chars().any(char::is_control)
         {
             return Err("Tên cây cần từ 1 đến 40 ký tự.".into());
         }
         Ok(Self {
-            shape: n(1, 0, 3)?,
+            shape: choice(1, 0, 3)?,
             species: if legacy {
                 0
             } else {
-                n(14, 0, (SPECIES.len() - 1) as u8)?
+                choice(14, 0, max_choice(SPECIES))?
             },
-            foliage: n(2, 0, 5)?,
-            density: n(3, 45, 100)?,
-            lights: n(4, 0, 6)?,
-            light_motion: n(5, 0, 3)?,
-            brightness: n(6, 25, 100)?,
-            ornaments: n(7, 0, 6)?,
-            ornament_count: n(8, 12, 60)?,
-            garland: n(9, 0, 3)?,
-            topper: n(10, 0, 5)?,
-            base: n(11, 0, 3)?,
-            snow: n(12, 0, 1)? == 1,
-            theme: if winter { n(16, 0, 7)? } else { 0 },
+            foliage: choice(2, 0, 5)?,
+            density: choice(3, 45, 100)?,
+            lights: choice(4, 0, 6)?,
+            light_motion: choice(5, 0, 3)?,
+            brightness: choice(6, 25, 100)?,
+            ornaments: choice(7, 0, 6)?,
+            ornament_count: choice(8, 12, 60)?,
+            garland: choice(9, 0, 3)?,
+            topper: choice(10, 0, 5)?,
+            base: choice(11, 0, 3)?,
+            snow: choice(12, 0, 1)? == 1,
+            theme: if winter { choice(16, 0, 7)? } else { 0 },
             accents: if winter {
-                f[17]
+                let value = f.get(17).copied().unwrap_or_default();
+                if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err("Bộ đồ treo không hợp lệ.".into());
+                }
+                value
                     .parse::<u16>()
                     .ok()
                     .filter(|v| *v < 1024)
@@ -136,8 +160,8 @@ impl TreeDesign {
             } else {
                 0
             },
-            frost: winter && n(18, 0, 1)? == 1,
-            skirt: if winter { n(19, 0, 2)? } else { 0 },
+            frost: winter && choice(18, 0, 1)? == 1,
+            skirt: if winter { choice(19, 0, 2)? } else { 0 },
             name,
         })
     }
@@ -146,26 +170,26 @@ impl TreeDesign {
         format!(
             "{}: {}, tán {} với từng lá kim, sắc lá {}, đèn {}, đỉnh {}. Kéo để xem cây từ mọi phía.",
             self.name,
-            SHAPES[self.shape as usize].0,
-            SPECIES[self.species as usize].0,
-            FOLIAGE[self.foliage as usize].0,
-            LIGHTS[self.lights as usize].0,
-            TOPPERS[self.topper as usize].0
+            choice_label(SHAPES, self.shape),
+            choice_label(SPECIES, self.species),
+            choice_label(FOLIAGE, self.foliage),
+            choice_label(LIGHTS, self.lights),
+            choice_label(TOPPERS, self.topper)
         )
     }
 
     pub fn set_choice(&mut self, field: &str, value: u8) {
         match field {
-            "shape" => self.shape = value.min(3),
-            "species" => self.species = value.min((SPECIES.len() - 1) as u8),
-            "foliage" => self.foliage = value.min(5),
-            "lights" => self.lights = value.min(6),
-            "light_motion" => self.light_motion = value.min(3),
-            "ornaments" => self.ornaments = value.min(6),
-            "garland" => self.garland = value.min(3),
-            "topper" => self.topper = value.min(5),
-            "base" => self.base = value.min(3),
-            "skirt" => self.skirt = value.min(2),
+            "shape" => self.shape = value.min(max_choice(SHAPES)),
+            "species" => self.species = value.min(max_choice(SPECIES)),
+            "foliage" => self.foliage = value.min(max_choice(FOLIAGE)),
+            "lights" => self.lights = value.min(max_choice(LIGHTS)),
+            "light_motion" => self.light_motion = value.min(max_choice(LIGHT_MOTIONS)),
+            "ornaments" => self.ornaments = value.min(max_choice(ORNAMENTS)),
+            "garland" => self.garland = value.min(max_choice(GARLANDS)),
+            "topper" => self.topper = value.min(max_choice(TOPPERS)),
+            "base" => self.base = value.min(max_choice(BASES)),
+            "skirt" => self.skirt = value.min(max_choice(SKIRTS)),
             _ => (),
         }
     }
@@ -194,6 +218,61 @@ impl TreeDesign {
         self.skirt = skirt;
         self.frost = matches!(self.theme, 2 | 7);
     }
+}
+
+/// Botanical family bucket that drives the collection filters (`fir`, `spruce`, `pine`, `soft`).
+pub fn species_family(index: usize) -> &'static str {
+    match index {
+        0 | 1 | 6..=11 => "fir",
+        2 | 3 | 12..=16 => "spruce",
+        4 | 5 | 17..=20 => "pine",
+        _ => "soft",
+    }
+}
+
+/// Fold Vietnamese (and Latin) diacritics, case and spacing so "vansam", "Vân sam"
+/// and "VAN SAM" all find the same trees. Only letters and digits survive.
+pub fn normalize_search(raw: &str) -> String {
+    raw.chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| match c {
+            'à' | 'á' | 'ạ' | 'ả' | 'ã' | 'â' | 'ầ' | 'ấ' | 'ậ' | 'ẩ' | 'ẫ' | 'ă' | 'ằ' | 'ắ'
+            | 'ặ' | 'ẳ' | 'ẵ' => Some('a'),
+            'è' | 'é' | 'ẹ' | 'ẻ' | 'ẽ' | 'ê' | 'ề' | 'ế' | 'ệ' | 'ể' | 'ễ' => {
+                Some('e')
+            }
+            'ì' | 'í' | 'ị' | 'ỉ' | 'ĩ' => Some('i'),
+            'ò' | 'ó' | 'ọ' | 'ỏ' | 'õ' | 'ô' | 'ồ' | 'ố' | 'ộ' | 'ổ' | 'ỗ' | 'ơ' | 'ờ' | 'ớ'
+            | 'ợ' | 'ở' | 'ỡ' => Some('o'),
+            'ù' | 'ú' | 'ụ' | 'ủ' | 'ũ' | 'ư' | 'ừ' | 'ứ' | 'ự' | 'ử' | 'ữ' => {
+                Some('u')
+            }
+            'ỳ' | 'ý' | 'ỵ' | 'ỷ' | 'ỹ' => Some('y'),
+            'đ' => Some('d'),
+            '\u{0300}'..='\u{036f}' => None,
+            c if c.is_alphanumeric() => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Everything a visitor can type to find a species: Vietnamese name, botanical
+/// description, family name and the Latin/English genus words.
+pub fn species_search_text(index: usize) -> String {
+    let Some(&(name, description, _)) = SPECIES.get(index) else {
+        return String::new();
+    };
+    let family = match species_family(index) {
+        "fir" => "linh sam fir abies",
+        "spruce" => "van sam spruce picea",
+        "pine" => "thong pine pinus",
+        _ => "tan mem soft cedar pseudotsuga tsuga cedrus",
+    };
+    normalize_search(&format!("{name} {description} {family}"))
+}
+
+pub fn species_matches(index: usize, normalized_query: &str) -> bool {
+    normalized_query.is_empty() || species_search_text(index).contains(normalized_query)
 }
 
 pub const THEMES: [&str; 8] = [
@@ -225,6 +304,19 @@ pub const SKIRTS: &[Choice] = &[
 ];
 
 pub type Choice = (&'static str, &'static str, &'static str);
+
+/// Highest valid index for a choice table, used to clamp persisted values.
+fn max_choice(choices: &[Choice]) -> u8 {
+    choices.len().saturating_sub(1) as u8
+}
+
+/// Primary label for an index, falling back to the first choice instead of panicking.
+fn choice_label(choices: &[Choice], index: u8) -> &'static str {
+    choices
+        .get(index as usize)
+        .or_else(|| choices.first())
+        .map_or("", |choice| choice.0)
+}
 pub const SHAPES: &[Choice] = &[
     ("Thông Bắc Âu", "Đầy đặn & cổ điển", "#79d5aa"),
     ("Tùng thanh mảnh", "Cao vút & thanh thoát", "#a6d8bd"),
@@ -422,5 +514,31 @@ mod tests {
         let mut tree = TreeDesign::default();
         tree.set_choice("species", 255);
         assert_eq!(tree.species as usize, SPECIES.len() - 1);
+    }
+
+    #[test]
+    fn search_folds_vietnamese_case_diacritics_and_spacing() {
+        assert_eq!(normalize_search("Vân Sam"), "vansam");
+        assert_eq!(normalize_search("Thông  đỏ Nhật"), "thongdonhat");
+        let find = |q: &str| {
+            let q = normalize_search(q);
+            (0..SPECIES.len())
+                .filter(|i| species_matches(*i, &q))
+                .collect::<Vec<_>>()
+        };
+        assert!(find("thong").len() >= 12);
+        assert!(find("vansam").contains(&2));
+        assert!(find("Vân sam").contains(&12));
+        assert!(find("linh sam").contains(&1));
+        assert!(find("KHONG DAU").is_empty());
+        assert!(find("abies").contains(&0));
+        assert!(find("picea").contains(&12));
+        assert!(find("pinus").contains(&4));
+        assert!(find("fir").contains(&1));
+        assert!(find("spruce").contains(&2));
+        assert!(find("pine").contains(&4));
+        assert_eq!(find("").len(), SPECIES.len());
+        assert_eq!(species_family(23), "soft");
+        assert_eq!(species_family(0), "fir");
     }
 }

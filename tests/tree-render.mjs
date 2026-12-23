@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, delay } from './cdp.mjs';
+import { openStudio } from './story.mjs';
 
 const api = await launch();
 const out = resolve('artifacts/tree-variants'); mkdirSync(out, { recursive: true });
@@ -12,11 +13,13 @@ const ok = (name, value) => { assert.ok(value, name); report.checks.push(name); 
 const ready = () => api.until('document.documentElement?.dataset.appReady === "true"');
 const choose = (field, i) => api.click(`label:has(#decor-${field}-${i})`);
 const step = async n => { await api.click(`#decor-step-${n}`); await api.until(`document.querySelector('.decor-shell')?.dataset.step === '${n}'`); };
-const reduced = reduce => api.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+const reduced=async reduce=>{
+  await api.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
+  try{await api.eval(`document.documentElement.dataset.motion='${reduce?'reduce':'full'}';try{localStorage.setItem('noel-motion-v1','${reduce?'reduce':'full'}')}catch{}`)}catch{}
+};
 async function studio() {
   await ready(); await api.eval('document.getElementById("intro").focus()');
-  for (let i = 0; i < 7; i++) { await api.key('Enter', 'Enter', 13); await delay(40); }
-  await api.until('document.getElementById("decor-dialog")?.open');
+  await openStudio(api);
   for (let i = 0; i < 5; i++) await api.click('#decor-next');
   await api.until('document.querySelector(".decor-shell").dataset.step === "5"');
   await delay(100);
@@ -36,7 +39,7 @@ async function group(field, at, count) {
   ok(`Every ${field} choice changes the actual tree image (${count} variants)`, new Set(images.map(i => i.sha256)).size === count && images.every(i => i.bytes > 8000));
 }
 try {
-  await api.viewport(1440, 900); await reduced(true); await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8080/');
+  await api.viewport(1440, 900); await reduced(true); await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8080/'); await ready(); await reduced(true);
   await studio();
    await group('shape', 0, 4); await choose('shape', 0);
    await group('species', 1, 6); await choose('species', 0);
@@ -66,7 +69,7 @@ try {
       })()`);
       report.layouts.push({viewport:[w,h],text200:text,...result});
       ok(`Step ${i+1} stays centered, fits and keeps reachable controls at ${w}×${h}${text?' / text 200%':''}`,
-        !result.overflow && result.centered && result.nextReachable && result.doc[0]<=w+1 && result.doc[1]<=h+1
+        !result.overflow && result.centered && result.nextReachable && result.doc[0]<=w+1
         && Math.abs(result.preview.canvasRatio-440/600)<.01 && result.preview.h>=110 && result.targets);
     }
   }

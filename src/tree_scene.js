@@ -19,7 +19,7 @@ const species = [
 ];
 // Stable indices 0–5 preserve saved trees. New profiles share the mesh pipeline
 // with explicit needle families; these are stylized interpretations of the species.
-species.forEach((s,i)=>Object.assign(s,{kind:i<2?'flat':i<4?'radial':'bundle',core:[.56,.62,.56,.56,.75,.67][i]}));
+species.forEach((s,i)=>Object.assign(s,{kind:i<2?'flat':i<4?'radial':'bundle',core:[.56,.62,.56,.56,.75,.94][i]}));
 const profile=(base,options)=>({...species[base],...options});
 species.push(
   profile(1,{tiers:16,arms:7,spread:.95,rise:.22,length:.078,core:.60,colors:['#183d35','#69988a','#bcd6ca']}),
@@ -146,8 +146,8 @@ function meshBuilder(recordFaces = false) {
     for (let j=0;j<rings;j++) for (let i=0;i<sides;i++) {
       const a=i/sides*TAU,b=(i+1)/sides*TAU,c=j/rings*Math.PI,e=(j+1)/rings*Math.PI;
       const p=point(a,c),q=point(b,c),r=point(a,e),t=point(b,e),normal=unit(minus(mix(p,t,.5),center));
-      // Interpolate the normals of round baubles, preserving cut crystal facets.
-      const round = stage===3 && rings>2 ? center : null;
+      // Interpolate the normals of round baubles and soft snow caps, preserving cut crystal facets.
+      const round = (stage===3 || stage===5) && rings>2 ? center : null;
       if (j) triangle(p,r,q,color,color,color,0,1,normal,stage,recordFaces,round);
       if (j<rings-1) triangle(q,r,t,color,color,color,0,1,normal,stage,recordFaces,round);
     }
@@ -427,17 +427,22 @@ function lightStrand(d,surface) {
 }
 
 // Bake a small light volume once when the cable moves. Adjacent depth slices
-// sit side-by-side in a WebGL 1 texture. The LED sprites still twinkle separately.
+// sit side-by-side in a WebGL 1 texture. Every bulb contributes a tight core
+// and a soft halo so nearby surfaces pick up a warm/cool pool of light.
 function lightVolume(d,wire) {
   const pixels=new Uint8Array(32*32*32*4);
   if (!wire.length) return pixels;
   const colors=lightColors[d.lights].map(rgb);
   wire.forEach(([x,y,z],i)=>{
     const cx=16+12*x, cy=16+10*y, cz=16+12*z, color=colors[i%colors.length];
-    for(let k=Math.max(0,Math.floor(cz)-2);k<=Math.min(31,cz+2);k++)
-      for(let j=Math.max(0,Math.floor(cy)-2);j<=Math.min(31,cy+2);j++)
-        for(let h=Math.max(0,Math.floor(cx)-2);h<=Math.min(31,cx+2);h++) {
-          const power=125*Math.max(0,1-((h-cx)**2+(j-cy)**2+(k-cz)**2)/5)**2;
+    const x1=Math.min(31,Math.floor(cx)+3), y1=Math.min(31,Math.floor(cy)+3), z1=Math.min(31,Math.floor(cz)+3);
+    for(let k=Math.max(0,Math.floor(cz)-3);k<=z1;k++)
+      for(let j=Math.max(0,Math.floor(cy)-3);j<=y1;j++)
+        for(let h=Math.max(0,Math.floor(cx)-3);h<=x1;h++) {
+          const d2=(h-cx)**2+(j-cy)**2+(k-cz)**2;
+          const core=Math.max(0,1-d2/5), halo=Math.max(0,1-d2/18);
+          const power=150*core*core+15*halo*halo;
+          if(power<=0) continue;
           const p=4*(h+k*32+j*1024);
           for(let c=0;c<3;c++) pixels[p+c]=Math.min(255,pixels[p+c]+power*color[c]);
         }
@@ -534,7 +539,7 @@ function addAccents(mesh,d,surface) {
   }
 }
 
-function solidGeometry(d,surface,wire) {
+function solidGeometry(d,surface,wire,needles=null) {
   const mesh=meshBuilder(true),{triangle,tube,sphere}=mesh,gold=rgb('#c5a35e');
   const face=(a,b,c,color,stage)=>triangle(a,b,c,color,color,color,0,1,null,stage);
   function lathe(profile,color,stage=0,sides=40) {
@@ -678,6 +683,38 @@ function solidGeometry(d,surface,wire) {
     }
     sphere(top,[.035,.04,.045],mix(topColor,[1,1,1],.12),4);
   } else sphere(top,[.10,.23,.10],topColor,4,4,2);
+  // Soft snow settles on outer boughs when falling snow is enabled. Caps live
+  // in the solid pass as layer 5 so depth sorting stays exact and the LED and
+  // snowfall particle budgets remain untouched.
+  if(d.snow && needles) {
+    const snowLight=rgb('#e8f3f7'), snowShade=rgb('#b9d2e0'), snowSpread=species[d.species]?.spread||1;
+    const cells=new Map(), target=40;
+    let placed=0;
+    for(let k=0;k<needles.length && placed<target;k+=12) {
+      if(needles[k+11]>150) continue;
+      const tipX=needles[k+3], tipY=needles[k+4], tipZ=needles[k+5];
+      if(tipY>1.20 || tipY<-1.16) continue;
+      const seed=k/12;
+      if(random(seed+8123)<.90) continue;
+      const t=clamp((CROWN_TOP-tipY)/CROWN_HEIGHT,.05,.95);
+      const outer=(.075+1.03*Math.pow(t,.86))*snowSpread;
+      if(Math.hypot(tipX,tipZ)<outer*.62) continue;
+      const sector=Math.floor((Math.atan2(tipX,tipZ)+Math.PI)/TAU*6)%6;
+      const band=Math.floor(clamp((tipY+1.2)/2.45,0,.999)*5);
+      const cell=sector+':'+band, used=cells.get(cell)||0;
+      if(used>=2) continue;
+      cells.set(cell,used+1);
+      const rootX=needles[k], rootY=needles[k+1], rootZ=needles[k+2];
+      const r1=random(seed+91), r2=random(seed+147);
+      const size=(.027+.029*r1)*clamp(t+.5,.66,1.06);
+      sphere(
+        [tipX+(rootX-tipX)*.24, tipY+(rootY-tipY)*.24+.009, tipZ+(rootZ-tipZ)*.24],
+        [size, size*(.40+.24*r2), size*(.74+.36*r1)],
+        mix(snowShade,snowLight,.25+.55*r2), 5, 7, 3
+      );
+      placed++;
+    }
+  }
   return {mesh:mesh.finish(),faces:new Float32Array(mesh.faces)};
 }
 
@@ -721,6 +758,7 @@ void main() {
   if (layer > 1.5) reveal = uReveal[2];
   if (layer > 2.5) reveal = uReveal[3];
   if (layer > 3.5) reveal = uReveal[4];
+  if (layer > 4.5) reveal = uReveal[5];
   float delay = layer > .5 && layer < 1.5 ? (aPosition.y + 1.15) / 2.58 * .4 : 0.;
   float grow = smoothstep(delay, delay + .6, reveal);
   vec3 p = aPosition;
@@ -750,6 +788,9 @@ varying vec3 vPosition;
 uniform sampler2D uLightField;
 uniform float uSpill;
 uniform float uCandle;
+uniform float uFrost;
+uniform float uSpread;
+uniform float uTheme;
 varying vec3 vColor;
 varying vec3 vNormal;
 varying float vVisible;
@@ -758,29 +799,59 @@ varying float vLayer;
 void main() {
   if (vVisible < .025) discard;
   vec3 n = normalize(vNormal.z < 0. ? -vNormal : vNormal);
-  float light = max(0., dot(n, normalize(vec3(-.45, .75, 1.))));
-  vec3 color = vColor * (.68 + light * .52) * vShade;
-  if (vLayer > .5 && vLayer < 1.5) {
-    // Diffuse evergreen with cooler fill in the shade and light through fine tips.
-    float diffuse = .5 + .5 * dot(n,normalize(vec3(-.55,.8,.4)));
-    vec3 tint = mix(vec3(.55,.65,.73),vec3(1.18,1.15,1.02),diffuse);
-    color = vColor * tint * vShade;
+  // Warm key from the room, low bounce from the hearth, cool skylight and a
+  // view-dependent rim give every opaque surface a readable light direction.
+  float key = max(0., dot(n, vec3(-.44, .69, .57)));
+  float bounce = max(0., dot(n, vec3(-.46, -.24, .86)));
+  float sky = .5 + .5 * n.y;
+  float rim = pow(1. - clamp(n.z, 0., 1.), 2.6);
+  vec3 base = vColor * vShade;
+  vec3 color;
+  if (vLayer > 4.5) {
+    // Snow caps on the boughs: high albedo, soft cool fill and gentle glints.
+    float lit = .62 + .38 * max(0., dot(n, vec3(-.32, .78, .54)));
+    float glint = pow(max(0., dot(n, vec3(-.22, .46, .86))), 14.);
+    color = base * lit + vec3(.60, .78, .92) * (glint * .32 + rim * .14) * (1. + .3 * uFrost);
   } else if (vLayer > 2.5) {
-    float gleam = max(0.,dot(n,normalize(vec3(-.43,.58,1.))));
-    float rim = pow(1.-clamp(n.z,0.,1.),3.);
-    float reflection = pow(gleam,65.) + .19*pow(gleam,9.);
-    vec2 pane=abs(n.xy-vec2(-.29,.29));
-    float window=(1.-smoothstep(.16,.24,pane.x))*(1.-smoothstep(.24,.32,pane.y))*step(.018,min(pane.x,pane.y));
-    color = vColor * (.46 + light*.68) + vec3(1.,.93,.76) * (reflection + .24*rim);
-    color += vec3(.66,.84,1.)*.27*window+vec3(.19,.07,.012)*smoothstep(.1,.96,-n.y);
-    if (vLayer==3. && vColor.r>.94 && vColor.g>.73 && vColor.b<.47) color+=uCandle*vec3(.25,.13,.03);
-    if (vLayer > 3.5) color += vColor*.18;
+    // Glass, metal, velvet and ribbon: warm key, cool counter-light and fresnel rim.
+    float gleam = max(0., dot(n, vec3(-.43, .58, .69)));
+    float reflection = pow(gleam, 65.) + .19 * pow(gleam, 9.);
+    float cool = pow(max(0., dot(n, vec3(.55, .35, .76))), 22.);
+    float lit = max(0., dot(n, vec3(-.45, .75, .49)));
+    vec2 pane = abs(n.xy - vec2(-.29, .29));
+    float window = (1. - smoothstep(.16, .24, pane.x)) * (1. - smoothstep(.24, .32, pane.y)) * step(.018, min(pane.x, pane.y));
+    color = base * (.46 + .68 * lit) + vec3(1., .93, .76) * (reflection + .24 * rim);
+    color += vec3(.58, .76, .94) * cool * .24 + vec3(.66, .84, 1.) * .27 * window;
+    color += vec3(.19, .07, .012) * smoothstep(.1, .96, -n.y);
+    if (vLayer == 3. && vColor.r > .94 && vColor.g > .73 && vColor.b < .47) color += uCandle * vec3(.25, .13, .03);
+    if (vLayer > 3.5) color += vColor * .18 + rim * vec3(.14, .17, .20);
+  } else if (vLayer > .5 && vLayer < 1.5) {
+    // Evergreen needles: recesses darken softly, lit shoulders warm up and outer
+    // tips catch a cool rim. Pale/frosted needles add a fine sheen.
+    float t = clamp((1.43 - vPosition.y) / 2.38, .04, 1.);
+    float outer = (.075 + 1.03 * pow(t, .86)) * max(uSpread, .5);
+    float shell = length(vPosition.xz) / max(outer, .06);
+    float ao = mix(.70, 1.04, smoothstep(.12, .95, clamp(shell, 0., 1.15)));
+    float diffuse = .5 + .5 * dot(n, vec3(-.52, .64, .56));
+    vec3 tint = mix(vec3(.52, .64, .76), vec3(1.18, 1.13, .98), diffuse);
+    float lum = dot(vColor, vec3(.30, .59, .11));
+    float sheen = pow(max(0., dot(n, vec3(-.2, .5, .84))), 18.) * smoothstep(.58, .92, lum);
+    color = base * tint * ao;
+    color += vec3(.15, .26, .32) * rim * (.35 + .5 * sky) * (.78 + .22 * ao);
+    color += vec3(.72, .86, .95) * sheen * (.32 + .38 * uFrost);
+    if (uTheme > 6.5) color += vec3(.07, .17, .16) * rim * (.4 + .6 * sky);
+    color += base * uFrost * .05;
+  } else {
+    // Pottery, trunk, skirt and cable: warm matte key light, grounded at the floor.
+    float ground = .74 + .26 * smoothstep(-1.70, -1.36, vPosition.y);
+    color = base * (.60 + .46 * key + .10 * sky + .08 * bounce) * ground;
+    color += vec3(.10, .075, .05) * bounce * .25 * ground + vec3(.05, .07, .09) * rim * .5 * ground;
   }
-  if(uSpill>0. && vLayer>.5){
-    vec3 q=clamp(vPosition*vec3(12.,10.,12.)+16.,0.,31.);
-    vec2 uv=(q.xy+vec2(.5+32.*floor(q.z),.5))/vec2(1024.,32.);
-    vec3 field=mix(texture2D(uLightField,uv).rgb,texture2D(uLightField,uv+vec2(1./32.,0.)).rgb,fract(q.z));
-    color+=field*(.52+vColor*.72)*uSpill;
+  if (uSpill > 0. && vLayer > .5) {
+    vec3 q = clamp(vPosition * vec3(12., 10., 12.) + 16., 0., 31.);
+    vec2 uv = (q.xy + vec2(.5 + 32. * floor(q.z), .5)) / vec2(1024., 32.);
+    vec3 field = mix(texture2D(uLightField, uv).rgb, texture2D(uLightField, uv + vec2(1. / 32., 0.)).rgb, fract(q.z));
+    color += field * (.52 + vColor * .72) * uSpill;
   }
   gl_FragColor = vec4(color, 1.);
 }`;
@@ -799,6 +870,7 @@ uniform float uMorph;
 uniform float uMotion;
 uniform float uBrightness;
 uniform float uReduced;
+uniform float uTheme;
 uniform float uReveal[6];
 varying vec3 vColor;
 varying float vAlpha;
@@ -833,18 +905,39 @@ void main() {
   float led = 1., phase = aInfo.w * 71.3 + aInfo.x;
   vFlare = .12 + .68 * smoothstep(31.,36.,aInfo.x);
   if (uMotion < .5) {
+    // Twinkle: each bulb breathes at its own tempo, with a sparse bright glint.
     float pulse = .5 + .5 * sin(uTime * (1.7 + .53*sin(phase)) + phase);
-    vFlare = .08 + pow(pulse,12.);
-    led = .49 + .43*pulse + .33*vFlare;
+    float glint = pow(.5 + .5 * sin(uTime * (2.3 + .7*sin(phase*1.37)) - phase*1.9), 14.);
+    vFlare = .08 + .78 * pow(pulse, 12.) + .34 * glint;
+    led = .46 + .40 * pulse + .30 * vFlare + .12 * glint;
   }
-  else if (uMotion < 1.5) led = .66 + .34 * sin(uTime * 1.2);
-  else if (uMotion < 2.5) led = .35 + .65 * pow(.5 + .5 * sin(aInfo.w * 2. - uTime * 2.5), 5.);
+  else if (uMotion < 1.5) {
+    // Slow breathing wave travelling along the garland.
+    float breath = sin(uTime * 1.15 - aInfo.w * .22);
+    float glint = .5 + .5 * sin(uTime * 2.1 + phase * .7);
+    led = .68 + .27 * breath + .07 * glint;
+    vFlare = .08 + .32 * smoothstep(.55, 1., .5 + .5 * breath) + .25 * pow(glint, 8.);
+  }
+  else if (uMotion < 2.5) {
+    // Chase: a bright runner followed by a softer echo.
+    float run = .5 + .5 * sin(aInfo.w * 2. - uTime * 2.5);
+    float echo = .5 + .5 * sin(aInfo.w * 2. - uTime * 2.5 + 2.3);
+    led = .28 + .72 * pow(run, 5.) + .24 * pow(echo, 9.);
+    vFlare = .08 + .72 * pow(run, 10.);
+  }
+  else led = .94 + .06 * sin(phase * 7.3);
   if (uReduced > .5) { led = 1.; vFlare = .12 + .68*smoothstep(31.,36.,aInfo.x); }
   if (layer == 4.) { led = .85 + .22*led; vFlare = .62 + .48*vFlare; }
   float depth = .45 + .55 * clamp((r.z + 1.2) / 2.4, 0., 1.);
-  vColor = aColor;
+  vec3 tint = aColor;
+  if (uTheme > 6.5 && layer < 2.5) {
+    // Aurora Winter: bulbs drift through green, ice blue and violet.
+    float drift = .5 + .5 * sin(uTime * .55 + phase * .18 + aInfo.w);
+    tint = mix(aColor, aColor.gbr * vec3(.84, 1.02, 1.06) + vec3(.02, .07, .09), .36 * drift);
+  }
+  vColor = tint;
   vAlpha = grow * depth * (aInfo.y < 2.5 ? led * uBrightness : 1.);
-  if (aInfo.y > 4.5 && aInfo.y < 5.5) vAlpha *= .4;
+  if (aInfo.y > 4.5 && aInfo.y < 5.5) vAlpha *= uReduced > .5 ? .4 : .32 + .18 * (.5 + .5 * sin(uTime * 1.35 + phase * .9));
   vKind = aInfo.y;
 }`;
 
@@ -861,14 +954,15 @@ void main() {
   vec3 color = vColor;
   float alpha;
   if (vKind < 2.5) {
-    float glow = .19*exp(-d*d*4.8) + .55*exp(-d*d*35.);
-    float core = 1.-smoothstep(.042,.14,d);
+    float glow = .21*exp(-d*d*4.6) + .56*exp(-d*d*32.);
+    float core = 1.-smoothstep(.04,.14,d);
     float axis = min(abs(p.x),abs(p.y));
     float rays = exp(-axis*46.) * (1.-d)*(1.-d) * vFlare;
     color = mix(color, vec3(1., .98, .9), core*.91);
-    alpha = (glow + core*1.25 + rays*1.35) * vAlpha;
+    alpha = (glow + core*1.25 + rays*1.32) * vAlpha;
   } else {
-    alpha = (1. - smoothstep(.65, 1., d)) * vAlpha;
+    alpha = (1. - smoothstep(.62, 1., d)) * vAlpha;
+    color = mix(color, vec3(1., 1., 1.), (1. - smoothstep(0., .38, d)) * .38);
   }
   gl_FragColor = vec4(color, alpha);
 }`;
@@ -899,6 +993,11 @@ export function createTreeScene(canvas, roomGifts = false) {
   let points = new Float32Array(), design = null;
   let geometryDirty = false;
   let stage = 5, yaw = 0, pitch = 0, frame = 0, last = 0, changedAt = 0, dirty = true, disposed = false, lost = false;
+  // View-only frames (auto-rotation) are skipped while the canvas is offscreen;
+  // design, resize, motion and context updates still render once immediately.
+  let onScreen = true, viewOnly = false, screenObserver = null;
+  let meshLayout = null;
+  const pointLayout = [['aPosition', 3, 0], ['aSocket', 3, 3], ['aColor', 3, 6], ['aInfo', 4, 9]];
   const reduced = { get matches() { return document.documentElement.dataset.motion === 'reduce'; } };
   const reveal = [1, 0, 0, 0, 0, 0];
   const giftLayer = roomGifts ? canvas.closest('.tree-viewport')?.querySelector('.tree-gifts') : null;
@@ -919,9 +1018,10 @@ export function createTreeScene(canvas, roomGifts = false) {
   function setupGL() {
     program = link(vertexSource, fragmentSource); meshProgram = link(meshVertexSource, meshFragmentSource);
     buffer = gl.createBuffer(); meshBuffer = gl.createBuffer(); solidBuffer = gl.createBuffer();
-    for (const key of ['uViewport', 'uView', 'uRatio', 'uTime', 'uMorph', 'uMotion', 'uBrightness', 'uReduced', 'uReveal[0]']) uniforms[key] = gl.getUniformLocation(program, key);
+    for (const key of ['uViewport', 'uView', 'uRatio', 'uTime', 'uMorph', 'uMotion', 'uBrightness', 'uReduced', 'uTheme', 'uReveal[0]']) uniforms[key] = gl.getUniformLocation(program, key);
     for (const key of ['aPosition', 'aSocket', 'aColor', 'aInfo']) attributes[key] = gl.getAttribLocation(program, key);
-    for (const key of ['uViewport', 'uView', 'uMorph', 'uSway','uSpill','uCandle','uDensity', 'uReveal[0]']) meshUniforms[key] = gl.getUniformLocation(meshProgram, key);
+    for (const key of ['uViewport', 'uView', 'uMorph', 'uSway', 'uSpill', 'uCandle', 'uDensity', 'uFrost', 'uSpread', 'uTheme', 'uReveal[0]']) meshUniforms[key] = gl.getUniformLocation(meshProgram, key);
+    meshLayout = [['aPosition', 3, gl.FLOAT, false, 0], ['aNormal', 3, gl.BYTE, true, 12], ['aColor', 3, gl.UNSIGNED_BYTE, true, 15], ['aMaterial', 2, gl.UNSIGNED_BYTE, false, 18]];
     lightTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,lightTexture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -978,7 +1078,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.useProgram(meshProgram);
     gl.bindBuffer(gl.ARRAY_BUFFER,meshBuffer);
-    for (const [name,size,type,normalized,offset] of [['aPosition',3,gl.FLOAT,false,0],['aNormal',3,gl.BYTE,true,12],['aColor',3,gl.UNSIGNED_BYTE,true,15],['aMaterial',2,gl.UNSIGNED_BYTE,false,18]]) {
+    for (const [name,size,type,normalized,offset] of meshLayout) {
       gl.enableVertexAttribArray(meshAttributes[name]);gl.vertexAttribPointer(meshAttributes[name],size,type,normalized,20,offset);
     }
     gl.uniform2f(meshUniforms.uViewport,canvas.width,canvas.height); gl.uniform2f(meshUniforms.uView,yaw,pitch);
@@ -986,22 +1086,27 @@ export function createTreeScene(canvas, roomGifts = false) {
     gl.uniform1f(meshUniforms.uSpill,design.lights===6?0:reveal[2]*design.brightness/85);
     gl.uniform1f(meshUniforms.uSway,sway);
     gl.uniform1f(meshUniforms.uCandle,(design.accents&32)?(reduced.matches?.65:.65+.32*Math.sin(time*.005)):0);
+    gl.uniform1f(meshUniforms.uFrost,design.frost?1:0);
+    gl.uniform1f(meshUniforms.uSpread,species[design.species]?.spread||1);
+    gl.uniform1f(meshUniforms.uTheme,design.theme||0);
     gl.uniform1fv(meshUniforms['uReveal[0]'],reveal);
     gl.drawArrays(gl.TRIANGLES,0,botanical.mesh.byteLength/20);
     gl.bindBuffer(gl.ARRAY_BUFFER,solidBuffer);
-    for (const [name,size,type,normalized,offset] of [['aPosition',3,gl.FLOAT,false,0],['aNormal',3,gl.BYTE,true,12],['aColor',3,gl.UNSIGNED_BYTE,true,15],['aMaterial',2,gl.UNSIGNED_BYTE,false,18]]) {
+    for (const [name,size,type,normalized,offset] of meshLayout) {
       gl.vertexAttribPointer(meshAttributes[name],size,type,normalized,20,offset);
     }
     gl.drawArrays(gl.TRIANGLES,0,solids.mesh.byteLength/20);
     gl.useProgram(program); gl.enable(gl.BLEND);
-    bind(buffer, attributes, [['aPosition',3,0],['aSocket',3,3],['aColor',3,6],['aInfo',4,9]], 13);
+    bind(buffer, attributes, pointLayout, 13);
     gl.uniform2f(uniforms.uViewport, canvas.width, canvas.height);
     gl.uniform2f(uniforms.uView, yaw, pitch);
     gl.uniform1f(uniforms.uRatio, 1);
     gl.uniform1f(uniforms.uTime, reduced.matches ? 1 : time / 1000);
     gl.uniform1f(uniforms.uMorph, morph);
     gl.uniform1f(uniforms.uMotion, design.motion); gl.uniform1f(uniforms.uBrightness, design.brightness / 80);
-    gl.uniform1f(uniforms.uReduced, reduced.matches ? 1 : 0); gl.uniform1fv(uniforms['uReveal[0]'], reveal);
+    gl.uniform1f(uniforms.uReduced, reduced.matches ? 1 : 0);
+    gl.uniform1f(uniforms.uTheme, design.theme || 0);
+    gl.uniform1fv(uniforms['uReveal[0]'], reveal);
     gl.depthMask(false); gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE);
     gl.drawArrays(gl.POINTS,0,points.length/10);
     gl.depthMask(true);
@@ -1015,22 +1120,92 @@ export function createTreeScene(canvas, roomGifts = false) {
       const xx=x*cy+z*sy,zz=z*cy-x*sy,yy=y*cp-zz*sp,depth=zz*cp+y*sp,p=5.5/(5.5-depth);
       return {x:canvas.width/2+xx*scale*p,y:canvas.height*.505-yy*scale*p,z:depth,p};
     };
+    // Soft contact shadow and a warm pool of stage light under the tree. Drawn
+    // before the opaque pot and skirt so the vessel sits cleanly on top.
+    const foot = project(0, -1.685, 0), floorY = foot.y;
+    ctx.save();
+    ctx.translate(foot.x, floorY); ctx.scale(1, .21);
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, scale * .88);
+    shade.addColorStop(0, 'rgba(3,10,13,.58)'); shade.addColorStop(.52, 'rgba(3,10,13,.26)'); shade.addColorStop(1, 'rgba(3,10,13,0)');
+    ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(0, 0, scale * .88, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(foot.x, floorY); ctx.scale(1, .25);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, scale * .8);
+    pool.addColorStop(0, 'rgba(255,198,112,.15)'); pool.addColorStop(.42, 'rgba(255,168,92,.06)'); pool.addColorStop(1, 'rgba(255,150,80,0)');
+    ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0, 0, scale * .8, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     const densityLimit=153+(design.density-45)/55*102;
+    const spread=species[design.species]?.spread||1;
+    const spill=design.lights<6 && lightMap && reveal[2] ? design.brightness*reveal[2]/30000 : 0;
     for(const faces of [botanical.faces,solids.faces]) for(let i=0;i<faces.length;i+=18) {
-      const layer=faces[i+17],grow=layer===1 ? 1 : smooth(clamp(reveal[layer]/.6));
-      if(grow<.025||faces[i+15]>densityLimit) continue;
+      const layer=faces[i+17];
+      if(faces[i+15]>densityLimit) continue;
+      const grow=layer===1 ? 1 : smooth(clamp(reveal[layer]/.6));
+      if(grow<.025) continue;
       const radial=(.35+.65*grow)*(.97+.03*morph),drop=(1-grow)*.12;
-      const vertices=[0,3,6].map(k=>{
+      const track=layer===3 && faces[i+15]!==0;
+      const vertices=[];
+      let depthSum=0;
+      for(let k=0;k<9;k+=3) {
         const x=faces[i+k], y=faces[i+k+1], z=faces[i+k+2];
-        const arm=layer===3 && faces[i+15]!==0 ? clamp(faces[i+15]-y,0,.2) : 0;
-        return project((x+z*arm*sway)*radial,y-drop+.5*arm*sway*sway*(x*x+z*z),(z-x*arm*sway)*radial);
-      });
-      let n=[faces[i+12]*cy+faces[i+14]*sy,faces[i+13],faces[i+14]*cy-faces[i+12]*sy];
-      n=[n[0],n[1]*cp-n[2]*sp,n[2]*cp+n[1]*sp];if(n[2]<0)n=times(n,-1);
-      const light=(.68+Math.max(0,-n[0]*.34+n[1]*.56+n[2]*.75)*.52)*faces[i+16];
-      const gleam=layer>=3 ? Math.max(0,-.35*n[0]+.47*n[1]+.81*n[2])**32 : 0;
-      const color=mix(times(faces.subarray(i+9,i+12),light),[1,.97,.8],gleam);
-      projected.push({vertices,z:vertices.reduce((v,p)=>v+p.z/3,0),color,kind:10,alpha:1});
+        const arm=track ? clamp(faces[i+15]-y,0,.2) : 0;
+        const px=(x+z*arm*sway)*radial, py=y-drop+.5*arm*sway*sway*(x*x+z*z), pz=(z-x*arm*sway)*radial;
+        const xx=px*cy+pz*sy, zz=pz*cy-px*sy, yy=py*cp-zz*sp, depth=zz*cp+py*sp, p=5.5/(5.5-depth);
+        depthSum+=depth;
+        vertices.push({x:canvas.width/2+xx*scale*p, y:canvas.height*.505-yy*scale*p, z:depth});
+      }
+      let nx=faces[i+12]*cy+faces[i+14]*sy, ny=faces[i+13], nz=faces[i+14]*cy-faces[i+12]*sy;
+      const tilt=ny*cp-nz*sp; nz=nz*cp+ny*sp; ny=tilt;
+      if(nz<0){nx=-nx;ny=-ny;nz=-nz;}
+      const sh=faces[i+16], rim=Math.pow(1-clamp(nz),2.5);
+      let r=faces[i+9], g=faces[i+10], b=faces[i+11];
+      if(layer===1) {
+        // Foliage: warm shoulders, cooler recesses and canopy-depth ambient occlusion.
+        const cx=(faces[i]+faces[i+3]+faces[i+6])/3, cyy=(faces[i+1]+faces[i+4]+faces[i+7])/3, cz=(faces[i+2]+faces[i+5]+faces[i+8])/3;
+        const t=clamp((1.43-cyy)/2.38,.04,1);
+        const outer=(.075+1.03*Math.pow(t,.86))*spread;
+        const ao=.70+.34*smooth(clamp(Math.hypot(cx,cz)/Math.max(outer,.06)));
+        const key=Math.max(0,-nx*.44+ny*.69+nz*.57);
+        const diffuse=.5+.5*clamp(-nx*.52+ny*.64+nz*.56,-1,1);
+        const k=(.86+.42*key)*sh*ao;
+        r=r*(.52+.66*diffuse)*k+rim*.07;
+        g=g*(.64+.49*diffuse)*k+rim*.12;
+        b=b*(.76+.22*diffuse)*k+rim*.15;
+      } else if(layer===5) {
+        // Snow caps: cool high-albedo fill with a crisp glint.
+        const lit=(.62+.38*Math.max(0,-nx*.32+ny*.78+nz*.54))*sh;
+        const glint=Math.pow(Math.max(0,-nx*.22+ny*.46+nz*.86),14);
+        r=r*lit+glint*.55+rim*.10;
+        g=g*lit+glint*.68+rim*.13;
+        b=b*lit+glint*.78+rim*.15;
+      } else if(layer>=3) {
+        // Baubles, garland, accents and toppers get warm and cool speculars plus a rim.
+        const gleam=Math.max(0,-nx*.43+ny*.58+nz*.69);
+        const refl=Math.pow(gleam,40)+.2*Math.pow(gleam,8);
+        const k=(.48+.62*gleam)*sh;
+        r=r*k+refl*1.02+rim*.20;
+        g=g*k+refl*.94+rim*.21;
+        b=b*k+refl*.78+rim*.26;
+        if(layer===4){r+=faces[i+9]*.12;g+=faces[i+10]*.12;b+=faces[i+11]*.12;}
+      } else {
+        // Pottery, trunk, skirt and cable: grounded matte shading.
+        const cyy=faces[i+1];
+        const key=Math.max(0,-nx*.44+ny*.69+nz*.57), bounce=Math.max(0,-nx*.46-ny*.24+nz*.86);
+        const ground=.74+.26*smooth(clamp((cyy+1.70)/.34));
+        const k=(.60+.46*key+.10*bounce)*ground*sh;
+        r=r*k+bounce*.035+rim*.025;
+        g=g*k+bounce*.027+rim*.035;
+        b=b*k+bounce*.018+rim*.045;
+      }
+      if(spill) {
+        const cell=4*(clamp(Math.round(16+12*faces[i]),0,31)+32*clamp(Math.round(16+12*faces[i+2]),0,31)+1024*clamp(Math.round(16+10*faces[i+1]),0,31));
+        const boost=spill*(.48+((r+g+b)/3)*.55);
+        r+=lightMap[cell]*boost; g+=lightMap[cell+1]*boost; b+=lightMap[cell+2]*boost;
+      }
+      projected.push({vertices,z:depthSum/3,fill:`rgb(${Math.round(clamp(r)*255)},${Math.round(clamp(g)*255)},${Math.round(clamp(b)*255)})`,kind:10,alpha:1});
     }
     for (let i=0;i<botanical.wood.length;i+=11) {
       const data=botanical.wood,a=project(data[i],data[i+1],data[i+2]),b=project(data[i+3],data[i+4],data[i+5]);
@@ -1043,11 +1218,11 @@ export function createTreeScene(canvas, roomGifts = false) {
       const radial=(.35+.65*grow)*(.97+.03*morph),drop=(1-grow)*.12;
       const bend=sway*.025*Math.hypot(data[i],data[i+2]);
       const a=project((data[i]+bend)*radial,data[i+1]-drop,data[i+2]*radial),b=project((data[i+3]+bend)*radial,data[i+4]-drop,data[i+5]*radial);
-      const light=(.90+.20*clamp((a.z+1.1)/2.2))*data[i+10];
+      const light=(.86+.24*clamp((a.z+1.1)/2.2))*data[i+10];
       const color=times(data.subarray(i+6,i+9),light);
-      if(design.lights<6 && reveal[2]) {
+      if(spill) {
         const cell=4*(clamp(Math.round(16+12*data[i+3]),0,31)+32*clamp(Math.round(16+12*data[i+5]),0,31)+1024*clamp(Math.round(16+10*data[i+4]),0,31));
-        for(let k=0;k<3;k++) color[k]+=lightMap[cell+k]*design.brightness*reveal[2]/30000;
+        for(let k=0;k<3;k++) color[k]+=lightMap[cell+k]*spill;
       }
       projected.push({...a,end:b,z:(a.z+b.z)/2,size:Math.max(.24,data[i+9]*scale*a.p),color,kind:9,alpha:1});
     }
@@ -1085,12 +1260,14 @@ export function createTreeScene(canvas, roomGifts = false) {
     }
     projected.sort((a, b) => a.z - b.z);
     for (const p of projected) {
-      const [r, g, b] = p.color.map(v => Math.round(v * 255)); ctx.globalAlpha = clamp(p.alpha);
+      ctx.globalAlpha = clamp(p.alpha);
       if(p.kind===10) {
-        ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.beginPath();
-        p.vertices.forEach((v,i)=>{if(i)ctx.lineTo(v.x,v.y);else ctx.moveTo(v.x,v.y);});
+        const v=p.vertices;
+        ctx.fillStyle=p.fill;ctx.beginPath();
+        ctx.moveTo(v[0].x,v[0].y);ctx.lineTo(v[1].x,v[1].y);ctx.lineTo(v[2].x,v[2].y);
         ctx.closePath();ctx.fill();continue;
       }
+      const r=Math.round(clamp(p.color[0])*255), g=Math.round(clamp(p.color[1])*255), b=Math.round(clamp(p.color[2])*255);
       if (p.kind===8) {
         ctx.strokeStyle=`rgb(${r},${g},${b})`;ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.end.x,p.end.y);ctx.stroke();continue;
       }
@@ -1135,6 +1312,12 @@ export function createTreeScene(canvas, roomGifts = false) {
       return [drawing.width/2+xx*drawing.height*.2525*p,drawing.height/2-yy*drawing.height*.2525*p,depth];
     };
     const layout=compactGiftLocators[design.shape];
+    const maxX=Math.max(22,drawing.width-22), maxY=Math.max(22,drawing.height-22);
+    const standIn=i=>{
+      const [side,row]=layout[i];
+      return [clamp(drawing.width*.5+side*spread*(1+row*.22),22,maxX),clamp(top+row*step,22,maxY)];
+    };
+    const items=[];
     for (let i=0;i<6;i++) {
       const hanger=botanical.hangers[i];
       const [anchorX,anchorY,depth]=project(hanger.anchor);
@@ -1144,23 +1327,24 @@ export function createTreeScene(canvas, roomGifts = false) {
       giftArt[i].dataset.hanger=`${artX.toFixed(2)},${artY.toFixed(2)}`;
       giftArt[i].dataset.branch=`${hanger.level}-${hanger.arm}`;
       giftArt[i].dataset.side=depth>=0?'front':'back';
-      let x=anchorX,y=anchorY+57;
-      if (small) {
-        const [side,row]=layout[i];
-        x=clamp(drawing.width*.5+side*spread*(1+row*.22),22,drawing.width-22);
-        y=top+row*step;
-      } else {
-        x=clamp(x,22,drawing.width-22);y=clamp(y,22,drawing.height-22);
-      }
-      const targetX=clamp(drawing.left-layer.left+x,22,layer.width-22);
-      const targetY=clamp(drawing.top-layer.top+y,22,layer.height-22);
-      const style=giftButtons[i].style;
-      style.left=`${targetX}px`;style.top=`${targetY}px`;style.zIndex=depth>=0?'4':'3';
-      giftButtons[i].dataset.side=depth>=0?'front':'back';
-      const leader=giftLeaders[i];
+      let [x,y]=small?standIn(i):[clamp(anchorX,22,maxX),clamp(anchorY+57,22,maxY)];
+      items.push({i,depth,artX,artY,x,y});
+    }
+    // Branch projections can line up at some yaw angles. If two 44px touch
+    // targets would overlap, fall back to the tidy two-column gift layout so
+    // every gift stays reachable and hit-testable while the tree turns.
+    const overlapping=items.some((a,ai)=>items.slice(ai+1).some(b=>Math.abs(a.x-b.x)<44&&Math.abs(a.y-b.y)<44));
+    for (const item of items) {
+      if (overlapping) [item.x,item.y]=standIn(item.i);
+      const targetX=clamp(drawing.left-layer.left+item.x,22,Math.max(22,layer.width-22));
+      const targetY=clamp(drawing.top-layer.top+item.y,22,Math.max(22,layer.height-22));
+      const style=giftButtons[item.i].style;
+      style.left=`${targetX}px`;style.top=`${targetY}px`;style.zIndex=item.depth>=0?'4':'3';
+      giftButtons[item.i].dataset.side=item.depth>=0?'front':'back';
+      const leader=giftLeaders[item.i];
       if (leader) {
-        leader.setAttribute('x1',`${artX}`);
-        leader.setAttribute('y1',`${artY+artHeight-6}`);
+        leader.setAttribute('x1',`${item.artX}`);
+        leader.setAttribute('y1',`${item.artY+artHeight-6}`);
         leader.setAttribute('x2',`${targetX}`);
         leader.setAttribute('y2',`${targetY}`);
       }
@@ -1198,7 +1382,7 @@ export function createTreeScene(canvas, roomGifts = false) {
         lightKey=nextLightKey;lightMap=lightVolume(design,wire);
         if(gl) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,32,0,gl.RGBA,gl.UNSIGNED_BYTE,lightMap);
       }
-      solids=solidGeometry(design,botanical.surface,wire);uploadSolids();
+      solids=solidGeometry(design,botanical.surface,wire,botanical.needles);uploadSolids();
       stats.triangles=(botanical.mesh.byteLength+solids.mesh.byteLength)/60;
       points = geometry(design,wire); changedAt = time;
       stats.particles=points.length/10;stats.ledParticles=design.lights<6?LED_COUNT:0;stats.snowParticles=design.snow?130:0;
@@ -1225,6 +1409,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     if (!force && reduced.matches && !dirty && !building) return;
     const drawStart=performance.now();
     if (gl) drawGL(time, morph); else drawCanvas(time, morph);
+    viewOnly = false;
     if (!force && !reduced.matches) {
       const duration=performance.now()-drawStart;
       renderAverage=measuredFrames ? renderAverage*.95+duration*.05 : duration;
@@ -1232,11 +1417,16 @@ export function createTreeScene(canvas, roomGifts = false) {
       // Conservative, one-way changes avoid rebuilding geometry or quality oscillation.
       if (measuredFrames>=60 && renderAverage>24) pixelLimit=1;
       if (measuredFrames>=90 && renderAverage>35) frameInterval=66;
-      if (measuredFrames%30===0) {
+      if (measuredFrames===1 || measuredFrames%30===0) {
         canvas.dataset.drawMs=renderAverage.toFixed(2);
         canvas.dataset.pixelLimit=String(pixelLimit);
         canvas.dataset.frameInterval=String(frameInterval);
       }
+    } else if (canvas.dataset.drawMs===undefined || (!force && reduced.matches)) {
+      // Reduced motion draws rarely; keep the debug fields populated and fresh.
+      canvas.dataset.drawMs=(performance.now()-drawStart).toFixed(2);
+      canvas.dataset.pixelLimit=String(pixelLimit);
+      canvas.dataset.frameInterval=String(frameInterval);
     }
     stats.frames++; dirty = false;
     canvas.dataset.frames = String(stats.frames); canvas.dataset.drawCalls = String(stats.drawCalls);
@@ -1249,25 +1439,38 @@ export function createTreeScene(canvas, roomGifts = false) {
   function loop(time) {
     if (disposed || document.hidden) { frame = 0; return; }
     if (time - last > frameInterval) {
-      const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
-      if (!modal || modal.contains(canvas)) render(time);
       last = time;
+      // Auto-rotation only touches the view; while offscreen those frames are
+      // deferred. Design/size/motion changes still draw once so state stays fresh.
+      if (onScreen || !viewOnly) {
+        const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
+        if (!modal || modal.contains(canvas)) render(time);
+      }
     }
     frame = requestAnimationFrame(loop);
   }
-  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else if (!frame) { dirty = true; frame = requestAnimationFrame(loop); } };
-  const motion = () => { dirty = true; };
-  const resizeGifts = () => { dirty = true; positionGifts(); };
-  const observer = new ResizeObserver(() => { dirty = true; positionGifts(); });
-  const keepsakeObserver = new MutationObserver(() => { dirty=true; });
+  const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else if (!frame) { viewOnly = false; dirty = true; frame = requestAnimationFrame(loop); } };
+  const motion = () => { viewOnly = false; dirty = true; };
+  const resizeGifts = () => { viewOnly = false; dirty = true; positionGifts(); };
+  const observer = new ResizeObserver(() => { viewOnly = false; dirty = true; positionGifts(); });
+  const keepsakeObserver = new MutationObserver(() => { viewOnly = false; dirty=true; });
   if (keepsakes) keepsakeObserver.observe(keepsakes,{childList:true,subtree:true,attributes:true,attributeFilter:['data-peg']});
   observer.observe(canvas); if (giftLayer) observer.observe(giftLayer);
   window.addEventListener('resize', resizeGifts);
   const motionObserver = new MutationObserver(motion);
   motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
   document.addEventListener('visibilitychange', visibility);
+  if (typeof IntersectionObserver === 'function') {
+    screenObserver = new IntersectionObserver(entries => {
+      const visible = entries.some(entry => entry.isIntersecting);
+      if (visible === onScreen) return;
+      onScreen = visible;
+      if (onScreen) { viewOnly = false; dirty = true; if (!frame && !document.hidden) frame = requestAnimationFrame(loop); }
+    }, { rootMargin: '120px' });
+    screenObserver.observe(canvas);
+  }
   const contextLost = e => { e.preventDefault(); lost = true; canvas.dataset.contextLost = 'true'; };
-  const contextRestored = () => { lost = false; setupGL(); uploadBotanical(); geometryDirty = true; dirty = true; delete canvas.dataset.contextLost; };
+  const contextRestored = () => { lost = false; viewOnly = false; setupGL(); uploadBotanical(); geometryDirty = true; dirty = true; delete canvas.dataset.contextLost; };
   canvas.addEventListener('webglcontextlost', contextLost); canvas.addEventListener('webglcontextrestored', contextRestored);
   frame = requestAnimationFrame(loop);
   return {
@@ -1278,12 +1481,12 @@ export function createTreeScene(canvas, roomGifts = false) {
         // Coalesce range-input events into one geometry rebuild per rendered frame.
         geometryDirty = true;
       }
-      design = next; dirty = true;
+      design = next; viewOnly = false; dirty = true;
     },
     view(y, p) {
       if (yaw === y && pitch === p) return;
-      if(Math.abs(y-yaw)>.035){kick=clamp((yaw-y)*3,-.36,.36);impulse=performance.now();}
-      yaw=y;pitch=p;dirty=true;
+      if(onScreen && Math.abs(y-yaw)>.035){kick=clamp((yaw-y)*3,-.36,.36);impulse=performance.now();}
+      yaw=y;pitch=p;viewOnly=true;dirty=true;
     },
     stats() { return { ...stats }; },
     async save() {
@@ -1319,7 +1522,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     destroy() {
       viewport?.removeEventListener('pointerdown',touch);
       if(gl && !lost) gl.deleteTexture(lightTexture);
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); keepsakeObserver.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
+      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); screenObserver?.disconnect(); keepsakeObserver.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', contextRestored);
       if (gl && !lost) { gl.deleteBuffer(buffer); gl.deleteBuffer(meshBuffer); gl.deleteBuffer(solidBuffer); gl.deleteProgram(program); gl.deleteProgram(meshProgram); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     },
