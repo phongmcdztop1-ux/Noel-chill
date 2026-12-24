@@ -491,10 +491,7 @@ pub fn Intro(props: &IntroProps) -> Html {
                 .target_dyn_into::<Element>()
                 .map(|el| el.id())
                 .unwrap_or_default();
-            let is_story_target = matches!(
-                target_id.as_str(),
-                "intro" | "story-prev" | "decor-story-open"
-            );
+            let is_story_target = matches!(target_id.as_str(), "intro" | "decor-story-open");
             let code = e.code();
             if (code == "ArrowLeft" || code == "ArrowRight") && is_story_target {
                 if e.repeat() {
@@ -542,13 +539,6 @@ pub fn Intro(props: &IntroProps) -> Html {
 
     let story_total = INTRO_STORY.len();
     let chapter = story_chapter(*step);
-    let continue_text = if !*revealed && !reduced_motion() {
-        "Tiny đang kể…"
-    } else if *step + 1 >= story_total {
-        "Chạm để nhận món quà  →"
-    } else {
-        "Chạm để nghe Tiny kể tiếp  →"
-    };
     let scene_classes = classes!(
         "scene",
         "scene-intro",
@@ -619,11 +609,6 @@ pub fn Intro(props: &IntroProps) -> Html {
                                     )}></i>
                                 }) }
                             </span>
-                            <div class="story-controls">
-                                <button id="story-prev" class="story-prev" type="button" aria-label="Về câu trước" disabled={*step == 0}
-                                    onclick={previous.reform(|e: MouseEvent| e.stop_propagation())}>{"← Câu trước"}</button>
-                                <span class="story-continue" aria-hidden="true">{continue_text}</span>
-                            </div>
                             <div class="story-actions">
                                 <span class="story-key-hint" aria-hidden="true"><kbd>{"←"}</kbd><kbd>{"→"}</kbd>{" hoặc "}<kbd>{"Enter"}</kbd></span>
                                 if *step == TREE_STORY_STEP {

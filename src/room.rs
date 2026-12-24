@@ -408,7 +408,6 @@ pub fn Room(props: &RoomProps) -> Html {
                     })}
                 </ol>
             </aside>
-            <tiny-rhythm></tiny-rhythm>
             <footer class="scene-footer room-footer"><button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button><span>{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
                 if completed{<div class="room-replay-controls"><button id="replay-finale" class="pill-button" onclick={replay}>{"✧ Xem lại đoạn kết"}</button><button id="reset-gifts" class="pill-button" onclick={reset.clone()}>{"↺ Gói lại quà"}</button></div>}
             </footer>

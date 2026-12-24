@@ -105,8 +105,8 @@
   font-size: 1.1rem;
 }
 .pwa-dock .pwa-dismiss:hover { background: #ffffff14; border-color: #c9b37b66; }
-/* On phones the rhythm bar lives at the bottom-right and the story card fills
-   the lower half, so the dock moves under the header instead of covering them. */
+/* On phones the story card fills the lower half, so the dock moves under the
+   header instead of covering it. */
 @media (max-width: 760px) {
   .pwa-dock {
     top: calc(max(8px, env(safe-area-inset-top)) + 60px);
@@ -221,7 +221,6 @@ html[data-motion="reduce"] .skip-link { transition: none; }
   .tree-gift,
   .tree-rotation-toggle,
   .room-companion,
-  .rhythm-toggle,
   .wordmark,
   .album-wish { outline: 1px solid ButtonText; outline-offset: 2px; }
   dialog[open],

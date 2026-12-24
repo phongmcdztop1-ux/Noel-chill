@@ -668,7 +668,7 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
   height: auto;
   min-height: 0;
   margin: 0 auto;
-  padding: 2px 214px 2px 6px; /* keeps the fixed rhythm pill clear of controls */
+  padding: 2px 6px;
   font-size: .68rem;
   line-height: 1.5;
   color: #a9bdb1;

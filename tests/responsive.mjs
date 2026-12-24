@@ -36,7 +36,7 @@ function geometry() {
   const selectors = ['.scene-room>.site-header', '.room-heading', '.room-heading h1', '.room-content', '.room-composition', '.room-art', '.room-scenery', '.room-nook', '.tree-scene', '.tree-viewport',
     '.tree-canvas', '.window-scene', '.window-scene img', '.fireplace-scene', '.fireplace-scene img', '.room-companion', '.room-companion .tiny-robot',
     '.record-dock', '.record-stage', '.record-portrait', '.music-card', '.music-identity', '#audio-status', '.music-transport', '.lyrics-viewport', '#current-lyric',
-    '.room-wall', '.tiny-room-note', 'tiny-rhythm', '.room-footer', '#decor-open', '#personalize-button', '#back-button', '#play-button', '.tree-rotation-toggle',
+    '.room-wall', '.tiny-room-note', '.room-footer', '#decor-open', '#personalize-button', '#back-button', '#play-button', '.tree-rotation-toggle',
     ...Array.from({ length: 6 }, (_, i) => `#tree-gift-${i}`), ...Array.from({ length: 6 }, (_, i) => `#tree-gift-art-${i}`)];
   const boxes = Object.fromEntries(selectors.map(s => [s, bounds(s)]));
   // Each main control must be reachable and not visually covered. Elements are
@@ -117,7 +117,7 @@ async function checkLayout(width, height, label = `${width}×${height}`) {
   const sample = await api.run(geometry);
   report.current = { label, sample };
   const b = sample.boxes, vp = b['.tree-viewport'], canvas = b['.tree-canvas'], art = b['.room-art'], card = b['.music-card'];
-  const comp = b['.room-composition'], note = b['.tiny-room-note'], rhythm = b['tiny-rhythm'], footer = b['.room-footer'];
+  const comp = b['.room-composition'], note = b['.tiny-room-note'], footer = b['.room-footer'];
   const header = b['.scene-room>.site-header'], heading = b['.room-heading'], nook = b['.room-nook'], tree = b['.tree-scene'];
   const giftButtons = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-${i}`]);
   const giftArt = Array.from({ length: 6 }, (_, i) => b[`#tree-gift-art-${i}`]);
@@ -131,16 +131,16 @@ async function checkLayout(width, height, label = `${width}×${height}`) {
     sample.doc.sw <= sample.doc.cw + 1 && sample.doc.cw <= width + 1
     && ['.scene-room>.site-header', '.room-heading', '.room-heading h1', '.room-composition', '.room-art', '.room-scenery', '.room-nook', '.tree-scene',
       '.tree-viewport', '.tree-canvas', '.window-scene', '.fireplace-scene', '.room-companion', '.record-dock', '.record-portrait', '.music-card',
-      '.music-identity', '#audio-status', '.music-transport', '.lyrics-viewport', '#current-lyric', '.tiny-room-note', 'tiny-rhythm', '.room-footer',
+      '.music-identity', '#audio-status', '.music-transport', '.lyrics-viewport', '#current-lyric', '.tiny-room-note', '.room-footer',
       '#decor-open', '#personalize-button', '#back-button', '#play-button', '.tree-rotation-toggle'].every(s => {
         const r = b[s];
         return r && r.width > 0 && r.height > 0 && r.x >= -1 && r.right <= sample.doc.cw + 1;
       })
     && [...giftButtons, ...giftArt].every(r => r && r.x >= -1 && r.right <= sample.doc.cw + 1));
 
-  ok(`Header, stage, Tiny's note, rhythm strip and footer stack without overlap at ${label}`,
+  ok(`Header, stage, Tiny's note and footer stack without overlap at ${label}`,
     heading.y >= header.bottom - 1 && comp.y >= heading.bottom - 1 && comp.bottom <= note.y + 1
-    && note.bottom <= rhythm.y + 1 && rhythm.bottom <= footer.y + 1 && footer.bottom <= sample.doc.sh + 1);
+    && note.bottom <= footer.y + 1 && footer.bottom <= sample.doc.sh + 1);
 
   if (row) {
     ok(`Player sits beside the stage without overlapping it at ${label}`,
@@ -305,7 +305,7 @@ try {
   const zoomed = await api.run(geometry);
   const zoomedContent = zoomed.content;
   ok('200% text on mobile has no horizontal overflow', zoomed.doc.sw <= 390 + 1 && zoomedContent.scrollWidth <= zoomedContent.clientWidth + 1
-    && ['.room-heading h1', '.music-card', '.music-transport', '.tree-viewport', '.tree-canvas', '.tiny-room-note', 'tiny-rhythm', '.room-footer', '#back-button', '#decor-open', '#personalize-button']
+    && ['.room-heading h1', '.music-card', '.music-transport', '.tree-viewport', '.tree-canvas', '.tiny-room-note', '.room-footer', '#back-button', '#decor-open', '#personalize-button']
       .every(s => zoomed.boxes[s] && zoomed.boxes[s].x >= -1 && zoomed.boxes[s].right <= 390 + 1)
     && [...Array.from({ length: 6 }, (_, i) => zoomed.boxes[`#tree-gift-${i}`])].every(g => g.x >= zoomed.boxes['.tree-viewport'].x - 1 && g.right <= zoomed.boxes['.tree-viewport'].right + 1));
   await api.shot('artifacts/fit-room-390-text-200.png');

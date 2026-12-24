@@ -958,6 +958,54 @@ dialog.playlist-dialog .mp-search input::-webkit-search-cancel-button {
   cursor: pointer;
 }
 
+dialog.playlist-dialog .playlist-sources {
+  display: flex;
+  gap: 6px;
+  padding: 1px 2px 0;
+}
+
+dialog.playlist-dialog .mp-source {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #f0cfc033;
+  background: #0c1b2bb8;
+  color: #e6d2dc;
+  font-size: .66rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+dialog.playlist-dialog .mp-source:hover { border-color: #f6c9dc80; color: #fff5e8; }
+
+dialog.playlist-dialog .mp-source[aria-pressed="true"] {
+  background: linear-gradient(140deg, #ffe0b3, #f6b7d0);
+  border-color: #fff1de;
+  color: #2d2540;
+}
+
+dialog.playlist-dialog .track-radio-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: .62rem;
+  line-height: 1.6;
+}
+
+dialog.playlist-dialog .track-source {
+  color: #f2d9b6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+dialog.playlist-dialog .radio-play {
+  min-width: 76px;
+  cursor: pointer;
+}
+
 dialog.playlist-dialog .playlist-tags {
   display: flex;
   gap: 6px;

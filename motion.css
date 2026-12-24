@@ -1,6 +1,6 @@
 /* noël — motion layer.
    Pairs with assets/motion.js (reveals, parallax vars, press sparkles) and the
-   bass equalizer in assets/tiny-rhythm.js. Everything here is additive: it
+   bass equalizer and Tiny rhythm strip were removed. Everything here is additive: it
    animates only transform / translate / scale / opacity / box-shadow so the
    room redesign can move things freely. */
 
@@ -93,12 +93,12 @@ body { animation: noel-page-enter .55s ease-out both; }
   transition-duration: .06s;
 }
 .album-wish:active, .decor-choice:active, .decor-preset:active,
-.rhythm-toggle:active, .decor-next:active, .decor-back:active { scale: .97; }
+.decor-next:active, .decor-back:active { scale: .97; }
 .tree-gift:active { scale: .94; }
 
 /* Gold focus glow, kept at :where() specificity so dialog-specific colours win. */
 :where(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset,
-  .tree-gift, .rhythm-toggle, tiny-rhythm select, .music-card button, .room-companion):focus-visible {
+  .tree-gift, .music-card button, .room-companion):focus-visible {
   outline-color: #f6d58f;
   box-shadow: 0 0 0 4px #ffd98f2b, 0 0 18px #ffd98f59;
 }
@@ -167,65 +167,11 @@ body { animation: noel-page-enter .55s ease-out both; }
   will-change: transform, opacity;
 }
 
-/* ------------------------------------------------------------- bass meter -- */
-/* Lives inside .music-card when present (absolute overlay, no layout impact). */
-.bass-eq {
-  position: absolute;
-  right: 13px;
-  top: 8px;
-  z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  width: auto;
-  height: 13px;
-  padding: 0;
-  margin: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .35s ease;
-}
-.bass-eq[hidden] { display: none !important; }
-/* .music-card > :not(.sparkle-field) sets position:relative in styles.css;
-   this higher-specificity rule keeps the meter an out-of-flow overlay. */
-.music-card > span.bass-eq {
-  position: absolute;
-  left: auto; bottom: auto;
-  top: 8px; right: 13px;
-  z-index: 3;
-  width: auto;
-  height: 13px;
-  margin: 0;
-}
-html[data-tiny-rhythm="live"] .bass-eq { opacity: .92; }
-tiny-rhythm > .bass-eq { top: 5px; right: 9px; height: 11px; }
-.bass-eq i {
-  display: block;
-  width: 2.5px;
-  height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(to top, #e58bbe, #ffd58a 55%, #fff0c9);
-  box-shadow: 0 0 5px #ffd58a4d;
-  transform-origin: 50% 100%;
-  transform: scaleY(calc(.14 + var(--bass-energy, 0) * var(--eq-gain, .8)));
-  transition: transform .09s linear;
-  will-change: transform;
-}
-.bass-eq i:nth-child(1) { --eq-gain: .52; }
-.bass-eq i:nth-child(2) { --eq-gain: .78; }
-.bass-eq i:nth-child(3) { --eq-gain: 1; }
-.bass-eq i:nth-child(4) { --eq-gain: .64; }
-.bass-eq i:nth-child(5) { --eq-gain: .9; }
-.bass-eq i:nth-child(6) { --eq-gain: .56; }
-.bass-eq i:nth-child(7) { --eq-gain: .82; }
-
 /* ------------------------------------------ reduced motion / hidden page -- */
 html[data-page-hidden] .scene::before,
 html[data-page-hidden] .scene::after,
 html[data-page-hidden] .music-card::before { animation-play-state: paused !important; }
 html[data-page-hidden] .sparkle-burst { display: none; }
-html[data-page-hidden] .bass-eq { opacity: 0; }
 
 html[data-motion="reduce"] .motion-reveal {
   opacity: 1 !important;
@@ -235,12 +181,11 @@ html[data-motion="reduce"] .motion-reveal {
 html[data-motion="reduce"] :is(.room-art, .decor-preview) { transform: none !important; transition: none !important; }
 html[data-motion="reduce"] .scene::after { animation: none !important; opacity: .35; will-change: auto; }
 html[data-motion="reduce"] :is(.pill-button, .primary-button)::after { display: none; }
-html[data-motion="reduce"] .sparkle-burst { display: none; }
-html[data-motion="reduce"] .bass-eq { display: none !important; }
+html[data-motion="reduce"] .sparkle-burst { display: none !important; }
 html[data-motion="reduce"] :is(.pill-button, .primary-button):hover,
 html[data-motion="reduce"] :is(.music-card, .album-wish, .decor-choice, .decor-preset):is(:hover, :focus-visible) { transform: none; }
 html[data-motion="reduce"] .tree-gift:hover { translate: none; }
-html[data-motion="reduce"] :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .rhythm-toggle, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
+html[data-motion="reduce"] :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
 
 [data-lite] .scene::after { animation: none; opacity: .4; will-change: auto; }
 [data-lite] .sparkle-burst i { box-shadow: none; }
@@ -250,9 +195,8 @@ html[data-motion="reduce"] :is(.pill-button, .primary-button, .album-wish, .deco
   .motion-reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
   .scene::after { animation: none !important; will-change: auto; }
   .sparkle-burst { display: none; }
-  .bass-eq { display: none !important; }
   :is(.pill-button, .primary-button)::after { display: none; animation: none !important; }
   :is(.music-card, .album-wish, .decor-choice, .decor-preset):is(:hover, :focus-visible) { transform: none; }
   .tree-gift:hover { translate: none; }
-  :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .rhythm-toggle, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
+  :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
 }

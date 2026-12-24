@@ -38,8 +38,8 @@ try {
   await check('Tiny responds to a real click in the room',`document.querySelector('#tiny-room-message').textContent.includes('Nút trang trí')`);
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
     await api.viewport(width,height,width<500);
-    const result=await api.eval(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,stars:[...document.querySelectorAll('.journey-stars button')].every(e=>e.getBoundingClientRect().width>=44),rhythm:document.querySelector('tiny-rhythm').getBoundingClientRect().right<=innerWidth,treeHeight:document.querySelector('#room .tree-canvas').getBoundingClientRect().height,treeClear:document.querySelector('.tiny-room-note').getBoundingClientRect().top>=document.querySelector('.room-composition').getBoundingClientRect().bottom})`);
-    assert.ok(result.scrollWidth<=width && result.stars && result.rhythm && result.treeHeight>=130 && result.treeClear,JSON.stringify(result));layouts.push({width,height,...result});
+    const result=await api.eval(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,stars:[...document.querySelectorAll('.journey-stars button')].every(e=>e.getBoundingClientRect().width>=44),treeHeight:document.querySelector('#room .tree-canvas').getBoundingClientRect().height,treeClear:document.querySelector('.tiny-room-note').getBoundingClientRect().top>=document.querySelector('.room-composition').getBoundingClientRect().bottom})`);
+    assert.ok(result.scrollWidth<=width && result.stars && result.treeHeight>=130 && result.treeClear,JSON.stringify(result));layouts.push({width,height,...result});
   }
   await api.viewport(390,844,true);
   for(let i=0;i<6;i++){
@@ -59,22 +59,11 @@ try {
   await api.click('#close-wish');
   await api.until(`document.activeElement.id==='tree-gift-0'`);
   await check('Reading an album entry does not retrigger the finale',`!document.querySelector('#finale-dialog').open && document.activeElement.id==='tree-gift-0'`);
-  // The audio analysis never replaces or reconnects the shared audio element.
-  await api.eval(`window.originalAudio=document.querySelector('#audio')`);
-  await api.click('tiny-rhythm button');
-  await check('Rhythm control is opt-in and keeps the shared audio',`document.querySelector('tiny-rhythm button').getAttribute('aria-pressed')==='true' && document.querySelector('#audio')===originalAudio`);
-  await api.eval(`document.documentElement.dataset.motion='reduce'`);await delay(100);
-  await check('Reduced motion stops live bass transforms',`!document.documentElement.dataset.tinyRhythm && !document.querySelector('tiny-rhythm').frame`);
+  await check('Story controls bar was removed',`!document.querySelector('#story-prev,.story-continue,.story-controls')`);
   await api.click('#replay-finale');await api.until('document.querySelector("#finale-dialog").open');
   await api.click('#finale-reset');await api.until('!document.querySelector("#finale-dialog").open');
   await check('Rewrapping resets every star and the saved gift count',`!document.querySelector('.journey-stars .is-lit') && document.querySelector('#gift-counter').textContent.includes('0 / 6')`);
-  await api.run(async()=>{
-    const {bassLevel}=await import('./assets/tiny-rhythm.js');
-    const silent=new Uint8Array(512), low=new Uint8Array(512), high=new Uint8Array(512);
-    low.fill(255,1,5);high.fill(255,100,200);
-    window.bassTest={silent:bassLevel(silent,44100,1024),low:bassLevel(low,44100,1024),high:bassLevel(high,44100,1024)};
-  });
-  await check('Bass sampling responds to low frequencies and rejects treble-only data',`bassTest.silent===0 && bassTest.low===1 && bassTest.high===0`);
+  await check('Rhythm bounce bar was removed',`!document.querySelector('tiny-rhythm,.rhythm-toggle,.rhythm-level')`);
   assert.deepEqual(api.errors,[]);
   writeFileSync('artifacts/journey-report.json',JSON.stringify({complete:true,checks,layouts},null,2));
   console.log(`PASS ${checks.length} journey checks; no runtime exceptions`);

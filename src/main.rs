@@ -9,6 +9,7 @@ mod intro;
 mod lyrics;
 mod model;
 mod player;
+mod radio;
 mod room;
 mod settings;
 mod snow;

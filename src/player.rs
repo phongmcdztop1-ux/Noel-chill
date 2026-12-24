@@ -174,6 +174,19 @@ fn track_matches(
     tokens.iter().all(|token| hay.contains(token.as_str()))
 }
 
+fn radio_matches(track: &crate::radio::RadioTrack, tokens: &[String]) -> bool {
+    if tokens.is_empty() {
+        return true;
+    }
+    let hay = format!(
+        "{} {} {}",
+        fold(track.title),
+        fold(track.artist),
+        fold(track.license)
+    );
+    tokens.iter().all(|token| hay.contains(token.as_str()))
+}
+
 fn drawer_track_links(dialog: &HtmlDialogElement) -> Vec<HtmlElement> {
     let Ok(nodes) = dialog.query_selector_all(".noel-tracklist .track-link") else {
         return Vec::new();
@@ -188,6 +201,7 @@ fn drawer_track_links(dialog: &HtmlDialogElement) -> Vec<HtmlElement> {
 struct PlaylistDialogProps {
     dialog_ref: NodeRef,
     search_ref: NodeRef,
+    on_play: Callback<usize>,
 }
 
 /// Playlist drawer. It renders once and keeps its own filter state, so the
@@ -196,17 +210,28 @@ struct PlaylistDialogProps {
 fn PlaylistDialog(props: &PlaylistDialogProps) -> Html {
     let query = use_state(String::new);
     let active_tag = use_state(|| None::<&'static str>);
+    let library = use_state_eq(|| false);
     let needle = fold(&query);
     let selected = *active_tag;
+    let open_library = *library;
 
-    let filtered = use_memo((needle, selected), |(needle, tag)| {
-        let tokens: Vec<String> = needle.split_whitespace().map(str::to_string).collect();
-        NOEL_TRACKS
-            .iter()
-            .enumerate()
-            .filter_map(|(i, track)| track_matches(track, &tokens, *tag).then_some(i))
-            .collect::<Vec<usize>>()
-    });
+    let filtered = use_memo(
+        (needle, selected, open_library),
+        |(needle, tag, open_library)| {
+            let tokens: Vec<String> = needle.split_whitespace().map(str::to_string).collect();
+            if *open_library {
+                (0..crate::radio::TRACKS.len())
+                    .filter(|&i| radio_matches(&crate::radio::TRACKS[i], &tokens))
+                    .collect::<Vec<usize>>()
+            } else {
+                NOEL_TRACKS
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, track)| track_matches(track, &tokens, *tag).then_some(i))
+                    .collect::<Vec<usize>>()
+            }
+        },
+    );
     let tags = use_memo((), |_| {
         let mut out: Vec<&'static str> = Vec::new();
         for track in NOEL_TRACKS {
@@ -322,16 +347,38 @@ fn PlaylistDialog(props: &PlaylistDialogProps) -> Html {
     let closed = {
         let query = query.clone();
         let active_tag = active_tag.clone();
+        let library = library.clone();
         Callback::from(move |_: Event| {
             // Reopening always starts from the full, unfiltered notebook.
             query.set(String::new());
             active_tag.set(None);
+            library.set(false);
             // Native <dialog> fires close for the × button, ESC and backdrop paths.
             util::focus_id("open-playlist");
         })
     };
+    let show_suggestions = {
+        let library = library.clone();
+        let active_tag = active_tag.clone();
+        Callback::from(move |_: MouseEvent| {
+            library.set(false);
+            active_tag.set(None);
+        })
+    };
+    let show_library = {
+        let library = library.clone();
+        let active_tag = active_tag.clone();
+        Callback::from(move |_: MouseEvent| {
+            library.set(true);
+            active_tag.set(None);
+        })
+    };
 
-    let total = NOEL_TRACKS.len();
+    let total = if *library {
+        crate::radio::TRACKS.len()
+    } else {
+        NOEL_TRACKS.len()
+    };
     let shown = filtered.len();
     let cleared = query.is_empty() && selected.is_none();
 
@@ -339,40 +386,86 @@ fn PlaylistDialog(props: &PlaylistDialogProps) -> Html {
         <dialog ref={props.dialog_ref.clone()} id="playlist-dialog" class="playlist-dialog" aria-labelledby="playlist-title" onclose={closed} onclick={on_backdrop} onkeydown={on_keydown}>
             <div class="noel-playlist">
                 <header class="mp-playlist-head">
-                    <p class="eyebrow">{"SỔ GIAI ĐIỆU"}</p>
-                    <h2 id="playlist-title">{"Noel Việt cho mùa lễ 2026"}</h2>
-                    <p class="playlist-sub">{format!("{} gợi ý nghe cho mùa lễ 2026 · tuyển chọn thủ công, không phải bảng xếp hạng.", total)}</p>
+                    <p class="eyebrow">{if *library {"KHO NHẠC MỞ"} else {"SỔ GIAI ĐIỆU"}}</p>
+                    <h2 id="playlist-title">{if *library {"Bản thu giấy phép mở"} else {"Noel Việt cho mùa lễ 2026"}}</h2>
+                    <p class="playlist-sub">
+                        {if *library {
+                            format!("{} bản thu Creative Commons và Public domain từ Wikimedia Commons · ghi rõ tác giả và giấy phép.", crate::radio::TRACKS.len())
+                        } else {
+                            format!("{} gợi ý nghe cho mùa lễ 2026 · tuyển chọn thủ công, không phải bảng xếp hạng.", NOEL_TRACKS.len())
+                        }}
+                    </p>
                     <button id="close-playlist" class="dialog-close" type="button" aria-label="Đóng sổ giai điệu" onclick={close}>{"×"}</button>
                 </header>
                 <div class="mp-playlist-tools">
+                    <div class="playlist-sources" role="group" aria-label="Chọn nguồn nhạc">
+                        <button id="playlist-suggestions" type="button" class="mp-source" aria-pressed={(!*library).to_string()} onclick={show_suggestions}>{format!("Gợi ý nghe · {}", NOEL_TRACKS.len())}</button>
+                        <button id="playlist-library" type="button" class="mp-source" aria-pressed={(*library).to_string()} onclick={show_library}>{format!("Kho nhạc mở · {}", crate::radio::TRACKS.len())}</button>
+                    </div>
                     <label class="mp-search">
                         <span class="sr-only">{"Tìm bài hát, ca sĩ hoặc nhãn"}</span>
                         {icon_search()}
-                        <input id="playlist-search" ref={props.search_ref.clone()} type="search" value={(*query).clone()} oninput={on_search} placeholder="Tìm bài hát, ca sĩ hoặc nhãn…" autocomplete="off" spellcheck="false" aria-controls="noel-tracklist"/>
+                        <input id="playlist-search" ref={props.search_ref.clone()} type="search" value={(*query).clone()} oninput={on_search} placeholder={if *library {"Tìm bản thu, nghệ sĩ hoặc giấy phép…"} else {"Tìm bài hát, ca sĩ hoặc nhãn…"}} autocomplete="off" spellcheck="false" aria-controls="noel-tracklist"/>
                     </label>
-                    <div class="playlist-tags" role="group" aria-label="Lọc theo nhãn">
-                        <button type="button" class="mp-tag" aria-pressed={selected.is_none().to_string()} onclick={{
-                            let active_tag = active_tag.clone();
-                            Callback::from(move |_: MouseEvent| active_tag.set(None))
-                        }}>{"Tất cả"}</button>
-                        {for tags.iter().copied().map(|tag| {
-                            let pressed = selected == Some(tag);
-                            let active_tag = active_tag.clone();
-                            let onclick = Callback::from(move |_: MouseEvent| active_tag.set(Some(tag)));
-                            html! {
-                                <button type="button" class="mp-tag" aria-pressed={pressed.to_string()} onclick={onclick}>{tag}</button>
-                            }
-                        })}
-                    </div>
+                    if !*library {
+                        <div class="playlist-tags" role="group" aria-label="Lọc theo nhãn">
+                            <button type="button" class="mp-tag" aria-pressed={selected.is_none().to_string()} onclick={{
+                                let active_tag = active_tag.clone();
+                                Callback::from(move |_: MouseEvent| active_tag.set(None))
+                            }}>{"Tất cả"}</button>
+                            {for tags.iter().copied().map(|tag| {
+                                let pressed = selected == Some(tag);
+                                let active_tag = active_tag.clone();
+                                let onclick = Callback::from(move |_: MouseEvent| active_tag.set(Some(tag)));
+                                html! {
+                                    <button type="button" class="mp-tag" aria-pressed={pressed.to_string()} onclick={onclick}>{tag}</button>
+                                }
+                            })}
+                        </div>
+                    }
                     <p id="playlist-count" class="playlist-count" role="status" aria-live="polite" aria-atomic="true">
-                        {if cleared { format!("{total} gợi ý cho mùa lễ 2026") } else { format!("Hiển thị {shown} / {total} gợi ý") }}
+                        {if cleared {
+                            if *library { format!("{} bản thu giấy phép mở", crate::radio::TRACKS.len()) } else { format!("{} gợi ý cho mùa lễ 2026", NOEL_TRACKS.len()) }
+                        } else {
+                            format!("Hiển thị {shown} / {total} {}", if *library {"bản thu"} else {"gợi ý"})
+                        }}
                     </p>
                 </div>
                 if filtered.is_empty() {
                     <div id="playlist-empty" class="playlist-empty" role="status">
-                        <p>{"Chưa tìm thấy giai điệu nào khớp với lời bạn tìm. Thử một từ khóa khác, hoặc để sổ gợi ý vài bài nhé."}</p>
+                        <p>{if *library {"Chưa tìm thấy bản thu nào khớp. Thử tên bài, tác giả hoặc giấy phép khác nhé."} else {"Chưa tìm thấy giai điệu nào khớp với lời bạn tìm. Thử một từ khóa khác, hoặc để sổ gợi ý vài bài nhé."}}</p>
                         <button type="button" id="clear-playlist-filter" class="mp-clear" onclick={clear}>{"Xóa bộ lọc"}</button>
                     </div>
+                } else if *library {
+                    <ol id="noel-tracklist" class="noel-tracklist noel-tracklist-library" aria-label="Kho nhạc mở phát ngay">
+                        {for filtered.iter().copied().map(|i| {
+                            let track = &crate::radio::TRACKS[i];
+                            let dialog_ref = props.dialog_ref.clone();
+                            let on_play = props.on_play.clone();
+                            let play = Callback::from(move |_: MouseEvent| {
+                                on_play.emit(i);
+                                if let Some(dialog) = dialog_ref.cast::<HtmlDialogElement>() {
+                                    dialog.close();
+                                }
+                            });
+                            html! {
+                                <li>
+                                    <span class="track-number" aria-hidden="true">{format!("{:03}", i + 1)}</span>
+                                    <div class="track-copy">
+                                        <strong>{track.title}</strong>
+                                        <small>{track.artist}</small>
+                                        <em>{track.license}</em>
+                                        <p class="track-radio-meta">
+                                            <a class="track-source" href={track.license_url} target="_blank" rel="noopener noreferrer">{"Giấy phép ↗"}</a>
+                                            {" · "}
+                                            <a class="track-source" href={track.source_url} target="_blank" rel="noopener noreferrer">{"Nguồn Wikimedia Commons ↗"}</a>
+                                        </p>
+                                    </div>
+                                    <button type="button" class="track-link radio-play" onclick={play} aria-label={format!("Phát {} — {} ({})", track.title, track.artist, track.license)}>{"Phát ▶"}</button>
+                                </li>
+                            }
+                        })}
+                    </ol>
                 } else {
                     <ol id="noel-tracklist" class="noel-tracklist" aria-label="Gợi ý nhạc Noel">
                         {for filtered.iter().copied().map(|i| {
@@ -393,8 +486,16 @@ fn PlaylistDialog(props: &PlaylistDialogProps) -> Html {
                     </ol>
                 }
                 <footer class="mp-playlist-foot">
-                    <p class="noel-playlist-note">{"Danh sách gợi ý nghe, không phải bảng xếp hạng. Nút Nghe mở tìm kiếm YouTube ở tab mới và không đổi bài đang phát trong thiệp; kết quả có thể là bản cover. Muốn nghe ngay trong thiệp, hãy chọn tệp nhạc bạn có quyền sử dụng trong Tùy chỉnh. Mỗi lần bấm phát, bài trong thiệp bắt đầu lại từ giây 0."}</p>
-                    <a class="noel-playlist-all" href={youtube_search("nhạc Giáng sinh Việt Nam 2026 official")} target="_blank" rel="noopener noreferrer">{"Tìm thêm nhạc Noel Việt ↗"}</a>
+                    {if *library {
+                        html! { <p class="noel-playlist-note">{format!("{} bản thu do cộng đồng Wikimedia Commons chia sẻ theo giấy phép Creative Commons hoặc Public domain. Nút Phát truyền trực tiếp từ Wikimedia Commons nên cần mạng; tác giả và giấy phép được ghi ngay dưới mỗi bài. Khi phát bản thu từ kho, bài sẽ thay cho giai điệu đang nghe trong thiệp và có thể quay lại giai điệu Noel trong Tùy chỉnh.", crate::radio::TRACKS.len())}</p> }
+                    } else {
+                        html! { <p class="noel-playlist-note">{"Danh sách gợi ý nghe, không phải bảng xếp hạng. Nút Nghe mở tìm kiếm YouTube ở tab mới và không đổi bài đang phát trong thiệp; kết quả có thể là bản cover. Muốn nghe ngay trong thiệp, hãy chọn tệp nhạc bạn có quyền sử dụng trong Tùy chỉnh hoặc mở Kho nhạc mở. Mỗi lần bấm phát, bài trong thiệp bắt đầu lại từ giây 0."}</p> }
+                    }}
+                    {if *library {
+                        html! { <a class="noel-playlist-all" href="https://commons.wikimedia.org/wiki/Category:Audio_files_of_Christmas_carols" target="_blank" rel="noopener noreferrer">{"Khám phá thêm trên Wikimedia Commons ↗"}</a> }
+                    } else {
+                        html! { <a class="noel-playlist-all" href={youtube_search("nhạc Giáng sinh Việt Nam 2026 official")} target="_blank" rel="noopener noreferrer">{"Tìm thêm nhạc Noel Việt ↗"}</a> }
+                    }}
                 </footer>
             </div>
         </dialog>
@@ -965,6 +1066,49 @@ pub fn Player(props: &PlayerProps) -> Html {
             }
         })
     };
+    let play_radio = {
+        let audio_ref = props.audio_ref.clone();
+        let playing = props.playing.clone();
+        let blocked = props.blocked.clone();
+        let name = name.clone();
+        let artist = artist.clone();
+        let custom = custom.clone();
+        let lines = lines.clone();
+        let offset = offset.clone();
+        let current = current.clone();
+        let total = total.clone();
+        let object_url = object_url.clone();
+        let generation = generation.clone();
+        let toast = props.toast.clone();
+        Callback::from(move |index: usize| {
+            let Some(track) = crate::radio::TRACKS.get(index) else {
+                return;
+            };
+            let Some(audio) = audio_ref.cast::<HtmlAudioElement>() else {
+                return;
+            };
+            let _ = audio.pause();
+            audio.set_src(track.audio_url);
+            audio.load();
+            if let Some(url) = object_url.borrow_mut().take() {
+                let _ = Url::revoke_object_url(&url);
+            }
+            *generation.borrow_mut() += 1;
+            name.set(track.title.to_string());
+            artist.set(format!("{} · {}", track.artist, track.license));
+            custom.set(true);
+            lines.set(Rc::new(vec![]));
+            offset.set(0.0);
+            current.set(0.0);
+            total.set(0.0);
+            blocked.set(false);
+            play_audio(audio, playing.clone(), blocked.clone());
+            toast.emit(format!(
+                "Đang phát bản thu giấy phép mở: {} — {} ({}).",
+                track.title, track.artist, track.license
+            ));
+        })
+    };
     let heading_label = if artist.trim().is_empty() {
         (*name).clone()
     } else {
@@ -1028,7 +1172,7 @@ pub fn Player(props: &PlayerProps) -> Html {
             <input ref={file_ref} id="audio-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.opus" hidden={true} onchange={on_file}/>
             <input ref={lrc_ref} id="lyrics-file" type="file" accept=".lrc,.txt,text/plain" hidden={true} onchange={on_lrc}/>
         </dialog>
-        <PlaylistDialog dialog_ref={playlist_ref} search_ref={search_ref} />
+        <PlaylistDialog dialog_ref={playlist_ref} search_ref={search_ref} on_play={play_radio} />
         </>
     }
 }

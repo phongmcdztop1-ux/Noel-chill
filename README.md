@@ -46,7 +46,7 @@ Kiểm tra UI tùy chọn cần Chrome và Node 22 trở lên (WebSocket tích h
 export CHROME_BIN="/duong/dan/toi/chrome"   # PowerShell: $env:CHROME_BIN = 'C:\...\chrome.exe'
 export NOEL_GPU=1
 export NOEL_URL=http://127.0.0.1:8080/
-for suite in decor tiny-collection intro-motion journey rhythm tree-render foliage solid-tree tree-gifts winter resilience site-audit ui responsive; do
+for suite in decor tiny-collection intro-motion journey radio tree-render foliage solid-tree tree-gifts winter resilience site-audit ui responsive; do
   node "tests/$suite.mjs" || break
 done
 node tests/species-geometry.mjs
@@ -124,7 +124,7 @@ Mỗi lời chúc có **Lưu ảnh thiệp** và **Chia sẻ thiệp**; đoạn 
 
 ## Nhạc cho mùa Giáng sinh 2026
 
-Đối chiếu lần cuối: **23/12/2026**. `NOEL_TRACKS` trong `src/model.rs` hiện có
+Đối chiếu lần cuối: **24/12/2026**. `NOEL_TRACKS` trong `src/model.rs` hiện có **42 mục gợi ý** (liên kết tìm kiếm YouTube, không nhúng bản thu). `src/radio.rs` có **259 bản thu giấy phép mở** lấy từ các danh mục audio Giáng sinh trên Wikimedia Commons (Public domain, CC0, CC BY, CC BY-SA); mỗi mục lưu tác giả, giấy phép, liên kết giấy phép và trang nguồn Commons. Nút **Phát** truyền trực tiếp từ `upload.wikimedia.org` nên cần mạng; nguồn có thể thay đổi hoặc gỡ tệp. Đây là bản ghi do cộng đồng tải lên, không phải bản thu chính thức của nghệ sĩ.
 **42 mục**: 30 mục cũ được giữ nguyên (20 mục gốc + 10 mục bổ sung đợt trước)
 và **12 mục mới** (8 mục tiếng Việt/người Việt, 4 mục quốc tế 2026 được gắn rõ
 nhãn `QUỐC TẾ 2026`).
