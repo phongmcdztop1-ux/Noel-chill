@@ -134,6 +134,7 @@ const CSS = `
 #snowball-game.snowball-game .snowball-status:empty::before{opacity:.4}
 #snowball-game.snowball-game .snowball-break{display:none}
 #snowball-game.snowball-game[data-round-over="1"] .snowball-corner{color:#d7e6ef}
+#snowball-game.snowball-game[data-banner="1"] .snowball-corner{opacity:0;visibility:hidden}
 @container snowball (min-width:480px){
   #snowball-game.snowball-game .snowball-perk-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -2484,7 +2485,10 @@ function createGame(root, shell) {
   }
 
   function drawBanner(g, reduce) {
-    if (S.phase === 'over') return;
+    if (S.phase === 'over') {
+      if (root.dataset.banner) delete root.dataset.banner;
+      return;
+    }
     let text = '', sub = '', rgb = '255,213,138', alpha = 0, pop = 1;
     if (S.phase === 'perk') {
       text = `Hết đợt ${S.wave}!`;
@@ -2498,7 +2502,11 @@ function createGame(root, shell) {
       pop = reduce ? 1 : 1 + 0.07 * Math.sin(Math.min(1, t / 0.3) * Math.PI);
       text = b.text; sub = b.sub; rgb = b.color || '255,213,138';
     }
-    if (!text || alpha <= 0.01) return;
+    if (!text || alpha <= 0.01) {
+      if (root.dataset.banner) delete root.dataset.banner;
+      return;
+    }
+    if (root.dataset.banner !== '1') root.dataset.banner = '1';
     const w = view.w, kk = k;
     const fs = Math.max(14, 19 * kk);
     const ss = Math.max(9, 11 * kk);
@@ -2864,7 +2872,7 @@ function createGame(root, shell) {
       'data-mounted', 'data-throws', 'data-hits', 'data-score', 'data-round-over', 'data-roundover',
       'data-targets', 'data-aim', 'data-best', 'data-combo', 'data-streak', 'data-multiplier',
       'data-wave', 'data-cycle', 'data-wave-throws', 'data-wave-target', 'data-lives', 'data-max-lives',
-      'data-shield', 'data-misses', 'data-phase', 'data-roles', 'data-offers', 'data-perks',
+      'data-shield', 'data-misses', 'data-phase', 'data-roles', 'data-offers', 'data-perks', 'data-banner',
     ]) root.removeAttribute(attr);
     if (root.firstElementChild === shell) root.replaceChildren();
     try { if (root.__snowball === api) delete root.__snowball; } catch { /* ignore */ }

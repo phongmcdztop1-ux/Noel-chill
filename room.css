@@ -1086,9 +1086,9 @@ room-decorator { display: contents; }
     width: max-content;
     max-width: 98%;
     gap: 0;
-    padding: 2px 3px;
-    font-size: clamp(.43rem, 2.6cqw, .54rem);
-    line-height: 1.2;
+    padding: 1px 3px;
+    font-size: clamp(.47rem, 2.85cqw, .56rem);
+    line-height: 1.15;
     letter-spacing: 0;
     text-align: center;
     white-space: normal;

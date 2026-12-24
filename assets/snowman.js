@@ -198,6 +198,20 @@ function summarizeConfig(config) {
   return `${body}, ${hat}, khăn ${lowerFirst(scarf)}, tay ${lowerFirst(arms)}${extraPart}`;
 }
 
+function cardSubtitle(config) {
+  const body = OPTION_LABELS.body.get(config.body) || String(config.body || '');
+  const hat = OPTION_LABELS.hat.get(config.hat) || String(config.hat || '');
+  const scarf = OPTION_LABELS.scarf.get(config.scarf) || String(config.scarf || '');
+  const arms = OPTION_LABELS.arms.get(config.arms) || String(config.arms || '');
+  const extras = (Array.isArray(config.extras) ? config.extras : [])
+    .map(value => EXTRA_LABELS.get(value) || value);
+  let extraPart = 'Không phụ kiện';
+  if (extras.length === 1) extraPart = extras[0];
+  else if (extras.length === 2) extraPart = `${extras[0]} & ${extras[1]}`;
+  else if (extras.length > 2) extraPart = `${extras.length} phụ kiện`;
+  return `${body} · ${hat} · ${scarf} · ${arms} · ${extraPart}`;
+}
+
 function randomFrom(list) {
   const index = clamp(Math.floor(Math.random() * list.length), 0, list.length - 1);
   return list[index];
@@ -885,7 +899,7 @@ class SnowmanStudio extends HTMLElement {
       title: prefs.title,
       note: prefs.note,
       theme: prefs.theme,
-      subtitle: summarizeConfig(config),
+      subtitle: cardSubtitle(config),
       dateText: `Noël ${new Date().getFullYear()}`,
       unlockedCount: unlocked.size,
       unlockedTotal: UNLOCKABLES.length,
