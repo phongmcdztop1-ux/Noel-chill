@@ -10,7 +10,8 @@ Thiệp Giáng sinh chạy hoàn toàn trên trình duyệt, viết bằng Rust 
 - Phòng gồm góc đọc sách, cây và trình phát. Trên màn hẹp, người xem cuộn dọc để tới các điều khiển. Kéo ngang hoặc dùng phím mũi tên để xoay cây, Home để đặt lại góc. Mở đủ sáu món quà sẽ hiện album.
 - Nhạc mặc định là Dáng Xinh. Danh sách 42 gợi ý mở tìm kiếm YouTube. Tùy chọn nhạc cho phép chọn tệp riêng và nhập lời LRC. Tiny có thể nhảy theo nhịp phân tích tại máy, không cần micro.
 - Cánh cửa gỗ trong phòng mở ra **sân tuyết đêm**: cảnh nền 2D nhiều lớp (núi, hồ băng, cabin, đèn lồng, cây thông phủ tuyết) hoà cùng bầu trời cực quang động vẽ trên canvas, sao băng, tuyết rơi và những đốm lấp lánh. Có thể về lại căn phòng bất cứ lúc nào mà không mất nhạc đang phát.
-- Ngoài sân có **Xưởng người tuyết 3D**: ba quả cầu tuyết và từng bộ phận (mắt, cúc áo, mũi cà rốt, nụ cười, cành tay, khuy áo, mũ, khăn, phụ kiện) là các lưới WebGL riêng được ghép dần theo từng bước. Chọn 4 dáng người, 5 kiểu mũ, 5 khăn, 3 kiểu tay và 5 phụ kiện, xoay ngắm, **Gói lại** để xem dựng, **Lưu ảnh** ra PNG. Khi máy không có WebGL, xưởng tự chuyển sang bản Canvas2D và ghi rõ chế độ đang dùng.
+- Ngoài sân có **Xưởng người tuyết 3D**: ba quả cầu tuyết và từng bộ phận (mắt, cúc áo, mũi cà rốt, nụ cười, cành tay, khuy áo, mũ, khăn, phụ kiện) là các lưới WebGL riêng được ghép dần theo từng bước. Chọn **8 dáng**, **6 kiểu mũ**, **6 khăn**, 3 kiểu tay và **12 phụ kiện**, xoay ngắm, **Gói lại** để xem dựng, **Lưu ảnh** ra PNG. Chín món sưu tầm (mũ ông già Noel, khăn cầu vồng và bảy phụ kiện) mở khoá bằng tiến trình chơi: mở quà, tìm sao, gửi lời ước, lập kỷ lục ném tuyết và tạo card kỉ niệm. Khi máy không có WebGL, xưởng tự chuyển sang bản Canvas2D và ghi rõ chế độ đang dùng.
+- **Card kỉ niệm** trong xưởng người tuyết vẽ ảnh 1.080 × 1.350 ngay trên máy: ba tông màu (Cực quang, Ấm cúng, Đêm sao), tiêu đề và lời nhắn tiếng Việt tự xuống dòng, khung kem viền vàng quanh người tuyết, ngày tháng và huy hiệu bộ sưu tập. Lưu PNG về máy, không gửi ảnh đi đâu; mẫu đã chọn được ghi nhớ trên trình duyệt.
 - **Trò chơi ném tuyết** tám lượt vào ba chiếc đèn lồng, có ngắm bằng chuột/chạm hoặc phím, điểm, chuỗi trúng liên tiếp và kỷ lục lưu trên máy. Ngoài ra còn **săn sáu ngôi sao ẩn** trong cảnh và **thả lời ước** lên cực quang (tối đa 8 lời, chỉ lưu trên trình duyệt này).
 - **Xưởng căn phòng** (nút *Trang trí phòng*) có **220 mẫu đồ SVG nội tuyến** chia năm nhóm — Nội thất, Ánh sáng, Chăn gối & Rèm, Trang trí, Lễ hội — kèm tìm kiếm, lọc nhóm, ba bộ bày sẵn (Ấm cúng, Lễ hội, Tối giản), kéo thả, phím mũi tên, phóng to/thu nhỏ, xoay, lật, đổi lớp, nhân bản, xóa. Bố cục đã lưu hiện thành lớp trang trí phía sau nội dung phòng và không chặn thao tác. Toàn bộ mẫu là hình tự vẽ, không tải tài nguyên ngoài; nguồn tham khảo ghi ở `docs/room-decor-research.md`.
 - Ứng dụng dùng WebGL và có phương án Canvas2D. Sau khi service worker lưu giao diện, có thể mở lại thiệp khi mất mạng. Nhạc và liên kết bên ngoài vẫn có thể cần mạng.
@@ -50,7 +51,7 @@ Kiểm tra UI tùy chọn cần Chrome và Node 22 trở lên (WebSocket tích h
 export CHROME_BIN="/duong/dan/toi/chrome"   # PowerShell: $env:CHROME_BIN = 'C:\...\chrome.exe'
 export NOEL_GPU=1
 export NOEL_URL=http://127.0.0.1:8080/
-for suite in decor tiny-collection outdoor room-decor intro-motion journey radio tree-render foliage solid-tree tree-gifts winter resilience site-audit ui responsive; do
+for suite in decor tiny-collection outdoor snowman-collection room-decor intro-motion journey radio tree-render foliage solid-tree tree-gifts winter resilience site-audit ui responsive; do
   node "tests/$suite.mjs" || break
 done
 node tools/check-models.mjs                 # 220 mẫu phòng, 44 mẫu mỗi nhóm, không trùng id/tên
@@ -76,26 +77,26 @@ node tools/ohmyrust.mjs gate --receipt
 node tools/ohmyrust.mjs inspect
 ```
 
-`.ohmyrust/project.json` đặt Clippy cho WASM và chạy unit test trên máy phát triển, mỗi lần một luồng Cargo. Các báo cáo cục bộ của OhMyRust không đưa vào Git. Kiểm tra `degraded_steps` để biết công cụ còn thiếu. Ba khối `extern` nối Rust với JavaScript khiến biên nhận có thể ghi `tainted` dù các bước đều đạt. Cần kiểm tra riêng các luồng trình duyệt. Gói skill, MCP và CLI chỉ dùng lúc phát triển.
+`.ohmyrust/project.json` đặt Clippy cho WASM và chạy unit test trên máy phát triển, mỗi lần một luồng Cargo. Các báo cáo cục bộ của OhMyRust không đưa vào Git. Kiểm tra `degraded_steps` để biết công cụ còn thiếu. Rust không còn `extern` nội tuyến: các lời gọi JavaScript đi qua `globalThis.__noelBridge` do `assets/rust-bridge.js` gán (tải trong `index.html` trước ứng dụng), dùng `js_sys::Reflect`/`Function` và `Promise`; nhờ vậy biên nhận OhMyRust không còn bị đánh dấu `tainted`. Cần kiểm tra riêng các luồng trình duyệt. Gói skill, MCP và CLI chỉ dùng lúc phát triển.
 
 ### Phạm vi kiểm tra và rủi ro còn lại
 
 | Ưu tiên | Phần rà soát | Cách kiểm tra và giới hạn |
 | --- | --- | --- |
-| P1 | Hành trình, bàn phím, mobile | `journey` kiểm tra trả tiêu điểm về đúng sao trong `src/room.rs`; `ui` kiểm tra quà trên cây, album và cá nhân hóa. `responsive` đo mười vùng chạm chính 44 px (nút quay lại 44 × 32 px) và sáu hộp quà 44 px, xoay, đổi kích thước, chữ 200% và lời dài. `intro-motion` kiểm tra phím điều hướng danh sách nhạc và việc hộp thoại vừa ở năm kích thước màn hình. |
+| P1 | Hành trình, bàn phím, mobile | `journey` kiểm tra trả tiêu điểm về đúng sao trong `src/room/`; `ui` kiểm tra quà trên cây, album và cá nhân hóa. `responsive` đo mười vùng chạm chính 44 px (nút quay lại 44 × 32 px) và sáu hộp quà 44 px, xoay, đổi kích thước, chữ 200% và lời dài. `intro-motion` kiểm tra phím điều hướng danh sách nhạc và việc hộp thoại vừa ở năm kích thước màn hình. |
 | P1 | Cập nhật ngoại tuyến | `sw.js` dùng chung yêu cầu tải khi HTML và JS tham chiếu cùng mô-đun. `site-audit` kiểm tra manifest, metadata, tệp JS/WASM, rồi xóa HTTP cache trong hồ sơ thử và mở lại ngoại tuyến. MP3 không nằm trong danh sách tải trước. |
 | P1 | Quyền riêng tư và dữ liệu | `winter` kiểm tra ảnh lỗi, chú thích dạng văn bản, cảm biến và trình duyệt thiếu `createImageBitmap`. `resilience` thử dữ liệu hỏng, lỗi lưu và đo chữ khi xuất PNG. HTTPS chỉ là điều kiện định dạng; máy chủ nhạc bên ngoài có thể nhận yêu cầu từ trình duyệt người xem. Không đưa địa chỉ nhạc riêng tư vào liên kết. |
 | P2 | Chuyển động và tải máy | `story.css` đặt kích thước nút quay lại sau các quy tắc màn thấp. `room.css` và `assets/winter.js` dùng `#still` cho sáu hình động. `tree-render`, `tree-gifts`, `foliage`, `solid-tree` kiểm tra WebGL, Canvas2D, phục hồi và vị trí quà. Các phép đo CPU trong `winter-baseline` cần Linux. |
-| P1 | Sân tuyết và xưởng trang trí | `outdoor` mở cửa từ phòng, kiểm tra cực quang và hiệu ứng tuyết/lấp lánh có khung hình thật, săn đủ sáu sao, thả lời ước (kể cả chuỗi giống HTML), người tuyết WebGL Canvas2D/WebGL, gói lại, ảnh PNG, vòng chơi ném tuyết 8 lượt, quay về phòng giữ nhạc, nạp lại trạng thái và bố cục 390 × 844 / 844 × 390 / 768 × 1024. `room-decor` kiểm tra 220 mẫu, lọc/tìm kiếm, thêm/kéo/phím/công cụ/preset, lưu và nạp lại, dữ liệu hỏng/độc hại, chặn lưu và hộp thoại từ 320 × 568 đến 1440 × 900. |
+| P1 | Sân tuyết và xưởng trang trí | `outdoor` mở cửa từ phòng, kiểm tra cực quang và hiệu ứng tuyết/lấp lánh có khung hình thật, săn đủ sáu sao, thả lời ước (kể cả chuỗi giống HTML), người tuyết WebGL Canvas2D/WebGL, gói lại, ảnh PNG, vòng chơi ném tuyết 8 lượt, quay về phòng giữ nhạc, nạp lại trạng thái và bố cục 390 × 844 / 844 × 390 / 768 × 1024. `snowman-collection` kiểm tra tám dáng, đồ mở khoá theo tiến trình (lưu cũ, sự kiện `noel:progress`, chặn lưu), hộp thoại card kỉ niệm 1.080 × 1.350, đổi tông/tiêu đề, lưu PNG, ghi `{ cards }` một lần mỗi lần lưu và bố cục điện thoại/màn ngang. `room-decor` kiểm tra 220 mẫu, lọc/tìm kiếm, thêm/kéo/phím/công cụ/preset, lưu và nạp lại, dữ liệu hỏng/độc hại, chặn lưu và hộp thoại từ 320 × 568 đến 1440 × 900. |
 | P2 | Độ phủ | Các phép đo DOM và PNG không đánh giá được cảm nhận về màu sắc, nét chữ, độ khớp nhạc hoặc cách đọc của trình đọc màn hình. Khi phát hành lớn, kiểm tra thêm Safari/iOS, Firefox, bàn phím ảo, chia sẻ hệ thống và điện thoại thật. Chưa có kiểm thử trên thiết bị thật cho WebGL yếu, cảm ứng đa điểm hoặc trình đọc màn hình. |
 
 ## Nội dung và lưu trữ
 
 Nút **Viết thiệp của bạn** chỉ có trong phòng quà, sau phần mở đầu. Trình chỉnh có tên người gửi/nhận, chữ ký, mười lời dẫn, sáu tiêu đề/lời chúc, tên/nghệ sĩ/địa chỉ nhạc và lệch lời. Xem trước đủ sáu thiệp rồi chọn **Áp dụng và lưu**. Khôi phục mặc định chỉ thay bản xem trước, cần áp dụng để lưu. Có thể xuất/nhập tệp `.noel` định dạng văn bản có phiên bản; nội dung sai không thay bản hiện có.
 
-`src/config.rs` chứa cấu trúc và giới hạn: tên 80 ký tự, chữ ký 120, mỗi lời dẫn 300, tiêu đề 100, mỗi lời chúc 1.200, tổng dữ liệu mã hóa tối đa 24 KB. Mặc định lấy tập trung từ `src/model.rs`. Văn bản được render an toàn bởi Yew, không chèn HTML. Nhạc ngoài chỉ nhận địa chỉ HTTPS công khai; người nhận cần truy cập được địa chỉ đó.
+`src/config.rs` chứa cấu trúc và giới hạn: tên 80 ký tự, chữ ký 120, mỗi lời dẫn 300, tiêu đề 100, mỗi lời chúc 1.200, tổng dữ liệu mã hóa tối đa 24 KB. Mặc định lấy tập trung từ `src/model/`. Văn bản được render an toàn bởi Yew, không chèn HTML. Nhạc ngoài chỉ nhận địa chỉ HTTPS công khai; người nhận cần truy cập được địa chỉ đó.
 
-Ứng dụng dùng các khóa localStorage `noel-content-v1` (nội dung đã áp dụng), `noel-tree-v1` (thiết kế cây đã hoàn tất), `noel-room-decor-v1` (bố cục trang trí phòng, tối đa 60 món), `noel-snowman-v1` (dáng người tuyết), `noel-snowball-best-v1` (kỷ lục ném tuyết), `noel-outdoor-stars-v1` (sáu sao đã tìm), `noel-aurora-wishes-v1` (tối đa 8 lời ước), `noel-keepsakes-v1` (ảnh, thư, điều ước), `noel-opened-gifts-v1` (quà đã mở) và `noel-volume-v1` (âm lượng bài hát). Dữ liệu phòng, người tuyết và sân tuyết chỉ nằm trên trình duyệt này, không đi kèm liên kết thiệp, tệp `.noel` hay ảnh xuất; mọi giá trị đọc lên đều được kiểm tra id, tọa độ, kích thước và làm sạch trước khi dùng. Hiệu ứng âm thanh mặc định tắt. Hoạt ảnh mặc định bật; nút ở màn đầu hoặc Kỷ niệm → Âm và hình giảm chuyển động và lưu vào `noel-motion-v1`. Lựa chọn này điều khiển `data-motion` riêng, không tự lấy từ hệ điều hành. Máy tối đa 2 luồng/2 GB RAM hoặc bật tiết kiệm dữ liệu giảm hiệu ứng phụ. Giá trị `noel-effects-v1` từ bản cũ được bỏ qua. Khi lưu bị chặn, ứng dụng tiếp tục chạy tạm và báo đúng trạng thái. **Gói lại quà** bắt đầu lượt mới, giữ nội dung, kỷ niệm và thiết kế cây.
+Ứng dụng dùng các khóa localStorage `noel-content-v1` (nội dung đã áp dụng), `noel-tree-v1` (thiết kế cây đã hoàn tất), `noel-room-decor-v1` (bố cục trang trí phòng, tối đa 60 món), `noel-snowman-v1` (dáng người tuyết), `noel-snowman-card-v1` (mẫu card kỉ niệm: tiêu đề, lời nhắn, tông màu), `noel-snowman-stats-v1` (số card đã tạo), `noel-snowball-best-v1` (kỷ lục ném tuyết), `noel-outdoor-stars-v1` (sáu sao đã tìm), `noel-aurora-wishes-v1` (tối đa 8 lời ước), `noel-keepsakes-v1` (ảnh, thư, điều ước), `noel-opened-gifts-v1` (quà đã mở) và `noel-volume-v1` (âm lượng bài hát). Dữ liệu phòng, người tuyết và sân tuyết chỉ nằm trên trình duyệt này, không đi kèm liên kết thiệp, tệp `.noel` hay ảnh xuất; mọi giá trị đọc lên đều được kiểm tra id, tọa độ, kích thước và làm sạch trước khi dùng. Hiệu ứng âm thanh mặc định tắt. Hoạt ảnh mặc định bật; nút ở màn đầu hoặc Kỷ niệm → Âm và hình giảm chuyển động và lưu vào `noel-motion-v1`. Lựa chọn này điều khiển `data-motion` riêng, không tự lấy từ hệ điều hành. Máy tối đa 2 luồng/2 GB RAM hoặc bật tiết kiệm dữ liệu giảm hiệu ứng phụ. Giá trị `noel-effects-v1` từ bản cũ được bỏ qua. Khi lưu bị chặn, ứng dụng tiếp tục chạy tạm và báo đúng trạng thái. **Gói lại quà** bắt đầu lượt mới, giữ nội dung, kỷ niệm và thiết kế cây.
 
 Liên kết tạo theo địa chỉ đang mở, nội dung nằm ở fragment `#card=…`, không cần backend hay upload. Người có link đọc được nội dung; nhạc và tệp lời chọn từ máy không tự đi kèm. Link từ localhost chỉ dùng được trên máy đó. Áp dụng nội dung xóa fragment để bản local không bị link cũ ghi đè sau khi tải lại. Các nền tảng chat chỉ thấy metadata và hình mặc định; fragment không tạo preview cá nhân. Dự án không tự đăng nội dung hay gửi liên kết cho ai.
 
@@ -115,25 +116,25 @@ Mỗi lời chúc có **Lưu ảnh thiệp** và **Chia sẻ thiệp**; đoạn 
 
 ## Cấu trúc và tài nguyên
 
-- `src/main.rs` quản lý cảnh, chuyển cảnh và trình phát nhạc dùng chung.
+- `src/main.rs` + `src/app/` quản lý cảnh, chuyển cảnh, toast và trình phát nhạc dùng chung.
 - `intro.rs`, `art.rs`: lời dẫn, giữ quà, Tiny SVG và làng mùa đông.
-- `room.rs`, `tree.rs`, `snow.rs`: điều phối quà/dialog/finale, tương tác cây + nút HTML và tuyết.
+- `room.rs` + `src/room/`, `tree.rs` + `src/tree/`, `snow.rs`: điều phối quà/dialog/finale, tương tác cây + nút HTML và tuyết.
 - `decor.rs`, `tree_design.rs`: xưởng sáu bước, bộ lựa chọn, dữ liệu có phiên bản và validation.
-- `crown.rs`, `foliage.rs`: Rust tính biên dạng 12 tán cây, cành, thân, lá kim, sương giá và sáu móc treo quà. `gift_layout.rs` chiếu tọa độ và tách vùng chạm khi các món quà chồng lên nhau. `tree_render.rs` chuyển các bộ đệm qua wasm-bindgen. `tree_scene.js` còn giữ thông số loài, bề mặt đặt đồ trang trí, ánh LED, WebGL/Canvas2D, chuyển động, phục hồi context và xuất ảnh cây.
+- `crown.rs`, `foliage.rs`: Rust tính biên dạng 12 tán cây, cành, thân, lá kim, sương giá và sáu móc treo quà. `gift_layout.rs` chiếu tọa độ và tách vùng chạm khi các món quà chồng lên nhau. `tree_render.rs` gọi cầu JavaScript `globalThis.__noelBridge` (qua `js_sys`, không còn `extern`/inline JS); `assets/rust-bridge.js` gộp `assets/tree-bridge.js` (dẫn lại `src/tree_scene.js`) và `assets/export-bridge.js` (tải văn bản, sao chép liên kết, xuất card). `tree_scene.js` giữ thông số loài, bề mặt đặt đồ trang trí, ánh LED, WebGL/Canvas2D, chuyển động, phục hồi context và xuất ảnh cây; Trunk sao chép nó vào `dist/src/tree_scene.js` qua `data-target-path="src"`.
 - `assets/winter.js` quản lý ảnh, thư, cầu tuyết, Tiny và chế độ ngắm cây. `assets/winter-audio.js` tạo âm thanh bằng Web Audio. `winter.css` nối màu của bộ phối với xưởng, phòng và các bảng điều khiển.
 - `outdoor.rs`, `outdoor.css`, `assets/outdoor.js`: cảnh sân tuyết và các thẻ nội dung; `assets/aurora.js` vẽ cực quang, sao, sao băng trên canvas; `assets/outdoor-fx.js` vẽ tuyết rơi và đốm lấp lánh (tôn trọng `data-motion="reduce"`). Ảnh nền là `assets/outdoor-landscape.svg`, cửa gỗ là `assets/room-door.svg` — đều là SVG tự vẽ.
-- `assets/snowman.js` + `snowman.css`: bộ điều khiển xưởng người tuyết; `assets/snowman-engine.js` chọn engine, `assets/snowman-webgl.js` là trình dựng WebGL1 với shader riêng, `assets/snowman-geometry.js`, `assets/snowman-parts-body.js`, `assets/snowman-parts-outfit.js` dựng các lưới rời, `assets/snowman-fallback.js` là bản Canvas2D dự phòng. Hợp đồng nội bộ ở `docs/SNOWMAN-ENGINE-CONTRACT.md`.
+- `assets/snowman.js` + `snowman.css`: bộ điều khiển xưởng người tuyết; `assets/snowman-engine.js` chọn engine, `assets/snowman-webgl.js` là trình dựng WebGL1 với shader riêng, `assets/snowman-geometry.js`, `assets/snowman-parts-body.js`, `assets/snowman-parts-outfit.js` dựng các lưới rời, `assets/snowman-fallback.js` là bản Canvas2D dự phòng, `assets/snowman-unlocks.js` tính mở khoá từ tiến trình chơi và `assets/snowman-card.js` vẽ card kỉ niệm 1.080 × 1.350. Hợp đồng nội bộ ở `docs/SNOWMAN-ENGINE-CONTRACT.md`.
 - `assets/snowball.js` tự gắn vào thẻ trò chơi ném tuyết và tự chèn CSS của nó. `assets/room-models.js` gộp `assets/models-furniture.js`, `models-lighting.js`, `models-textiles.js`, `models-decor.js`, `models-festive.js` (44 mẫu SVG mỗi nhóm). `assets/room-decor-state.js`, `assets/room-decor.js`, `room-decor.css` là trạng thái, giao diện và style của xưởng căn phòng. Hợp đồng tích hợp chung ở `docs/WINTER-EXPANSION-CONTRACT.md`; `tools/check-models.mjs` kiểm tra catalog mẫu.
 - `decor.css`: bố cục xưởng vừa màn hình, khung xem, bộ lựa chọn và giao diện điện thoại/màn ngang thấp.
-- `player.rs`, `lyrics.rs`: audio, seek và parse/đồng bộ lời.
-- `config.rs`, `settings.rs`, `export.rs`: nội dung, cá nhân hóa/liên kết và xuất ảnh.
+- `player.rs` + `src/player/`, `lyrics.rs`: audio, seek và parse/đồng bộ lời.
+- `config.rs`, `settings.rs` + `src/settings/`, `export.rs`: nội dung, cá nhân hóa/liên kết và xuất ảnh. `src/radio.rs` + `src/radio/` chứa 259 bản thu; `src/model.rs` + `src/model/` chứa dữ liệu gốc.
 
 - `room.css`, `player.css`, `story.css`, `share.css`, `motion.css` và `a11y.css` điều khiển từng phần giao diện. CSS của player được nhúng qua Rust. `assets/` chứa nhạc, hình và phông chữ kèm giấy phép.
 - Khi push lên `main`, GitHub Actions kiểm tra Rust, build Trunk, gắn mã commit vào phiên bản cache của `sw.js` và triển khai GitHub Pages. `target/`, `dist/` và `artifacts/` được tạo lại khi build hoặc kiểm thử.
 
 ## Nhạc cho mùa Giáng sinh 2026
 
-Đối chiếu lần cuối: **24/12/2026**. `NOEL_TRACKS` trong `src/model.rs` hiện có **42 mục gợi ý** (liên kết tìm kiếm YouTube, không nhúng bản thu). `src/radio.rs` có **259 bản thu giấy phép mở** lấy từ các danh mục audio Giáng sinh trên Wikimedia Commons (Public domain, CC0, CC BY, CC BY-SA); mỗi mục lưu tác giả, giấy phép, liên kết giấy phép và trang nguồn Commons. Nút **Phát** truyền trực tiếp từ `upload.wikimedia.org` nên cần mạng; nguồn có thể thay đổi hoặc gỡ tệp. Đây là bản ghi do cộng đồng tải lên, không phải bản thu chính thức của nghệ sĩ.
+Đối chiếu lần cuối: **24/12/2026**. `NOEL_TRACKS` trong `src/model/tracks.rs` hiện có **42 mục gợi ý** (liên kết tìm kiếm YouTube, không nhúng bản thu). `src/radio/` có **259 bản thu giấy phép mở** lấy từ các danh mục audio Giáng sinh trên Wikimedia Commons (Public domain, CC0, CC BY, CC BY-SA); mỗi mục lưu tác giả, giấy phép, liên kết giấy phép và trang nguồn Commons. Nút **Phát** truyền trực tiếp từ `upload.wikimedia.org` nên cần mạng; nguồn có thể thay đổi hoặc gỡ tệp. Đây là bản ghi do cộng đồng tải lên, không phải bản thu chính thức của nghệ sĩ.
 **42 mục**: 30 mục cũ được giữ nguyên (20 mục gốc + 10 mục bổ sung đợt trước)
 và **12 mục mới** (8 mục tiếng Việt/người Việt, 4 mục quốc tế 2026 được gắn rõ
 nhãn `QUỐC TẾ 2026`).
@@ -235,7 +236,7 @@ trong lần đối chiếu này. Nguồn của 10 mục bổ sung đợt trướ
 
 ### Lời bài hát mặc định ("Dáng Xinh")
 
-- `LYRICS` trong `src/model.rs` có 92 mốc câu của bài mặc định "Dáng Xinh"
+- `LYRICS` trong `src/model/lyrics.rs` có 92 mốc câu của bài mặc định "Dáng Xinh"
   (Low G · Trungng), đi cùng `LYRIC_OFFSET = -1.0`; cả hai được giữ từ bản cũ
   và **chưa được xác minh lại bằng cách nghe từng câu**.
 - Các mốc thời gian giữ nguyên, tăng dần và nằm trong thời lượng bài; không
@@ -251,7 +252,7 @@ trong lần đối chiếu này. Nguồn của 10 mục bổ sung đợt trướ
 ### Lưu ý khi cập nhật tiếp
 
 - Giữ đủ 42 mục, tiêu đề không trùng, 30 mục đầu giữ nguyên nội dung; chỉnh 12
-  mục mới phải cập nhật đồng thời `src/model.rs` và tệp này.
+  mục mới phải cập nhật đồng thời `src/model/tracks.rs` và tệp này.
 - Không thêm tuyên bố "hot", "viral", "Top 200", thứ hạng Spotify/TikTok hay
   BPM nếu không có nguồn kiểm chứng được; các tuyên bố đó đã bị gỡ khỏi danh
   sách.

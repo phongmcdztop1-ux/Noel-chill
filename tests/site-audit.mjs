@@ -753,7 +753,7 @@ async function run() {
       return { detail: `scope=${info.scope} · ${info.scriptURL}` };
     });
 
-    await check('Precache holds the shell HTML plus hashed JS, CSS and WASM', async () => {
+    await check('Precache holds the shell HTML, hashed build files and unhashed module chain', async () => {
       if (!swActive) return { skip: true, detail: 'service worker is not active' };
       const info = await api.eval(`(async () => {
         const keys = await caches.keys();
@@ -768,15 +768,16 @@ async function run() {
         return {
           cache: name, count: relative.length, keys,
           nav: relative.includes('./') || relative.includes('./index.html'),
-          renderer: has(/tree_scene\\.js$/),
-          bindings: relative.filter(p => /inline\\d+\\.js$/.test(p)).length >= 2,
+          renderer: has(/src\\/tree_scene\\.js$/),
+          bridges: ['./assets/rust-bridge.js', './assets/export-bridge.js', './assets/tree-bridge.js'].every(path => relative.includes(path)),
+          collection: ['./assets/snowman-unlocks.js', './assets/snowman-card.js'].every(path => relative.includes(path)),
           js: has(/\\.js$/), css: has(/\\.css$/), wasm: has(/\\.wasm$/),
           fonts: has(/fonts\\/font-\\d+\\.ttf$/),
           sample: relative.filter(path => /\\.(js|css|wasm)$/.test(path)).slice(0, 8),
         };
       })()`);
       if (!info.cache) return { ok: false, detail: `no noel-shell-* cache found (keys: ${JSON.stringify(info.keys)})` };
-      const missing = ['nav', 'js', 'css', 'wasm', 'renderer', 'bindings'].filter(key => !info[key]);
+      const missing = ['nav', 'js', 'css', 'wasm', 'renderer', 'bridges', 'collection'].filter(key => !info[key]);
       if (missing.length) return { ok: false, detail: `cache "${info.cache}" missing ${missing.join(', ')}; entries: ${JSON.stringify(info.sample)}` };
       return { detail: `cache "${info.cache}": ${info.count} entries; nav + js + css + wasm${info.fonts ? ' + fonts' : ''}` };
     });

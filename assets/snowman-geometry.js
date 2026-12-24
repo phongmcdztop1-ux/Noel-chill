@@ -7,7 +7,15 @@ export const BODY_LAYOUT = {
   classic: { body: [0, 0.95, 0, 0.95], mid: [0, 2.02, 0, 0.72], head: [0, 2.86, 0, 0.51], baseY: 0 },
   plump:   { body: [0, 1.05, 0, 1.12], mid: [0, 2.22, 0, 0.84], head: [0, 3.16, 0, 0.63], baseY: 0 },
   tall:    { body: [0, 0.86, 0, 0.86], mid: [0, 1.92, 0, 0.62], head: [0, 2.78, 0, 0.46], baseY: 0 },
-  petite:  { body: [0, 0.74, 0, 0.74], mid: [0, 1.58, 0, 0.52], head: [0, 2.27, 0, 0.39], baseY: 0 }
+  petite:  { body: [0, 0.74, 0, 0.74], mid: [0, 1.58, 0, 0.52], head: [0, 2.27, 0, 0.39], baseY: 0 },
+  /* Wide, heavy bottom with a smaller mid and head; slightly squat overall. */
+  pear:    { body: [0, 0.98, 0, 1.08], mid: [0, 2.16, 0, 0.66], head: [0, 2.86, 0, 0.46], baseY: 0 },
+  /* Narrow balls stacked with slim overlaps so the silhouette reads tall and slender. */
+  slim:    { body: [0, 0.82, 0, 0.80], mid: [0, 2.00, 0, 0.56], head: [0, 2.84, 0, 0.41], baseY: 0 },
+  /* Compact stack with rounder, larger mid and head relative to the base. */
+  chubby:  { body: [0, 0.92, 0, 0.92], mid: [0, 1.94, 0, 0.80], head: [0, 2.84, 0, 0.63], baseY: 0 },
+  /* Large overall: the tallest and broadest stack. */
+  giant:   { body: [0, 1.18, 0, 1.22], mid: [0, 2.52, 0, 0.92], head: [0, 3.58, 0, 0.68], baseY: 0 }
 };
 
 export function color(hex) {

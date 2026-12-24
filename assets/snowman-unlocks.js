@@ -1,0 +1,231 @@
+/* Noël — snowman collection progression.
+ * Decorations in this list are earned by playing across the room and garden:
+ * opening gifts, finding hidden stars, making aurora wishes, scoring in the
+ * snowball game and creating a souvenir card. Everything is derived from the
+ * existing local progress keys, so nothing is lost or double-granted.
+ */
+
+const GIFTS_KEY = 'noel-opened-gifts-v1';
+const LEGACY_GIFTS_KEY = 'noel-opened-gifts';
+const STARS_KEY = 'noel-outdoor-stars-v1';
+const WISHES_KEY = 'noel-aurora-wishes-v1';
+const SNOWBALL_KEY = 'noel-snowball-best-v1';
+const STATS_KEY = 'noel-snowman-stats-v1';
+const WISH_LIMIT = 8;
+
+export const UNLOCKABLES = Object.freeze([
+  Object.freeze({
+    id: 'santa', group: 'hat', label: 'Mũ ông già Noel',
+    metric: 'gifts', target: 6, unit: 'quà',
+    condition: 'Mở đủ 6 món quà trong phòng',
+  }),
+  Object.freeze({
+    id: 'rainbow', group: 'scarf', label: 'Khăn cầu vồng',
+    metric: 'wishes', target: 2, unit: 'lời ước',
+    condition: 'Gửi 2 lời ước dưới cực quang',
+  }),
+  Object.freeze({
+    id: 'gift-sack', group: 'extra', label: 'Túi quà',
+    metric: 'gifts', target: 2, unit: 'quà',
+    condition: 'Mở 2 món quà trong phòng',
+  }),
+  Object.freeze({
+    id: 'candy-cane', group: 'extra', label: 'Kẹo gậy',
+    metric: 'gifts', target: 4, unit: 'quà',
+    condition: 'Mở 4 món quà trong phòng',
+  }),
+  Object.freeze({
+    id: 'star-friend', group: 'extra', label: 'Sao ước',
+    metric: 'stars', target: 3, unit: 'sao',
+    condition: 'Tìm thấy 3 ngôi sao ẩn',
+  }),
+  Object.freeze({
+    id: 'wings', group: 'extra', label: 'Cánh cực quang',
+    metric: 'stars', target: 6, unit: 'sao',
+    condition: 'Tìm đủ 6 ngôi sao ẩn',
+  }),
+  Object.freeze({
+    id: 'penguin', group: 'extra', label: 'Chim cánh cụt',
+    metric: 'snowball', target: 40, unit: 'điểm',
+    condition: 'Đạt 40 điểm ném tuyết',
+  }),
+  Object.freeze({
+    id: 'sled', group: 'extra', label: 'Xe trượt tuyết',
+    metric: 'snowball', target: 80, unit: 'điểm',
+    condition: 'Đạt 80 điểm ném tuyết',
+  }),
+  Object.freeze({
+    id: 'crystal', group: 'extra', label: 'Bông tuyết pha lê',
+    metric: 'cards', target: 1, unit: 'card',
+    condition: 'Tạo 1 card kỉ niệm',
+  }),
+]);
+
+export const UNLOCK_BY_ID = new Map(UNLOCKABLES.map(item => [item.id, item]));
+export const UNLOCK_IDS = new Set(UNLOCK_BY_ID.keys());
+
+export const EMPTY_PROGRESS = Object.freeze({
+  gifts: 0, stars: 0, wishes: 0, snowball: 0, cards: 0,
+});
+
+function defaultStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeGet(storage, key) {
+  try {
+    return storage && typeof storage.getItem === 'function' ? storage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseIntList(raw, limit) {
+  if (typeof raw !== 'string' || !raw.trim()) return 0;
+  const seen = new Set();
+  for (const part of raw.split(',')) {
+    if (!/^\d+$/.test(part.trim())) continue;
+    const value = Number(part.trim());
+    if (Number.isInteger(value) && value >= 0 && value < limit) seen.add(value);
+  }
+  return seen.size;
+}
+
+function parseJsonArray(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function countStars(raw) {
+  const seen = new Set();
+  for (const value of parseJsonArray(raw)) {
+    const n = Number(value);
+    if (Number.isInteger(n) && n >= 0 && n < 6) seen.add(n);
+  }
+  return seen.size;
+}
+
+function countWishes(raw) {
+  const seen = new Set();
+  let count = 0;
+  for (const item of parseJsonArray(raw)) {
+    const text = typeof item === 'string' ? item : item && typeof item.text === 'string' ? item.text : '';
+    const clean = text.trim().slice(0, 80);
+    if (!clean) continue;
+    const folded = clean.toLocaleLowerCase('vi');
+    if (seen.has(folded)) continue;
+    seen.add(folded);
+    count += 1;
+    if (count >= WISH_LIMIT) break;
+  }
+  return count;
+}
+
+function parseScore(raw) {
+  if (typeof raw === 'string' && raw.trim()) {
+    const value = Number(raw);
+    if (Number.isFinite(value) && value > 0) return Math.min(9999, Math.floor(value));
+  } else if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.min(9999, Math.floor(raw));
+  }
+  return 0;
+}
+
+function countCards(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return 0;
+  try {
+    const parsed = JSON.parse(raw);
+    const value = parsed && typeof parsed === 'object' ? Number(parsed.cards) : 0;
+    return Number.isFinite(value) && value > 0 ? Math.min(9999, Math.floor(value)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Read the five progress metrics from a Storage-like object. */
+export function readProgress(storage = defaultStorage()) {
+  const giftsRaw = safeGet(storage, GIFTS_KEY) ?? safeGet(storage, LEGACY_GIFTS_KEY) ?? '';
+  return {
+    gifts: parseIntList(giftsRaw, 6),
+    stars: countStars(safeGet(storage, STARS_KEY)),
+    wishes: countWishes(safeGet(storage, WISHES_KEY)),
+    snowball: parseScore(safeGet(storage, SNOWBALL_KEY)),
+    cards: countCards(safeGet(storage, STATS_KEY)),
+  };
+}
+
+/** Merge two progress snapshots by taking the best value for each metric. */
+export function mergeProgress(base, extra) {
+  const out = { ...EMPTY_PROGRESS };
+  for (const key of Object.keys(EMPTY_PROGRESS)) {
+    const a = Number(base && base[key]);
+    const b = Number(extra && extra[key]);
+    const best = Math.max(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0);
+    out[key] = Math.max(0, Math.min(9999, Math.floor(best)));
+  }
+  return out;
+}
+
+/** Normalize a `noel:progress` event detail into a partial metrics object. */
+export function progressFromEvent(detail) {
+  const out = {};
+  if (!detail || typeof detail !== 'object') return out;
+  const map = [
+    ['gifts', 'gifts'], ['opened', 'gifts'],
+    ['stars', 'stars'], ['wishes', 'wishes'],
+    ['snowball', 'snowball'], ['best', 'snowball'],
+    ['cards', 'cards'],
+  ];
+  for (const [source, metric] of map) {
+    const value = Number(detail[source]);
+    if (Number.isFinite(value) && value >= 0) out[metric] = Math.floor(value);
+  }
+  return out;
+}
+
+/** Full unlock state for every earnable decoration, with progress text. */
+export function unlockStates(progress = EMPTY_PROGRESS) {
+  return UNLOCKABLES.map(def => {
+    const raw = Number(progress && progress[def.metric]);
+    const current = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+    const value = Math.min(current, def.target);
+    const unlocked = current >= def.target;
+    return {
+      ...def,
+      current,
+      value,
+      unlocked,
+      remaining: Math.max(0, def.target - value),
+      progressText: `${value}/${def.target}`,
+      shortText: unlocked ? 'Đã mở khoá' : `${value}/${def.target}`,
+      hint: unlocked ? 'Đã mở khoá' : `${def.condition} (${value}/${def.target})`,
+    };
+  });
+}
+
+export function unlockedSet(progress = EMPTY_PROGRESS) {
+  const set = new Set();
+  for (const state of unlockStates(progress)) {
+    if (state.unlocked) set.add(state.id);
+  }
+  return set;
+}
+
+export function unlockCount(states = []) {
+  let count = 0;
+  for (const state of states) {
+    if (state && state.unlocked) count += 1;
+  }
+  return count;
+}
+
+export { STATS_KEY as SNOWMAN_STATS_KEY };

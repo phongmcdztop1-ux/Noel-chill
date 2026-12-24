@@ -5,15 +5,17 @@ import { BODY_LAYOUT } from './snowman-geometry.js';
 
 const PITCH_MIN = -0.28, PITCH_MAX = 0.42, FOV = (34 * Math.PI) / 180, BUILD_MS = 1600, MAX_PIXELS = 2200000;
 const AUTO_YAW = 0.2, AUTO_DELAY_MS = 4000;
-const BODIES = ['classic', 'plump', 'tall', 'petite'];
-const HATS = ['top', 'beanie', 'bucket', 'crown', 'earmuffs'];
-const SCARVES = ['crimson', 'emerald', 'gold', 'violet', 'ice'];
+const BODIES = ['classic', 'plump', 'tall', 'petite', 'pear', 'slim', 'chubby', 'giant'];
+const HATS = ['top', 'beanie', 'bucket', 'crown', 'earmuffs', 'santa'];
+const SCARVES = ['crimson', 'emerald', 'gold', 'violet', 'ice', 'rainbow'];
 const ARMS = ['twig', 'curved', 'mittens'];
-const EXTRAS = ['bird', 'lantern', 'broom', 'cocoa', 'holly'];
+const EXTRAS = ['bird', 'lantern', 'broom', 'cocoa', 'holly', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal'];
 const DEFAULTS = { body: 'classic', hat: 'top', scarf: 'crimson', arms: 'twig', extras: ['holly'] };
 const VIEWS = {
   classic: { dist: 7.25, targetY: 1.95 }, plump: { dist: 7.95, targetY: 2.15 },
   tall: { dist: 7.2, targetY: 1.95 }, petite: { dist: 6.35, targetY: 1.65 },
+  pear: { dist: 7.7, targetY: 1.9 }, slim: { dist: 7.6, targetY: 1.85 },
+  chubby: { dist: 7.65, targetY: 2.0 }, giant: { dist: 9.25, targetY: 2.45 },
 };
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const BG_QUAD = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);

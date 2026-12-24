@@ -36,11 +36,11 @@ Preferred export:
 
 ```js
 export const DEFAULT_SNOWMAN = {
-  body: 'classic',   // 'classic' | 'plump' | 'tall' | 'petite'
-  hat: 'top',        // 'top' | 'beanie' | 'bucket' | 'crown' | 'earmuffs'
-  scarf: 'crimson',  // 'crimson' | 'emerald' | 'gold' | 'violet' | 'ice'
+  body: 'classic',   // also 'plump' | 'tall' | 'petite' | 'pear' | 'slim' | 'chubby' | 'giant'
+  hat: 'top',        // also 'beanie' | 'bucket' | 'crown' | 'earmuffs' | 'santa' (earned)
+  scarf: 'crimson',  // also 'emerald' | 'gold' | 'violet' | 'ice' | 'rainbow' (earned)
   arms: 'twig',      // 'twig' | 'curved' | 'mittens'
-  extras: ['holly'], // subset of 'bird' | 'lantern' | 'broom' | 'cocoa' | 'holly'
+  extras: ['holly'], // also 'bird' | 'lantern' | 'broom' | 'cocoa' + earned 'gift-sack' | 'candy-cane' | 'star-friend' | 'wings' | 'penguin' | 'sled' | 'crystal'
 };
 export function createSnowmanEngine(canvas, { onFrame } = {}) {
   // returns { backend: 'webgl'|'canvas2d', setConfig(config), setConfig(config, {rebuild:true}),
@@ -66,12 +66,20 @@ export function createSnowmanFallback(canvas, options = {}) { /* same return sur
 ## Snowman controller (`assets/snowman.js`)
 
 - Defines custom element `<snowman-studio>` (already defined guard) and mounts on `connectedCallback`.
-- Renders inside itself: heading/copy, canvas (`.snowman-canvas`, id `snowman-canvas`), build progress (`#snowman-progress`), option buttons with `data-option` and `data-value` (hat/scarf/arms/body, extras with `data-extra`), action buttons `#snowman-rewrap` (Xây lại), `#snowman-random`, `#snowman-reset`, `#snowman-save`, and `#snowman-status` live region.
+- Renders inside itself: heading/copy, canvas (`.snowman-canvas`, id `snowman-canvas`), build progress (`#snowman-progress`), collection panel (`#snowman-unlock-summary`, `#snowman-unlock-bar`, `#snowman-unlock-fill`, `#snowman-unlock-hint`), option buttons with `data-option` and `data-value` (body/hat/scarf/arms, extras with `data-extra`; earned items also carry `data-unlock`), action buttons `#snowman-rewrap` (Xây lại), `#snowman-random`, `#snowman-reset`, `#snowman-save`, `#snowman-card` (opens the souvenir-card dialog), and `#snowman-status` live region.
 - Persists config in `localStorage['noel-snowman-v1']`; handles blocked/corrupt storage gracefully.
 - Canvas has `tabindex="0"`, `role="img"` and an aria-label describing the snowman. Arrow keys rotate the view.
 - Pointer drag orbits the view. Motion respects `[data-motion="reduce"]`.
 - `snowman-save` downloads `nguoi-tuyet-noel.png` from the engine snapshot and reports status. If download fails, report honestly.
 - Uses `createSnowmanEngine` (import from `./snowman-engine.js`) and `DEFAULT_SNOWMAN`/`normalizeSnowmanConfig`.
+- Earned decorations come from `./snowman-unlocks.js` (see `docs/SNOWMAN-ENGINE-CONTRACT.md`): locked controls use `aria-disabled="true"` with `data-locked="true"`, a lock badge showing `current/target`, and `title`/`aria-label` with the unlock condition. Clicking one leaves the config unchanged and explains why in `#snowman-status`. A stored config containing a locked item is sanitized. `randomize` only draws from unlocked options.
+- Progress events: `window` `CustomEvent('noel:progress', { detail })` from `outdoor.js` (`{ stars }`, `{ wishes }`), `snowball.js` (`{ snowball }`) and the card save (`{ cards }`). The studio also refreshes on `storage`, `focus` and `visibilitychange`.
+
+## Souvenir card dialog (`#snowman-card-dialog`)
+
+- Native `<dialog>` inside `<snowman-studio>` with a non-modal fallback (`open` attribute + `.snowman-card-dialog--fallback`) when `showModal` is unavailable. Opens from `#snowman-card`, closes from `#snowman-card-close`, backdrop click, `Escape` (`cancel` prevented and handled) and restores focus to `#snowman-card`.
+- Preview canvas `#snowman-card-canvas` (1080×1350 internal pixels, displayed 4:5 responsive) rendered by `./snowman-card.js` `renderSnowmanCard` from the current engine snapshot (or a placeholder when the engine is unavailable). Inputs `#snowman-card-title-input` (maxlength 40), `#snowman-card-note-input` (maxlength 90), theme radios `input[name="snowman-card-theme"]` from `CARD_THEMES`; prefs persist in `localStorage['noel-snowman-card-v1']`.
+- `#snowman-card-download` saves `card-nguoi-tuyet-noel.png` (PNG blob, data-URL fallback), disables while saving, increments `{ cards }` in `localStorage['noel-snowman-stats-v1']` exactly once per save (in-memory fallback if storage blocked), emits `noel:progress` `{ cards }`, refreshes unlock badges (the first card unlocks `crystal`) and writes status to `#snowman-card-status` and `#snowman-status`.
 
 ## Aurora (`assets/aurora.js`)
 
@@ -96,7 +104,7 @@ export function mountOutdoorFx(canvas, root) { /* returns { start, stop, resize,
 ## Snowball mini-game (`assets/snowball.js`)
 
 - Self-mounts on `#snowball-game` when present in DOM (MutationObserver + initial call). Renders inside: canvas `#snowball-canvas` (role=application tabindex=0), score `#snowball-score`, throws `#snowball-throws`, targets board, buttons `#snowball-throw` (44px, "Ném tuyết!") and `#snowball-reset` ("Chơi lại"), status `#snowball-status`.
-- 8 throws per round. Three hanging glowing ornaments/lanterns are targets over a snowy pine backdrop, moving gently. Click/tap canvas throws at that point. `#snowball-throw` throws at the currently highlighted target (deterministic hit unless round over). Keyboard arrows aim, Space throws. Score/combo, snow splash particles, best score persisted in `localStorage['noel-snowball-best-v1']` with blocked-storage fallback.
+- 8 throws per round. Three hanging glowing ornaments/lanterns are targets over a snowy pine backdrop, moving gently. Click/tap canvas throws at that point. `#snowball-throw` throws at the currently highlighted target (deterministic hit unless round over). Keyboard arrows aim, Space throws. Score/combo, snow splash particles, best score persisted in `localStorage['noel-snowball-best-v1']` with blocked-storage fallback. A new best dispatches `window` `CustomEvent('noel:progress', { detail: { snowball: best } })`.
 - Sets `#snowball-game` datasets: `throws`, `hits`, `score`, `roundOver` (`'0'|'1'`), `targets` (`'3'`).
 - Canvas2D only, DPR-aware, pauses when hidden/off-screen, reduced-motion friendly.
 
@@ -118,3 +126,4 @@ export function mountOutdoorFx(canvas, root) { /* returns { start, stop, resize,
 - `#outdoor` section; `#aurora-canvas`; `#outdoor-fx`; `#outdoor-back`; `#snowman-studio` (`<snowman-studio>`); `#snowball-game`; `#outdoor-star-game`.
 - `#open-outdoor` door button in room; `#decor-room-open` header button; `#room-decor-live` layer; `<room-decorator>`.
 - Scripts: `assets/outdoor.js` (entry imported from index.html) imports aurora, fx, snowman, snowball, and mounts star game; `assets/room-decor.js` is imported directly from index.html.
+- JS/Rust bridge: `assets/rust-bridge.js` is a module loaded from `index.html` before the app. It sets `globalThis.__noelBridge` to `{ downloadText, copyLink, exportCards }` (from `assets/export-bridge.js`, the former inline Rust JS) and `{ createTreeScene, updateTreeScene, installBotanical, viewTreeScene, destroyTreeScene, saveTreeScene }` (from `assets/tree-bridge.js`, which re-exports `../src/tree_scene.js`). `index.html` copies `src/tree_scene.js` with `data-target-path="src"` so the relative import resolves in `dist/src/tree_scene.js`; `sw.js` precaches the bridge files and `./src/tree_scene.js`. Rust calls the bridge through `js_sys::Reflect`/`Function`/`Promise` with no inline JS or wasm-bindgen externs.

@@ -1,4 +1,4 @@
-use crate::model::{INTRO_STORY, LYRIC_OFFSET, MUSIC_CONFIG, WISHES};
+use crate::model::{MusicConfig, INTRO_STORY, LYRIC_OFFSET, MUSIC_CONFIG, WISHES};
 
 pub const STORAGE_KEY: &str = "noel-content-v1";
 pub const MAX_CONFIG: usize = 24_000;
@@ -24,6 +24,7 @@ pub struct Content {
 
 impl Default for Content {
     fn default() -> Self {
+        let music: &MusicConfig = &MUSIC_CONFIG;
         Self {
             sender: "DEV Phong".into(),
             recipient: "bạn".into(),
@@ -36,9 +37,9 @@ impl Default for Content {
                     message: w.message.into(),
                 })
                 .collect(),
-            music_title: MUSIC_CONFIG.title.into(),
-            music_artist: MUSIC_CONFIG.artist.into(),
-            music_src: MUSIC_CONFIG.src.into(),
+            music_title: music.title.into(),
+            music_artist: music.artist.into(),
+            music_src: music.src.into(),
             lyric_offset: LYRIC_OFFSET,
         }
     }
@@ -105,25 +106,22 @@ impl Content {
 
     /// Versioned UTF-8 text, percent-encoded fields separated by ~, never HTML.
     pub fn encode(&self) -> String {
+        let lyric_offset = self.lyric_offset.to_string();
         let mut fields = vec![
-            "noel-v1".into(),
-            self.sender.clone(),
-            self.recipient.clone(),
-            self.signature.clone(),
-            self.music_title.clone(),
-            self.music_artist.clone(),
-            self.music_src.clone(),
-            self.lyric_offset.to_string(),
+            "noel-v1",
+            self.sender.as_str(),
+            self.recipient.as_str(),
+            self.signature.as_str(),
+            self.music_title.as_str(),
+            self.music_artist.as_str(),
+            self.music_src.as_str(),
+            lyric_offset.as_str(),
         ];
-        fields.extend(self.story.iter().cloned());
+        fields.extend(self.story.iter().map(String::as_str));
         for w in &self.wishes {
-            fields.extend([w.title.clone(), w.message.clone()]);
+            fields.extend([w.title.as_str(), w.message.as_str()]);
         }
-        fields
-            .iter()
-            .map(|s| escape(s))
-            .collect::<Vec<_>>()
-            .join("~")
+        fields.into_iter().map(escape).collect::<Vec<_>>().join("~")
     }
 
     pub fn decode(raw: &str) -> Result<Self, String> {
@@ -141,24 +139,38 @@ impl Content {
         if fields.len() != 30 || fields[0] != "noel-v1" {
             return Err("Nội dung thiếu trường hoặc không đúng phiên bản Noël.".into());
         }
+        fn take_field(rest: &mut impl Iterator<Item = String>) -> Result<String, String> {
+            rest.next()
+                .ok_or_else(|| "Nội dung thiếu trường hoặc không đúng phiên bản Noël.".into())
+        }
+        let mut rest = fields.into_iter().skip(1);
+        let sender = take_field(&mut rest)?;
+        let recipient = take_field(&mut rest)?;
+        let signature = take_field(&mut rest)?;
+        let music_title = take_field(&mut rest)?;
+        let music_artist = take_field(&mut rest)?;
+        let music_src = take_field(&mut rest)?;
+        let lyric_offset = take_field(&mut rest)?
+            .parse()
+            .map_err(|_| "Độ lệch lời không hợp lệ.")?;
+        let story: Vec<String> = rest.by_ref().take(10).collect();
+        let mut wishes = Vec::with_capacity(6);
+        for _ in 0..6 {
+            wishes.push(CardWish {
+                title: take_field(&mut rest)?,
+                message: take_field(&mut rest)?,
+            });
+        }
         let content = Self {
-            sender: fields[1].clone(),
-            recipient: fields[2].clone(),
-            signature: fields[3].clone(),
-            music_title: fields[4].clone(),
-            music_artist: fields[5].clone(),
-            music_src: fields[6].clone(),
-            lyric_offset: fields[7].parse().map_err(|_| "Độ lệch lời không hợp lệ.")?,
-            story: fields[8..18].to_vec(),
-            wishes: fields[18..]
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|f| CardWish {
-                    title: f[0].clone(),
-                    message: f[1].clone(),
-                })
-                .collect(),
+            sender,
+            recipient,
+            signature,
+            story,
+            wishes,
+            music_title,
+            music_artist,
+            music_src,
+            lyric_offset,
         };
         content.validate()?;
         Ok(content)

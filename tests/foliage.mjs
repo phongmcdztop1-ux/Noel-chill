@@ -1,12 +1,10 @@
 // Inspect the actual opaque mesh pass, independently of LEDs and ornament glow.
 import assert from 'node:assert/strict';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch } from './cdp.mjs';
 
 const out=resolve('artifacts/foliage');mkdirSync(out,{recursive:true});
-const snippet=readdirSync(resolve('dist/snippets')).find(name=>name.startsWith('noel-'));
-assert.ok(snippet,'Built renderer snippet is present');
 const api=await launch(),report={checks:[],failures:[],trees:[],mobile:[],unfiltered:[]};
 const ok=(name,value)=>{if(value){report.checks.push(name);console.log('PASS',name);}else{report.failures.push(name);console.error('FAIL',name);}};
 const raw=(type,density=78,shape=0)=>`tree-v2~${shape}~0~${density}~6~3~80~6~32~3~0~0~0~Botanical~${type}`;
@@ -58,7 +56,7 @@ try {
       return result;
     };
     window.leafFrame=null;window.leafScene=createTreeScene(leafCanvas);
-  },`/snippets/${snippet}/src/tree_scene.js`);
+  },'/src/tree_scene.js');
   const silhouettes=[];
   for(let type=0;type<6;type++) {
     const result=await render(type),{png,...data}=result;

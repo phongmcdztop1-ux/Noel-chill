@@ -314,7 +314,7 @@ try {
   await api.viewport(1440, 900);
   await settle(1440, 900);
 
-  const longest = [...readFileSync('src/model.rs', 'utf8').matchAll(/time:\s*([0-9.]+),\s*text:\s*"([^"]*)"/g)]
+  const longest = [...readFileSync('src/model/lyrics.rs', 'utf8').matchAll(/time:\s*([0-9.]+),\s*text:\s*"([^"]*)"/g)]
     .map(m => ({ time: +m[1], text: m[2] })).sort((a, b) => b.text.length - a.text.length).slice(0, 5);
   await api.eval('document.getElementById("audio").pause()');
   for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1440, 501], [1440, 900], [2560, 1440]]) {

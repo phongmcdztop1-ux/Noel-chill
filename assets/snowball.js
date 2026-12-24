@@ -200,6 +200,13 @@ function readBest() {
 function writeBest(value) {
   try { window.localStorage.setItem(BEST_KEY, String(value)); return true; } catch { return false; }
 }
+function emitProgress(value) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('noel:progress', { detail: { snowball: value } }));
+    }
+  } catch { /* progress events are optional */ }
+}
 
 /* ------------------------------------------------------------------ helpers -- */
 function segmentDistance(px, py, ax, ay, bx, by) {
@@ -456,6 +463,7 @@ function createGame(root, shell) {
       S.best = S.score;
       record = true;
       saved = writeBest(S.best);
+      emitProgress(S.best);
     }
     const tail = record
       ? (saved ? 'Kỷ lục mới!' : 'Kỷ lục mới! (Trình duyệt chặn lưu, kỷ lục chỉ giữ trong phiên này.)')

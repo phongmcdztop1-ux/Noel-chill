@@ -1,4 +1,4 @@
-use crate::model::LYRICS;
+use crate::model::{Lyric, LYRICS};
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct Line {
@@ -10,7 +10,7 @@ pub struct Line {
 pub fn defaults() -> Vec<Line> {
     LYRICS
         .iter()
-        .map(|l| Line {
+        .map(|l: &Lyric| Line {
             time: l.time,
             text: l.text.into(),
             words: vec![],

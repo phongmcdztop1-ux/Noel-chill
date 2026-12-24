@@ -695,6 +695,406 @@ snowman-studio .snowman-status {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Bộ sưu tập & vật phẩm mở khoá -------------------------------- */
+
+snowman-studio .snowman-collection {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 12px 11px;
+  border: 1px solid #ffd98f3d;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 70% 100% at 0% 0%, #ffd98f1a 0%, transparent 60%),
+    linear-gradient(160deg, #1a2338bd 0%, #0b1a2ca6 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff1a,
+    0 10px 22px -18px #010712e6;
+}
+
+snowman-studio .snowman-collection-title {
+  margin: 0;
+  color: #ffe2a8;
+  font-size: .63rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+snowman-studio .snowman-collection-summary {
+  margin: 0;
+  color: #f4f7f8;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+snowman-studio .snowman-unlock-track {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #061829;
+  box-shadow:
+    inset 0 1px 3px #000000a6,
+    0 0 0 1px #cfe6ff24;
+}
+
+snowman-studio .snowman-unlock-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8ce9d5 0%, #ffd98f 60%, #ffb3c7 100%);
+  box-shadow: 0 0 10px #ffd98f80;
+  transition: width .35s var(--snowman-ease);
+}
+
+snowman-studio .snowman-collection-hint {
+  margin: 0;
+  color: #b9cdd4;
+  font-size: .64rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+snowman-studio .snowman-option--earned {
+  gap: 6px;
+}
+
+snowman-studio .snowman-option-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid #ffd98f4d;
+  border-radius: 999px;
+  background: #ffd98f1f;
+  color: #ffe2a8;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+snowman-studio .snowman-option-lock::before {
+  content: "🔒";
+  font-size: .58rem;
+  line-height: 1;
+}
+
+snowman-studio .snowman-option-lock[hidden] {
+  display: none;
+}
+
+snowman-studio .snowman-option[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: #cfe6ff40;
+  background-color: #071727b8;
+  color: #a9c0c8;
+  cursor: not-allowed;
+  box-shadow: inset 0 1px 0 #ffffff0d;
+}
+
+snowman-studio .snowman-option[aria-disabled="true"]:hover {
+  border-color: #cfe6ff66;
+  background-color: #0a1c2ecc;
+  color: #dcebee;
+  transform: none;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+
+snowman-studio .snowman-option[aria-disabled="true"]:active {
+  transform: none;
+}
+
+/* ---------- Action "Tạo card kỉ niệm" ------------------------------------- */
+
+snowman-studio .snowman-action--gold {
+  border-color: #8ce9d5a6;
+  background:
+    linear-gradient(135deg, #ffd98f2e 0%, #8ce9d52b 100%),
+    linear-gradient(160deg, #123049d9 0%, #0a1d32d9 100%);
+  color: #fff4dc;
+  box-shadow:
+    inset 0 1px 0 #fff2d140,
+    inset 0 0 0 1px #8ce9d526,
+    0 8px 20px -14px #010712f2,
+    0 0 18px -8px #8ce9d54d;
+}
+
+snowman-studio .snowman-action--gold:hover {
+  border-color: #c8fff0;
+  color: #ffffff;
+  background:
+    linear-gradient(135deg, #ffd98f42 0%, #8ce9d53d 100%),
+    linear-gradient(160deg, #163a55d9 0%, #0c243bd9 100%);
+  box-shadow:
+    inset 0 1px 0 #fff2d159,
+    inset 0 0 0 1px #8ce9d545,
+    0 12px 24px -14px #010712f2,
+    0 0 24px -6px #8ce9d566;
+}
+
+/* ---------- Dialog card kỉ niệm ------------------------------------------- */
+
+snowman-studio .snowman-card-dialog {
+  width: min(960px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(92vh, 900px);
+  max-height: min(92dvh, 900px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #ffd98f66;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 0%, #8ce9d51f 0%, transparent 60%),
+    radial-gradient(ellipse 70% 55% at 90% 4%, #ffb3c71a 0%, transparent 62%),
+    linear-gradient(165deg, #0e2439f7 0%, #08182bf7 58%, #0c1f31f7 100%);
+  color: #eff7f8;
+  box-shadow:
+    0 32px 80px -24px #000000d9,
+    inset 0 1px 0 #ffffff2b,
+    0 0 0 1px #061422b3;
+  overflow: hidden;
+}
+
+snowman-studio .snowman-card-dialog::backdrop {
+  background: #020a14c4;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+snowman-studio .snowman-card-dialog--fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  height: fit-content;
+}
+
+snowman-studio .snowman-card-form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+snowman-studio .snowman-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid #cfe6ff24;
+}
+
+snowman-studio .snowman-card-eyebrow {
+  margin: 0 0 2px;
+  color: #ffd98f;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.6;
+}
+
+snowman-studio .snowman-card-heading {
+  margin: 0;
+  color: #fff6e6;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+snowman-studio .snowman-card-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #cfe6ff3d;
+  border-radius: 50%;
+  background: #0a1c30cc;
+  color: #eff7f8;
+  font-family: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .2s var(--snowman-ease), background-color .2s var(--snowman-ease), color .2s var(--snowman-ease);
+}
+
+snowman-studio .snowman-card-close:hover {
+  border-color: #ffe6b3;
+  background: #12314bde;
+  color: #ffffff;
+}
+
+snowman-studio .snowman-card-close:focus-visible,
+snowman-studio .snowman-card-field input:focus-visible,
+snowman-studio .snowman-card-field textarea:focus-visible,
+snowman-studio .snowman-card-theme input:focus-visible {
+  outline: 2px solid #ffe6b3;
+  outline-offset: 2px;
+}
+
+snowman-studio .snowman-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, .9fr);
+  gap: 16px;
+  align-items: start;
+  padding: 16px 18px 18px;
+  min-width: 0;
+}
+
+snowman-studio .snowman-card-preview {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 18px;
+  background: #06131f;
+  box-shadow:
+    inset 0 0 0 1px #cfe6ff24,
+    inset 0 10px 30px -20px #000000d9;
+}
+
+snowman-studio .snowman-card-canvas {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  background: #0a1b2e;
+  box-shadow: 0 18px 40px -20px #000000d9;
+}
+
+snowman-studio .snowman-card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+snowman-studio .snowman-card-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #ffe2ad;
+  font-size: .66rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+snowman-studio .snowman-card-field input,
+snowman-studio .snowman-card-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cfe6ff3d;
+  border-radius: 12px;
+  background: #061523d9;
+  color: #f4fbfb;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  box-sizing: border-box;
+}
+
+snowman-studio .snowman-card-field textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+snowman-studio .snowman-card-themes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+snowman-studio .snowman-card-themes legend {
+  margin: 0 0 5px;
+  padding: 0;
+  color: #ffe2ad;
+  font-size: .66rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+snowman-studio .snowman-card-theme-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+snowman-studio .snowman-card-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid #cfe6ff33;
+  border-radius: 999px;
+  background: #071a2c99;
+  color: #d8e7ea;
+  font-size: .72rem;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color .2s var(--snowman-ease), background-color .2s var(--snowman-ease), color .2s var(--snowman-ease);
+}
+
+snowman-studio .snowman-card-theme input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #ffd98f;
+  cursor: pointer;
+}
+
+snowman-studio .snowman-card-theme:has(input:checked) {
+  border-color: #ffd98fcc;
+  background:
+    linear-gradient(140deg, #ffd98f38 0%, #8ce9d52e 100%),
+    #0b2536f2;
+  color: #fff6e6;
+  font-weight: 600;
+}
+
+snowman-studio .snowman-card-note {
+  margin: 0;
+  color: #a9c4cc;
+  font-size: .65rem;
+  line-height: 1.55;
+}
+
+snowman-studio .snowman-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+snowman-studio .snowman-card-actions .snowman-action {
+  flex: 1;
+}
+
+snowman-studio .snowman-card-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: #ffe2ad;
+  font-size: .68rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Responsive ----------------------------------------------------- */
 
 @media (max-width: 900px) {
@@ -717,9 +1117,24 @@ snowman-studio .snowman-status {
     gap: 11px;
   }
 
+  snowman-studio .snowman-collection,
   snowman-studio .snowman-group--extras,
   snowman-studio .snowman-actions {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  snowman-studio .snowman-card-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  snowman-studio .snowman-card-preview {
+    padding: 8px;
+  }
+
+  snowman-studio .snowman-card-canvas {
+    max-width: 300px;
   }
 }
 
@@ -852,6 +1267,51 @@ snowman-studio .snowman-status {
 
   snowman-studio .snowman-actions {
     grid-column: auto;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  snowman-studio .snowman-stage {
+    max-height: 46vh;
+    max-height: 46dvh;
+  }
+
+  snowman-studio .snowman-card-canvas {
+    width: auto;
+    max-width: 100%;
+    max-height: 56vh;
+    max-height: 56dvh;
+  }
+}
+
+@media (max-width: 480px) {
+  snowman-studio .snowman-collection {
+    padding: 9px 10px 10px;
+    border-radius: 14px;
+  }
+
+  snowman-studio .snowman-card-dialog {
+    width: calc(100vw - 16px);
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 18px;
+  }
+
+  snowman-studio .snowman-card-header {
+    padding: 12px 12px 10px;
+  }
+
+  snowman-studio .snowman-card-body {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  snowman-studio .snowman-card-heading {
+    font-size: .96rem;
+  }
+
+  snowman-studio .snowman-card-canvas {
+    max-width: 250px;
   }
 }
 
@@ -1095,5 +1555,134 @@ html[data-motion="reduce"] snowman-studio .snowman-action:active {
   snowman-studio .snowman-action:focus-visible {
     outline: 3px solid Highlight !important;
     outline-offset: 2px !important;
+  }
+
+  snowman-studio .snowman-collection,
+  snowman-studio .snowman-card-dialog,
+  snowman-studio .snowman-card-preview {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-card-dialog::backdrop {
+    background: #000000a6;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  snowman-studio .snowman-unlock-track {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-unlock-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-collection-title,
+  snowman-studio .snowman-collection-summary,
+  snowman-studio .snowman-collection-hint,
+  snowman-studio .snowman-card-eyebrow,
+  snowman-studio .snowman-card-heading,
+  snowman-studio .snowman-card-field,
+  snowman-studio .snowman-card-themes legend,
+  snowman-studio .snowman-card-note,
+  snowman-studio .snowman-card-status {
+    color: CanvasText;
+    text-shadow: none;
+  }
+
+  snowman-studio .snowman-option[aria-disabled="true"],
+  snowman-studio .snowman-option[aria-disabled="true"]:hover {
+    border: 1px dashed GrayText;
+    background: Canvas;
+    color: GrayText;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-option-lock {
+    border: 1px solid GrayText;
+    background: Canvas;
+    color: GrayText;
+  }
+
+  snowman-studio .snowman-action--gold,
+  snowman-studio .snowman-action--gold:hover,
+  snowman-studio .snowman-card-close,
+  snowman-studio .snowman-card-close:hover,
+  snowman-studio .snowman-card-theme {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  snowman-studio .snowman-card-theme:has(input:checked) {
+    forced-color-adjust: none;
+    border: 1px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  snowman-studio .snowman-card-field input,
+  snowman-studio .snowman-card-field textarea {
+    border: 1px solid ButtonText;
+    background: Field;
+    color: FieldText;
+  }
+
+  snowman-studio .snowman-card-close:focus-visible,
+  snowman-studio .snowman-card-field input:focus-visible,
+  snowman-studio .snowman-card-field textarea:focus-visible,
+  snowman-studio .snowman-card-theme:has(input:focus-visible) {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  snowman-studio .snowman-collection,
+  snowman-studio .snowman-card-dialog,
+  snowman-studio .snowman-card-preview {
+    border-color: #edf6ffba;
+  }
+
+  snowman-studio .snowman-collection-summary,
+  snowman-studio .snowman-collection-hint,
+  snowman-studio .snowman-option[aria-disabled="true"],
+  snowman-studio .snowman-card-note,
+  snowman-studio .snowman-card-status {
+    color: #f2f9fa;
+  }
+
+  snowman-studio .snowman-card-heading {
+    color: #ffffff;
+  }
+
+  snowman-studio .snowman-option[aria-disabled="true"] {
+    border-color: #edf6ffba;
+    background-color: #06131fd9;
+  }
+
+  snowman-studio .snowman-option-lock {
+    border-color: #ffe9bd;
+    color: #fff3d6;
+  }
+
+  snowman-studio .snowman-action--gold {
+    border-color: #ffe9bd;
+    color: #fff8e8;
+  }
+
+  snowman-studio .snowman-card-field input,
+  snowman-studio .snowman-card-field textarea {
+    border-color: #edf6ffba;
+    color: #ffffff;
   }
 }

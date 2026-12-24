@@ -1,14 +1,16 @@
-// Snowman outfit parts: scarf, five hats and configurable extras.
+// Snowman outfit parts: scarf, six hats and configurable extras.
 // Geometry API comes from ./snowman-geometry.js (see docs/SNOWMAN-ENGINE-CONTRACT.md).
 import {
-  BODY_LAYOUT, color, MeshBuilder, addSphere, addCylinder, addTorus, addBox, makePart,
+  BODY_LAYOUT, color, MeshBuilder, addSphere, addCylinder, addTorus, addBox, addOctahedron, makePart,
 } from './snowman-geometry.js';
+const RAINBOW = ['#ff4d4d', '#ff9f1c', '#ffd93d', '#3ddc84', '#2ec4b6', '#3a86ff', '#8338ec'];
 const SCARVES = {
   crimson: { main: '#c41f3d', light: '#f0526b', dark: '#7d0f27', stripe: '#ffd7a0', ribbon: '#f0b64a', cuff: '#f7ead6', pom: '#fff3e2' },
   emerald: { main: '#0f8f63', light: '#3fd6a0', dark: '#07563c', stripe: '#ffe08a', ribbon: '#f2c45a', cuff: '#f7ead6', pom: '#fff3e2' },
   gold: { main: '#d99a22', light: '#ffd166', dark: '#8c5c10', stripe: '#b5223c', ribbon: '#b5223c', cuff: '#fbf0de', pom: '#fff6ea' },
   violet: { main: '#6d3bd0', light: '#a883f8', dark: '#42208e', stripe: '#ffd27d', ribbon: '#f2c45a', cuff: '#f7ead6', pom: '#fff3e2' },
   ice: { main: '#3aa6dc', light: '#a5e6ff', dark: '#1f6ea8', stripe: '#ffffff', ribbon: '#e8f6ff', cuff: '#f4fbff', pom: '#ffffff' },
+  rainbow: { main: '#ff5a5f', light: '#ffd93d', dark: '#6a3bdc', stripe: '#3ddc84', ribbon: '#ff9f1c', cuff: '#fff6e6', pom: '#ffffff', bands: RAINBOW },
 };
 const P = {
   snow: '#f6fbff', snowShade: '#b7d6f0', coal: '#191a24',
@@ -33,9 +35,17 @@ function buildScarf(cfg, L, S) {
   const out = [];
   out.push(part('scarf-wrap', 0.58, mb => {
     addTorus(mb, { cx: 0, cy, cz: 0, R, r: tube * 0.92, tubular: 12, radial: 36, color: S.dark });
-    const rings = [[-2, 0.975, S.dark], [-1, 0.995, S.main], [0, 1.03, S.stripe], [1, 0.995, S.light], [2, 0.97, S.main]];
-    for (const [k, rr, hex] of rings) {
-      addTorus(mb, { cx: 0, cy: cy + k * tube * 0.62, cz: 0, R: R * rr, r: tube * 0.58, tubular: 10, radial: 36, color: hex });
+    if (S.bands) {
+      /* Seven snug colour bands (red → violet) stacked around the neck. */
+      const offs = [-3, -2, -1, 0, 1, 2, 3], fac = [0.972, 0.988, 1.0, 1.032, 1.0, 0.988, 0.972];
+      for (let k = 0; k < offs.length; k++) {
+        addTorus(mb, { cx: 0, cy: cy + offs[k] * tube * 0.49, cz: 0, R: R * fac[k], r: tube * 0.52, tubular: 10, radial: 36, color: S.bands[k % S.bands.length] });
+      }
+    } else {
+      const rings = [[-2, 0.975, S.dark], [-1, 0.995, S.main], [0, 1.03, S.stripe], [1, 0.995, S.light], [2, 0.97, S.main]];
+      for (const [k, rr, hex] of rings) {
+        addTorus(mb, { cx: 0, cy: cy + k * tube * 0.62, cz: 0, R: R * rr, r: tube * 0.58, tubular: 10, radial: 36, color: hex });
+      }
     }
   }));
   const surfZ = (x, y) => {
@@ -49,16 +59,19 @@ function buildScarf(cfg, L, S) {
     pts.push([x, y, surfZ(x, y) + Rm * 0.085]);
   }
   out.push(part('scarf-tail', 0.62, mb => {
-    addSphere(mb, { cx: pts[0][0], cy: pts[0][1] + Rm * 0.02, cz: pts[0][2] - Rm * 0.01, r: Rm * 0.15, sx: 1.15, sy: 0.9, sz: 0.8, rings: 10, sectors: 18, color: S.main, shade: S.dark });
-    const cols = [S.main, S.main, S.stripe, S.main, S.light, S.main];
+    const bands = S.bands;
+    addSphere(mb, { cx: pts[0][0], cy: pts[0][1] + Rm * 0.02, cz: pts[0][2] - Rm * 0.01, r: Rm * 0.15, sx: 1.15, sy: 0.9, sz: 0.8, rings: 10, sectors: 18, color: bands ? bands[0] : S.main, shade: S.dark });
+    const cols = bands
+      ? [bands[0], bands[1], bands[2], bands[3], bands[4], bands[5]]
+      : [S.main, S.main, S.stripe, S.main, S.light, S.main];
     for (let i = 0; i < n; i++) {
       const a = pts[i], b = pts[i + 1];
       const px = (a[0] + b[0]) / 2, py = (a[1] + b[1]) / 2, pz = (a[2] + b[2]) / 2;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const w = Rm * 0.155 * (1 + 0.08 * i / n);
-      addSphere(mb, { cx: px, cy: py, cz: pz, r: w, sx: 1, sy: (len * 0.62) / w, sz: (Rm * 0.078) / w, rings: 10, sectors: 18, color: cols[i], shade: S.dark });
+      addSphere(mb, { cx: px, cy: py, cz: pz, r: w, sx: 1, sy: (len * 0.62) / w, sz: (Rm * 0.078) / w, rings: 10, sectors: 18, color: cols[i], shade: bands ? bands[Math.max(0, i - 1)] : S.dark });
       for (let k = -1; k <= 1; k++) {
-        addSphere(mb, { cx: px + k * w * 0.52, cy: py, cz: pz + Rm * 0.06, r: w * 0.25, sx: 1, sy: (len * 0.66) / (w * 0.25), sz: 0.8, rings: 6, sectors: 8, color: i === 2 || i === 4 ? S.light : cols[i], shade: S.dark, noise: 0.05, seed: i * 5 + k + 3 });
+        addSphere(mb, { cx: px + k * w * 0.52, cy: py, cz: pz + Rm * 0.06, r: w * 0.25, sx: 1, sy: (len * 0.66) / (w * 0.25), sz: 0.8, rings: 6, sectors: 8, color: bands ? bands[(i + 1 + k + 7) % 7] : (i === 2 || i === 4 ? S.light : cols[i]), shade: S.dark, noise: 0.05, seed: i * 5 + k + 3 });
       }
     }
   }));
@@ -66,11 +79,12 @@ function buildScarf(cfg, L, S) {
   for (let i = 0; i < 4; i++) {
     const fx = xb + (i - 1.5) * wb * 0.62, fz = surfZ(fx, yBot) + Rm * 0.085;
     const fy = yBot + Rm * 0.03, len = Rm * (0.20 + 0.035 * ((i * 7) % 3));
-    const hex = i % 2 ? S.light : S.stripe;
+    const hex = S.bands ? S.bands[(i * 2) % S.bands.length] : (i % 2 ? S.light : S.stripe);
+    const tipHex = S.bands ? S.bands[(i * 2 + 1) % S.bands.length] : (i % 2 ? S.dark : S.main);
     out.push(part('scarf-fringe-' + i, 0.664 + i * 0.002, mb => {
       addCylinder(mb, { a: [fx - wb * 0.12, fy, fz], b: [fx - wb * 0.22, fy - len, fz + Rm * 0.015], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex });
       addCylinder(mb, { a: [fx + wb * 0.12, fy, fz], b: [fx + wb * 0.20, fy - len * 0.9, fz + Rm * 0.012], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex });
-      addSphere(mb, { cx: fx, cy: fy - len * 0.55, cz: fz + Rm * 0.02, r: Rm * 0.045, sx: 1.1, sy: 1.4, sz: 0.75, rings: 7, sectors: 10, color: i % 2 ? S.dark : S.main });
+      addSphere(mb, { cx: fx, cy: fy - len * 0.55, cz: fz + Rm * 0.02, r: Rm * 0.045, sx: 1.1, sy: 1.4, sz: 0.75, rings: 7, sectors: 10, color: tipHex });
     }));
   }
   return out;
@@ -250,6 +264,53 @@ function buildEarmuffs(L, S) {
   }
   return out;
 }
+function buildSanta(L, S) {
+  const Rh = L.head[3], hy = L.head[1], yB = hy + Rh * 0.68;
+  const red = '#d3263f', redHi = '#ef4b5d', redDark = '#8f1328';
+  const fur = '#fbf7f0', furShade = '#d6cfc4';
+  /* Curved cone that rises from the brow and flops over to the right. */
+  const path = [
+    [[0, yB + Rh * 0.02, 0], Rh * 0.86],
+    [[0, yB + Rh * 0.30, 0], Rh * 0.72],
+    [[-Rh * 0.05, yB + Rh * 0.62, -Rh * 0.02], Rh * 0.50],
+    [[Rh * 0.06, yB + Rh * 0.86, Rh * 0.02], Rh * 0.32],
+    [[Rh * 0.40, yB + Rh * 0.93, Rh * 0.04], Rh * 0.19],
+    [[Rh * 0.78, yB + Rh * 0.76, Rh * 0.02], Rh * 0.11],
+    [[Rh * 1.00, yB + Rh * 0.48, 0], Rh * 0.06],
+  ];
+  const out = [];
+  out.push(part('hat-santa-cone', 0.72, mb => {
+    for (let i = 0; i < path.length - 1; i++) {
+      const [a, r1] = path[i], [b, r2] = path[i + 1];
+      addCylinder(mb, { a, b, r1, r2, sides: 20, caps: true, color: i % 2 ? red : redHi, color2: i % 2 ? redDark : red });
+      if (i > 0) addSphere(mb, { cx: a[0], cy: a[1], cz: a[2], r: r1 * 1.03, rings: 10, sectors: 18, color: red, shade: redDark });
+    }
+    /* dark snow-free hole cap under the brow so the cone reads as a hat, not a shell */
+    addSphere(mb, { cx: 0, cy: yB + Rh * 0.02, cz: 0, r: Rh * 0.86, sy: 0.12, rings: 10, sectors: 24, color: redDark, shade: '#5e0b19' });
+  }));
+  out.push(part('hat-santa-brim', 0.755, mb => {
+    const R = Rh * 0.90, rr = Rh * 0.155;
+    addTorus(mb, { cx: 0, cy: yB, cz: 0, R, r: rr, tubular: 14, radial: 40, color: fur });
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.07, jitter = Rh * 0.03 * Math.sin(i * 2.3);
+      addSphere(mb, {
+        cx: Math.sin(a) * (R + jitter), cy: yB + Rh * 0.022 * Math.sin(i * 1.7), cz: Math.cos(a) * (R + jitter),
+        r: Rh * (0.112 + 0.018 * Math.sin(i * 3.1)), sx: 0.92, sy: 1.06, sz: 0.92, rings: 8, sectors: 12,
+        color: i % 3 === 0 ? '#ffffff' : fur, shade: furShade, noise: 0.06, seed: 130 + i,
+      });
+    }
+  }));
+  out.push(part('hat-santa-pom', 0.80, mb => {
+    const tip = path[path.length - 1][0];
+    const px = tip[0] + Rh * 0.06, py = tip[1] - Rh * 0.08, pz = tip[2];
+    addSphere(mb, { cx: px, cy: py, cz: pz, r: Rh * 0.185, rings: 14, sectors: 20, color: '#ffffff', shade: furShade, noise: 0.08, seed: 151 });
+    const offs = [[0.13, 0.05, 0.04], [-0.12, 0.07, 0.05], [0.02, -0.14, 0.05], [0.04, 0.10, -0.12], [-0.06, 0.09, 0.11], [0.07, -0.10, -0.09]];
+    for (let i = 0; i < offs.length; i++) {
+      addSphere(mb, { cx: px + offs[i][0] * Rh, cy: py + offs[i][1] * Rh, cz: pz + offs[i][2] * Rh, r: Rh * 0.10, rings: 10, sectors: 14, color: i % 2 ? fur : '#ffffff', shade: furShade, noise: 0.07, seed: 152 + i });
+    }
+  }));
+  return out;
+}
 // ---------------------------------------------------------------- extras
 // Hand/tip of the current arm style (aligned with snowman-parts-body.js).
 function armHand(cfg, L, side) {
@@ -386,9 +447,267 @@ function buildCocoa(cfg, L) {
     }),
   ];
 }
+// ---------------------------------------------------------------- new extras
+const groundAt = (x, z) => 0.04 + 0.18 * Math.sqrt(Math.max(0, 1 - (Math.hypot(x, z) / 2.6) ** 2));
+
+/* Aurora ice wings: two layered fans of emissive faceted feathers behind the torso. */
+function buildWings(cfg, L) {
+  const mr = L.mid[3], my = L.mid[1], mz = L.mid[2];
+  const rootY = my + mr * 0.22, rootZ = mz - mr * 0.74;
+  const colors = ['#5cf7d6', '#56d8ff', '#6aa8ff', '#8c7dff', '#b06bff'];
+  const side = sd => mb => {
+    for (let k = 0; k < 5; k++) {
+      const a = 0.12 + k * 0.34;
+      const Lf = mr * (1.58 - k * 0.13);
+      addOctahedron(mb, {
+        cx: sd * (mr * 0.30 + Math.sin(a) * Lf * 0.52),
+        cy: rootY + Math.cos(a) * Lf * 0.52,
+        cz: rootZ - k * mr * 0.03,
+        r: 1, sx: mr * (0.115 - k * 0.008), sy: Lf * 0.52, sz: mr * 0.045,
+        rotationZ: -sd * a, color: colors[k], emissive: 0.78,
+      });
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = 0.36 + k * 0.40;
+      const Lf = mr * (0.78 - k * 0.08);
+      addOctahedron(mb, {
+        cx: sd * (mr * 0.26 + Math.sin(a) * Lf * 0.5),
+        cy: rootY + Math.cos(a) * Lf * 0.5,
+        cz: rootZ - mr * 0.12,
+        r: 1, sx: mr * 0.085, sy: Lf * 0.5, sz: mr * 0.04,
+        rotationZ: -sd * a, color: colors[k + 1], emissive: 0.9,
+      });
+    }
+    addSphere(mb, { cx: sd * mr * 0.36, cy: rootY - mr * 0.04, cz: rootZ + mr * 0.02, r: mr * 0.15, sx: 1.0, sy: 1.25, sz: 0.7, rings: 10, sectors: 14, color: '#b8f6ff', shade: '#63b7ff', emissive: 0.62, noise: 0.04, seed: 211 });
+  };
+  return [
+    part('extra-wings-left', 0.835, side(-1)),
+    part('extra-wings-right', 0.838, side(1)),
+  ];
+}
+
+/* Wishing star: extruded emissive five-point star floating beside the head. */
+function buildStarFriend(cfg, L) {
+  const hr = L.head[3], hy = L.head[1], hz = L.head[2];
+  const sx = -hr * 1.52, sy = hy + hr * 0.95, sz = hz + hr * 0.30;
+  const R = hr * 0.42, th = R * 0.16;
+  const ring = [];
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 === 0 ? R : R * 0.44;
+    ring.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+  }
+  return [
+    part('extra-star-main', 0.848, mb => {
+      const front = mb.positions.length / 3;
+      mb.add([sx, sy, sz + th], [0, 0, 1], [1, 0.82, 0.29, 0.95]);
+      for (const [px, py] of ring) mb.add([sx + px, sy + py, sz + th], [0, 0, 1], [1, 0.86, 0.38, 0.92]);
+      for (let i = 0; i < 10; i++) mb.tri(front, front + 1 + i, front + 1 + (i + 1) % 10);
+      const back = mb.positions.length / 3;
+      mb.add([sx, sy, sz - th], [0, 0, -1], [1, 0.78, 0.26, 0.9]);
+      for (const [px, py] of ring) mb.add([sx + px, sy + py, sz - th], [0, 0, -1], [1, 0.78, 0.26, 0.9]);
+      for (let i = 0; i < 10; i++) mb.tri(back, back + 1 + (i + 1) % 10, back + 1 + i);
+      for (let i = 0; i < 10; i++) {
+        const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % 10];
+        const dx = bx - ax, dy = by - ay, dl = Math.hypot(dx, dy) || 1, onx = dy / dl, ony = -dx / dl;
+        const c = i % 2 === 0 ? [1, 0.9, 0.5, 0.88] : [1, 0.7, 0.24, 0.85];
+        const a0 = mb.positions.length / 3;
+        mb.add([sx + ax, sy + ay, sz + th], [onx, ony, 0], c);
+        mb.add([sx + bx, sy + by, sz + th], [onx, ony, 0], c);
+        mb.add([sx + bx, sy + by, sz - th], [onx, ony, 0], c);
+        mb.add([sx + ax, sy + ay, sz - th], [onx, ony, 0], c);
+        mb.tri(a0, a0 + 3, a0 + 2); mb.tri(a0, a0 + 2, a0 + 1);
+      }
+      addSphere(mb, { cx: sx, cy: sy, cz: sz, r: R * 0.30, sx: 1, sy: 1, sz: 0.82, rings: 10, sectors: 16, color: '#fff6c4', shade: '#ffd24a', emissive: 1 });
+      addSphere(mb, { cx: sx, cy: sy, cz: sz + th * 1.08, r: R * 0.14, rings: 8, sectors: 12, color: '#ffffff', emissive: 1 });
+    }),
+    part('extra-star-sparks', 0.851, mb => {
+      const sparks = [[R * 0.95, R * 0.72, 0.08, 0.11], [-R * 0.92, -R * 0.55, 0.10, 0.085], [R * 0.55, -R * 0.95, -0.05, 0.07], [-R * 0.78, R * 0.78, -0.08, 0.06]];
+      for (let i = 0; i < sparks.length; i++) {
+        const [dx, dy, dz, rr] = sparks[i];
+        addOctahedron(mb, { cx: sx + dx, cy: sy + dy, cz: sz + dz, r: rr, color: i % 2 ? '#fff3b0' : '#ffb85c', emissive: 1 });
+      }
+    }),
+  ];
+}
+
+/* Crystal snowflake: six-fold ice snowflake with branches, halo and sparkles. */
+function buildCrystal(cfg, L) {
+  const hr = L.head[3], hy = L.head[1], hz = L.head[2];
+  const cx = hr * 1.58, cy = hy + hr * 0.98, cz = hz + hr * 0.18;
+  const R = hr * 0.62;
+  const iceCols = ['#d9fbff', '#9fe9ff', '#7cc8ff', '#b9b0ff', '#e8ffff'];
+  const arm = (mb, ox, oy, oz, ang, len, width, thick, col, em) => {
+    addOctahedron(mb, {
+      cx: ox + Math.cos(ang) * len * 0.5, cy: oy + Math.sin(ang) * len * 0.5, cz: oz,
+      r: 1, sx: width, sy: len * 0.5, sz: thick, rotationZ: ang - Math.PI / 2, color: col, emissive: em,
+    });
+  };
+  return [
+    part('extra-crystal-main', 0.855, mb => {
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 2 + k * Math.PI / 3;
+        arm(mb, cx, cy, cz, a, R, R * 0.075, R * 0.055, iceCols[k % 3], 0.82);
+        for (const sd of [-1, 1]) {
+          const a2 = a + sd * Math.PI / 3;
+          arm(mb, cx + Math.cos(a) * R * 0.60, cy + Math.sin(a) * R * 0.60, cz, a2, R * 0.36, R * 0.05, R * 0.042, iceCols[(k + (sd > 0 ? 1 : 2)) % 5], 0.92);
+        }
+        addOctahedron(mb, { cx: cx + Math.cos(a) * R * 1.02, cy: cy + Math.sin(a) * R * 1.02, cz, r: R * 0.075, sz: 0.8, rotationZ: a, color: '#ffffff', emissive: 1 });
+      }
+      addCylinder(mb, { a: [cx, cy, cz - R * 0.10], b: [cx, cy, cz + R * 0.10], r1: R * 0.17, r2: R * 0.13, sides: 6, caps: true, color: '#bfefff', color2: '#ffffff', emissive: 0.9 });
+      addSphere(mb, { cx, cy, cz: cz + R * 0.02, r: R * 0.09, rings: 10, sectors: 14, color: '#ffffff', emissive: 1 });
+      addTorus(mb, { cx, cy, cz, R: R * 0.46, r: R * 0.028, axis: 'z', tubular: 8, radial: 30, color: '#9d8cff', emissive: 0.75 });
+    }),
+    part('extra-crystal-sparks', 0.858, mb => {
+      const sparks = [[R * 0.95, -R * 0.62, R * 0.12, R * 0.11, '#b9b0ff'], [-R * 0.86, R * 0.52, R * 0.08, R * 0.09, '#9fe9ff'], [R * 0.28, R * 1.02, -R * 0.10, R * 0.075, '#ffffff'], [-R * 0.55, -R * 0.92, -R * 0.06, R * 0.07, '#d9fbff']];
+      for (let i = 0; i < sparks.length; i++) {
+        const [dx, dy, dz, rr, colHex] = sparks[i];
+        addOctahedron(mb, { cx: cx + dx, cy: cy + dy, cz: cz + dz, r: rr, sy: 1.4, sz: 0.9, rotationZ: 0.3 + i * 0.6, color: colHex, emissive: 1 });
+      }
+    }),
+  ];
+}
+
+/* Gift sack: plump crimson sack tied with gold, presents peeking out and a tag. */
+function buildGiftSack(cfg, L) {
+  const br = L.body[3], s = br * 0.42;
+  const gx = -br * 1.42, gz = -br * 0.62, gy = groundAt(gx, gz), cy = gy + s * 0.92;
+  const red = '#c2344a', redHi = '#e6596d', redDark = '#7a1a2c';
+  return [
+    part('extra-gift-sack-bag', 0.885, mb => {
+      addSphere(mb, { cx: gx, cy, cz: gz, r: s, sx: 1.04, sy: 0.96, sz: 0.98, rings: 20, sectors: 26, color: red, shade: redDark, noise: 0.035, seed: 811 });
+      addTorus(mb, { cx: gx, cy: cy + s * 0.78, cz: gz, R: s * 0.34, r: s * 0.095, tubular: 10, radial: 24, color: P.gold, emissive: 0.18 });
+      addCylinder(mb, { a: [gx, cy + s * 0.74, gz], b: [gx, cy + s * 1.06, gz], r1: s * 0.30, r2: s * 0.44, sides: 18, caps: true, color: redHi, color2: red });
+      addTorus(mb, { cx: gx, cy: cy + s * 1.04, cz: gz, R: s * 0.42, r: s * 0.07, tubular: 8, radial: 24, color: redDark });
+      const ex = gx, ey = cy - s * 0.06, er = s * 0.24, fz = gz + s * 0.985;
+      for (let k = 0; k < 5; k++) {
+        const a = Math.PI / 2 + k * Math.PI * 2 / 5;
+        addOctahedron(mb, { cx: ex + Math.cos(a) * er * 0.52, cy: ey + Math.sin(a) * er * 0.52, cz: fz, r: 1, sx: er * 0.16, sy: er * 0.48, sz: er * 0.07, rotationZ: a - Math.PI / 2, color: k % 2 ? P.goldHi : P.gold, emissive: 0.32 });
+      }
+      addSphere(mb, { cx: ex, cy: ey, cz: fz + er * 0.07, r: er * 0.22, rings: 8, sectors: 12, color: P.goldHi, emissive: 0.4 });
+    }),
+    part('extra-gift-sack-presents', 0.888, mb => {
+      addBox(mb, { cx: gx - s * 0.20, cy: cy + s * 1.10, cz: gz + s * 0.06, w: s * 0.40, h: s * 0.36, d: s * 0.36, rotationY: 0.35, rotationZ: -0.24, color: '#2f9e6e' });
+      addBox(mb, { cx: gx - s * 0.18, cy: cy + s * 1.10, cz: gz + s * 0.09, w: s * 0.42, h: s * 0.08, d: s * 0.38, rotationY: 0.35, rotationZ: -0.24, color: P.goldHi, emissive: 0.18 });
+      addBox(mb, { cx: gx + s * 0.22, cy: cy + s * 1.06, cz: gz - s * 0.04, w: s * 0.34, h: s * 0.32, d: s * 0.34, rotationY: -0.42, rotationZ: 0.20, color: '#7a4bd0' });
+      addBox(mb, { cx: gx + s * 0.22, cy: cy + s * 1.06, cz: gz - s * 0.04, w: s * 0.09, h: s * 0.34, d: s * 0.36, rotationY: -0.42, rotationZ: 0.20, color: '#ff7a9c' });
+      addSphere(mb, { cx: gx + s * 0.02, cy: cy + s * 1.27, cz: gz + s * 0.02, r: s * 0.15, rings: 8, sectors: 12, color: '#ffd166', shade: '#d4922a', noise: 0.05, seed: 823 });
+    }),
+    part('extra-gift-sack-tag', 0.891, mb => {
+      addCylinder(mb, { a: [gx + s * 0.50, cy + s * 0.25, gz + s * 0.72], b: [gx + s * 0.72, cy - s * 0.12, gz + s * 0.80], r1: s * 0.018, r2: s * 0.018, sides: 6, caps: true, color: '#f6e7c8' });
+      addBox(mb, { cx: gx + s * 0.76, cy: cy - s * 0.20, cz: gz + s * 0.82, w: s * 0.22, h: s * 0.28, d: s * 0.035, rotationZ: -0.22, color: '#fbf0d8' });
+      addBox(mb, { cx: gx + s * 0.77, cy: cy - s * 0.20, cz: gz + s * 0.84, w: s * 0.05, h: s * 0.18, d: s * 0.02, rotationZ: -0.22, color: '#d63a52' });
+    }),
+  ];
+}
+
+/* Candy cane: striped hook standing beside the base. */
+function buildCandyCane(cfg, L) {
+  const br = L.body[3], r = br * 0.072, h = br * 1.32, hookR = br * 0.26;
+  const bx = br * 0.88, bz = br * 1.22, gy = groundAt(bx, bz);
+  const red = '#e02a44', redHi = '#ff5d70', white = '#fff7ee', whiteShade = '#e6d8ce';
+  const pts = [], segs = 20, arcStart = 0.58;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    if (t < arcStart) {
+      pts.push([bx, gy + (h - hookR) * (t / arcStart), bz]);
+    } else {
+      const ang = Math.PI - ((t - arcStart) / (1 - arcStart)) * Math.PI;
+      pts.push([bx + hookR + Math.cos(ang) * hookR, gy + h - hookR + Math.sin(ang) * hookR, bz]);
+    }
+  }
+  return [
+    part('extra-candy-cane', 0.895, mb => {
+      for (let i = 0; i < segs; i++) {
+        const isRed = i % 2 === 0;
+        addCylinder(mb, { a: pts[i], b: pts[i + 1], r1: r, r2: r, sides: 12, caps: true, color: isRed ? red : white, color2: isRed ? redHi : whiteShade });
+        if (i > 0) {
+          const prevRed = i % 2 === 1;
+          addSphere(mb, { cx: pts[i][0], cy: pts[i][1], cz: pts[i][2], r: r * 1.04, rings: 8, sectors: 12, color: prevRed ? red : white, shade: prevRed ? '#9a1529' : whiteShade });
+        }
+      }
+      addSphere(mb, { cx: pts[0][0], cy: gy + r * 0.4, cz: bz, r: r * 0.95, rings: 8, sectors: 12, color: white, shade: whiteShade });
+      addSphere(mb, { cx: pts[segs][0], cy: pts[segs][1], cz: bz, r: r * 1.02, rings: 8, sectors: 12, color: white, shade: whiteShade });
+      /* little snow drift hugging the foot */
+      addSphere(mb, { cx: bx, cy: gy + r * 0.15, cz: bz, r: r * 1.9, sx: 1.5, sy: 0.32, sz: 1.3, rings: 8, sectors: 14, color: '#f4f9ff', shade: '#b6d1ea', noise: 0.05, seed: 861 });
+    }),
+  ];
+}
+
+/* Penguin pal: small round penguin chick friend standing in front of the base. */
+function buildPenguin(cfg, L) {
+  const br = L.body[3], s = br * 0.26;
+  const px = -br * 0.30, pz = br * 1.38, gy = groundAt(px, pz), by = gy + s * 1.22;
+  const dark = '#1f2a3d', darkHi = '#35455f', light = '#f4f8ff', lightShade = '#cfdcee';
+  const orange = '#ff9f1f', orangeHi = '#ffc65c';
+  return [
+    part('extra-penguin-body', 0.915, mb => {
+      addSphere(mb, { cx: px, cy: by, cz: pz, r: s, sx: 0.95, sy: 1.28, sz: 0.92, rings: 16, sectors: 22, color: dark, shade: '#0d1420', noise: 0.015, seed: 905 });
+      addSphere(mb, { cx: px, cy: by - s * 0.04, cz: pz + s * 0.34, r: s * 0.78, sx: 0.86, sy: 1.16, sz: 0.58, rings: 14, sectors: 18, color: light, shade: lightShade });
+      for (const sd of [-1, 1]) addSphere(mb, { cx: px + sd * s * 0.82, cy: by + s * 0.02, cz: pz - s * 0.05, r: s * 0.42, sx: 0.34, sy: 1.05, sz: 0.70, rings: 10, sectors: 14, color: dark, shade: '#0a101a' });
+      for (const sd of [-1, 1]) addSphere(mb, { cx: px + sd * s * 0.38, cy: gy + s * 0.08, cz: pz + s * 0.30, r: s * 0.26, sx: 1.05, sy: 0.34, sz: 1.35, rings: 8, sectors: 12, color: orange, shade: '#c96c0d' });
+      addSphere(mb, { cx: px, cy: gy + s * 0.18, cz: pz - s * 0.62, r: s * 0.22, sx: 0.8, sy: 0.5, sz: 1.1, rings: 8, sectors: 12, color: dark, shade: '#0a101a' });
+    }),
+    part('extra-penguin-head', 0.92, mb => {
+      const h0 = by + s * 1.02, hz0 = pz + s * 0.10, hr0 = s * 0.72;
+      addSphere(mb, { cx: px, cy: h0, cz: hz0, r: hr0, sx: 1, sy: 0.95, sz: 0.96, rings: 16, sectors: 20, color: dark, shade: '#0d1420', noise: 0.015, seed: 911 });
+      for (const sd of [-1, 1]) {
+        addSphere(mb, { cx: px + sd * hr0 * 0.34, cy: h0 - hr0 * 0.10, cz: hz0 + hr0 * 0.68, r: hr0 * 0.46, sx: 0.9, sy: 1.02, sz: 0.48, rings: 10, sectors: 14, color: light, shade: lightShade });
+        addSphere(mb, { cx: px + sd * hr0 * 0.34, cy: h0 + hr0 * 0.04, cz: hz0 + hr0 * 0.94, r: hr0 * 0.115, rings: 8, sectors: 12, color: '#11151e', shade: '#000000' });
+        addSphere(mb, { cx: px + sd * hr0 * 0.34 - hr0 * 0.03, cy: h0 + hr0 * 0.085, cz: hz0 + hr0 * 1.03, r: hr0 * 0.038, rings: 6, sectors: 8, color: '#ffffff', emissive: 1 });
+      }
+      addCylinder(mb, { a: [px, h0 - hr0 * 0.08, hz0 + hr0 * 0.86], b: [px, h0 - hr0 * 0.18, hz0 + hr0 * 1.52], r1: hr0 * 0.22, r2: 0, sides: 10, caps: true, color: orangeHi, color2: orange });
+      addSphere(mb, { cx: px, cy: h0 + hr0 * 0.92, cz: hz0, r: hr0 * 0.18, sx: 0.8, sy: 1.25, sz: 0.8, rings: 8, sectors: 10, color: darkHi, shade: dark });
+    }),
+  ];
+}
+
+/* Sled: little wooden sled with metal runners and a red bow, parked at the right rear. */
+function buildSled(cfg, L) {
+  const br = L.body[3], sx = br * 1.16, sz = -br * 0.98, gy = groundAt(sx, sz), th = 0.42;
+  const c = Math.cos(th), sn = Math.sin(th);
+  const pt = (lx, ly, lz) => [sx + lx * c + lz * sn, gy + ly, sz - lx * sn + lz * c];
+  const wood = '#a86234', woodHi = '#c98850', woodDark = '#5e3218', metal = '#8a93a6', red = '#d3384c';
+  const len = br * 0.46, halfW = br * 0.20, run = br * 0.052;
+  return [
+    part('extra-sled-runners', 0.907, mb => {
+      for (const sd of [-1, 1]) {
+        const x = sd * halfW;
+        const a = pt(x, run, -len), b = pt(x, run, len * 0.72), m = pt(x, run, len), t = pt(x, run + br * 0.13, len + br * 0.12);
+        addCylinder(mb, { a, b, r1: run, r2: run, sides: 10, caps: true, color: metal, color2: '#c6cedd' });
+        addCylinder(mb, { a: b, b: m, r1: run, r2: run, sides: 10, caps: true, color: metal, color2: '#c6cedd' });
+        addCylinder(mb, { a: m, b: t, r1: run, r2: run * 0.78, sides: 10, caps: true, color: metal, color2: '#c6cedd' });
+        addSphere(mb, { cx: t[0], cy: t[1], cz: t[2], r: run * 0.9, rings: 8, sectors: 10, color: '#d7deea', shade: '#8b95a8' });
+        for (const zz of [-len * 0.68, len * 0.48]) {
+          addCylinder(mb, { a: pt(x, run, zz), b: pt(x, run + br * 0.13, zz), r1: run * 0.62, r2: run * 0.62, sides: 8, caps: true, color: wood, color2: woodDark });
+        }
+      }
+    }),
+    part('extra-sled-deck', 0.911, mb => {
+      for (const sd of [-1, 1]) {
+        addCylinder(mb, { a: pt(sd * halfW, run + br * 0.15, -len * 0.86), b: pt(sd * halfW, run + br * 0.15, len * 0.86), r1: run * 0.72, r2: run * 0.72, sides: 8, caps: true, color: wood, color2: woodDark });
+      }
+      for (let i = 0; i < 7; i++) {
+        const lz = -len * 0.80 + (i / 6) * len * 1.60, p = pt(0, run + br * 0.19, lz);
+        addBox(mb, { cx: p[0], cy: p[1], cz: p[2], w: br * 0.40, h: br * 0.036, d: br * 0.075, rotationY: th, color: i % 2 ? woodHi : wood });
+      }
+      addCylinder(mb, { a: pt(-halfW, run + br * 0.22, len * 0.78), b: pt(halfW, run + br * 0.22, len * 0.78), r1: run * 0.7, r2: run * 0.7, sides: 8, caps: true, color: woodDark });
+      const bow = pt(0, run + br * 0.26, len * 0.84);
+      for (const sd of [-1, 1]) {
+        addSphere(mb, { cx: bow[0] + sd * br * 0.075 * c, cy: bow[1], cz: bow[2] - sd * br * 0.075 * sn, r: br * 0.070, sx: 1.5, sy: 0.72, sz: 0.42, rings: 8, sectors: 12, color: red, shade: P.redDark });
+      }
+      addSphere(mb, { cx: bow[0], cy: bow[1], cz: bow[2] + br * 0.02, r: br * 0.038, rings: 8, sectors: 10, color: P.redHi, emissive: 0.08 });
+    }),
+  ];
+}
+
 // ---------------------------------------------------------------- assembly
-const HAT_BUILDERS = { top: buildTopHat, beanie: buildBeanie, bucket: buildBucket, crown: buildCrown, earmuffs: buildEarmuffs };
-const EXTRA_BUILDERS = { holly: buildHolly, bird: buildBird, lantern: buildLantern, broom: buildBroom, cocoa: buildCocoa };
+const HAT_BUILDERS = { top: buildTopHat, beanie: buildBeanie, bucket: buildBucket, crown: buildCrown, earmuffs: buildEarmuffs, santa: buildSanta };
+const EXTRA_BUILDERS = {
+  holly: buildHolly, bird: buildBird, lantern: buildLantern, broom: buildBroom, cocoa: buildCocoa,
+  'gift-sack': buildGiftSack, 'candy-cane': buildCandyCane, 'star-friend': buildStarFriend, wings: buildWings,
+  penguin: buildPenguin, sled: buildSled, crystal: buildCrystal,
+};
+const EXTRA_ORDER = ['holly', 'bird', 'lantern', 'broom', 'cocoa', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal'];
 export function buildOutfitParts(config = {}) {
   const cfg = config || {};
   const L = BODY_LAYOUT[cfg.body] || BODY_LAYOUT.classic;
@@ -396,7 +715,7 @@ export function buildOutfitParts(config = {}) {
   const hat = HAT_BUILDERS[cfg.hat] ? cfg.hat : 'top';
   const out = [...buildScarf(cfg, L, S), ...HAT_BUILDERS[hat](L, S)];
   const extras = new Set(Array.isArray(cfg.extras) ? cfg.extras : []);
-  for (const key of ['holly', 'bird', 'lantern', 'broom', 'cocoa']) {
+  for (const key of EXTRA_ORDER) {
     if (extras.has(key)) out.push(...EXTRA_BUILDERS[key](cfg, L, S));
   }
   return out.sort((a, b) => a.order - b.order);

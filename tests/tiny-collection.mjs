@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFileSync, readdirSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { launch, delay } from './cdp.mjs';
 import { finishStory } from './story.mjs';
 
@@ -42,14 +42,13 @@ try{
   await finishStory(api);
   await check('Gift screen remains reachable',`!!document.querySelector('#open-gift')`);
   // Force the established Canvas2D fallback on a separate preview canvas.
-  const snippet=readdirSync('dist/snippets').find(n=>n.startsWith('noel-'));
   await api.run(async url=>{
     const {createTreeScene}=await import(url);
     const c=document.createElement('canvas');c.style.cssText='width:200px;height:280px';document.body.append(c);
     const get=c.getContext.bind(c);c.getContext=(type,...args)=>type==='2d'?get(type,...args):null;
     window.fallback=createTreeScene(c);window.fallbackCanvas=c;
     fallback.update('tree-v2~0~0~78~6~0~80~6~12~3~0~0~0~Fallback~23',5);
-  },`/snippets/${snippet}/src/tree_scene.js`);
+  },'/src/tree_scene.js');
   await api.until(`fallbackCanvas.dataset.species==='23'`);
   await check('New species renders with Canvas2D fallback',`fallbackCanvas.dataset.renderer==='canvas'&&+fallbackCanvas.dataset.needles>0`);
   for(let i=0;i<24;i++){

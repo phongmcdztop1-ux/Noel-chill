@@ -1,19 +1,34 @@
 use std::collections::HashSet;
-use wasm_bindgen::prelude::*;
+use wasm_bindgen::{JsCast, JsValue};
 use web_sys::Window;
 use yew::prelude::*;
 
-#[wasm_bindgen(inline_js = r#"
-export function presentToast(visible) {
-  const el = document.getElementById('toast');
-  if (!el?.showPopover) return;
-  if (el.matches(':popover-open')) el.hidePopover();
-  if (visible) el.showPopover();
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToastVisibility {
+    Show,
+    Hide,
 }
-"#)]
-extern "C" {
-    #[wasm_bindgen(js_name = presentToast)]
-    pub fn present_toast(visible: bool);
+
+pub fn present_toast(visibility: ToastVisibility) {
+    let Some(el) = window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("toast"))
+        .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+    else {
+        return;
+    };
+    let Ok(show) = js_sys::Reflect::get(&el, &JsValue::from_str("showPopover")) else {
+        return;
+    };
+    if !show.is_function() {
+        return;
+    }
+    if el.matches(":popover-open").unwrap_or(false) {
+        let _ = el.hide_popover();
+    }
+    if matches!(visibility, ToastVisibility::Show) {
+        let _ = el.show_popover();
+    }
 }
 
 pub fn window() -> Option<Window> {

@@ -1,13 +1,12 @@
 // Regress the user's distinction: a solid tree and pot, particle light only for LEDs.
 import assert from 'node:assert/strict';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, delay } from './cdp.mjs';
 
 const api=await launch(),out=resolve('artifacts/solid-tree');mkdirSync(out,{recursive:true});
 const report={checks:[],trees:[],bases:[],fallback:[]};
 const ok=(name,value)=>{assert.ok(value,name);report.checks.push(name);console.log('PASS',name);};
-const snippet=readdirSync(resolve('dist/snippets')).find(name=>name.startsWith('noel-'));
 const raw=({shape=0,type=0,base=0,lights=6,snow=false,ornaments=6,garland=3,topper=0,density=78,accents=0,frost=false,skirt=0}={})=>
   `tree-v2~${shape}~0~${density}~${lights}~0~80~${ornaments}~32~${garland}~${topper}~${base}~${+snow}~Solid~${type}`+
   (accents||frost||skirt?`~winter~0~${accents}~${+frost}~${skirt}`:'');
@@ -97,7 +96,7 @@ try {
       return result;
     };
     window.solidCapture=null;window.solidScene=solidCreate(solidCanvas);
-  },`/snippets/${snippet}/src/tree_scene.js`);
+  },'/src/tree_scene.js');
 
   for(let shape=0;shape<12;shape++) {
     const frame=await render({shape}),data=save('shape-'+shape,frame);report.trees.push({shape,...data});

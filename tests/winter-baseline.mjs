@@ -13,7 +13,7 @@ try {
   await api.until('document.documentElement.dataset.appReady==="true"');
   await motion('reduce');
   const duration=await api.eval(`(async()=>{const audio=await fetch('./assets/dang-xinh.mp3');const context=new OfflineAudioContext(1,1,44100);return (await context.decodeAudioData(await audio.arrayBuffer())).duration})()`);
-  const lyrics=readFileSync('src/model.rs','utf8');
+  const lyrics=readFileSync('src/model/lyrics.rs','utf8');
   const times=Array.from(lyrics.matchAll(/time: (\d+\.\d+),/g),m=>+m[1]+Number(lyrics.match(/LYRIC_OFFSET: f64 = (-?[\d.]+)/)[1]));
   assert.ok(times.length>1 && times.every((t,i)=>t>=0&&t<duration&&(!i||t>times[i-1])));
   await finishStory(api);

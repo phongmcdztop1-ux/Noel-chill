@@ -24,6 +24,14 @@ function writeJson(key, value) {
   catch { return false; }
 }
 
+function emitProgress(detail) {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('noel:progress', { detail }));
+    }
+  } catch { /* progress events are optional */ }
+}
+
 function normalizeWishes(data) {
   if (!Array.isArray(data)) return [];
   const seen = new Set();
@@ -85,6 +93,7 @@ function mount(root) {
     }
     found.add(index);
     const saved = writeJson(STARS_KEY, [...found]);
+    emitProgress({ stars: found.size });
     starMessage = found.size === starButtons.length
       ? 'Đủ sáu ngôi sao rồi! Điều ước của cậu đã được gửi lên cực quang.'
       : `Tìm thấy một ngôi sao! ${found.size}/${starButtons.length} ngôi sao đã sáng.${saved ? '' : ' (Chưa lưu được vào trình duyệt.)'}`;
@@ -156,6 +165,7 @@ function mount(root) {
     }
     wishes = [{ text, at: Date.now() }, ...wishes];
     const saved = writeJson(WISH_KEY, wishes);
+    emitProgress({ wishes: wishes.length });
     input.value = '';
     paintWishes();
     wishStatus.textContent = saved
