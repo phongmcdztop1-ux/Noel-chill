@@ -6,10 +6,13 @@ import { BODY_LAYOUT } from './snowman-geometry.js';
 const PITCH_MIN = -0.28, PITCH_MAX = 0.42, FOV = (34 * Math.PI) / 180, BUILD_MS = 1600, MAX_PIXELS = 2200000;
 const AUTO_YAW = 0.2, AUTO_DELAY_MS = 4000;
 const BODIES = ['classic', 'plump', 'tall', 'petite', 'pear', 'slim', 'chubby', 'giant'];
-const HATS = ['top', 'beanie', 'bucket', 'crown', 'earmuffs', 'santa'];
-const SCARVES = ['crimson', 'emerald', 'gold', 'violet', 'ice', 'rainbow'];
+const HATS = ['top', 'beanie', 'bucket', 'crown', 'earmuffs', 'santa', 'reindeer', 'nightcap', 'halo', 'trapper'];
+const SCARVES = ['crimson', 'emerald', 'gold', 'violet', 'ice', 'rainbow', 'plaid', 'snow-dots', 'candy-stripe', 'aurora'];
 const ARMS = ['twig', 'curved', 'mittens'];
-const EXTRAS = ['bird', 'lantern', 'broom', 'cocoa', 'holly', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal'];
+const EXTRAS = [
+  'bird', 'lantern', 'broom', 'cocoa', 'holly', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal',
+  'camera', 'book', 'mistletoe', 'snow-globe', 'ribbon', 'candle', 'bell', 'umbrella', 'skates', 'aurora-fox', 'letter', 'gift-tower',
+];
 const DEFAULTS = { body: 'classic', hat: 'top', scarf: 'crimson', arms: 'twig', extras: ['holly'] };
 const VIEWS = {
   classic: { dist: 7.25, targetY: 1.95 }, plump: { dist: 7.95, targetY: 2.15 },

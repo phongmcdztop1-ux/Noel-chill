@@ -59,6 +59,46 @@ export const UNLOCKABLES = Object.freeze([
     metric: 'cards', target: 1, unit: 'card',
     condition: 'Tạo 1 card kỉ niệm',
   }),
+  Object.freeze({
+    id: 'ribbon', group: 'extra', label: 'Nơ đỏ may mắn',
+    metric: 'gifts', target: 3, unit: 'quà',
+    condition: 'Mở 3 món quà trong phòng',
+  }),
+  Object.freeze({
+    id: 'candle', group: 'extra', label: 'Nến ấm',
+    metric: 'gifts', target: 5, unit: 'quà',
+    condition: 'Mở 5 món quà trong phòng',
+  }),
+  Object.freeze({
+    id: 'bell', group: 'extra', label: 'Chuông vàng',
+    metric: 'wishes', target: 4, unit: 'lời ước',
+    condition: 'Gửi 4 lời ước dưới cực quang',
+  }),
+  Object.freeze({
+    id: 'umbrella', group: 'extra', label: 'Ô tuyết',
+    metric: 'wishes', target: 6, unit: 'lời ước',
+    condition: 'Gửi 6 lời ước dưới cực quang',
+  }),
+  Object.freeze({
+    id: 'skates', group: 'extra', label: 'Giày trượt băng',
+    metric: 'snowball', target: 120, unit: 'điểm',
+    condition: 'Đạt 120 điểm ném tuyết',
+  }),
+  Object.freeze({
+    id: 'aurora-fox', group: 'extra', label: 'Cáo cực quang',
+    metric: 'snowball', target: 220, unit: 'điểm',
+    condition: 'Đạt 220 điểm ném tuyết',
+  }),
+  Object.freeze({
+    id: 'letter', group: 'extra', label: 'Lá thư gửi Tiny',
+    metric: 'cards', target: 2, unit: 'card',
+    condition: 'Tạo 2 card kỉ niệm',
+  }),
+  Object.freeze({
+    id: 'gift-tower', group: 'extra', label: 'Tháp quà',
+    metric: 'cards', target: 3, unit: 'card',
+    condition: 'Tạo 3 card kỉ niệm',
+  }),
 ]);
 
 export const UNLOCK_BY_ID = new Map(UNLOCKABLES.map(item => [item.id, item]));

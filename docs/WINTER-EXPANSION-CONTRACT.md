@@ -37,10 +37,12 @@ Preferred export:
 ```js
 export const DEFAULT_SNOWMAN = {
   body: 'classic',   // also 'plump' | 'tall' | 'petite' | 'pear' | 'slim' | 'chubby' | 'giant'
-  hat: 'top',        // also 'beanie' | 'bucket' | 'crown' | 'earmuffs' | 'santa' (earned)
-  scarf: 'crimson',  // also 'emerald' | 'gold' | 'violet' | 'ice' | 'rainbow' (earned)
+  hat: 'top',        // also 'beanie' | 'bucket' | 'crown' | 'earmuffs' (free), 'reindeer' | 'nightcap' | 'halo' | 'trapper' (free), 'santa' (earned)
+  scarf: 'crimson',  // also 'emerald' | 'gold' | 'violet' | 'ice' | 'plaid' | 'snow-dots' | 'candy-stripe' | 'aurora' (free), 'rainbow' (earned)
   arms: 'twig',      // 'twig' | 'curved' | 'mittens'
-  extras: ['holly'], // also 'bird' | 'lantern' | 'broom' | 'cocoa' + earned 'gift-sack' | 'candy-cane' | 'star-friend' | 'wings' | 'penguin' | 'sled' | 'crystal'
+  extras: ['holly'], // free: 'bird' | 'lantern' | 'broom' | 'cocoa' | 'holly' | 'camera' | 'book' | 'mistletoe' | 'snow-globe';
+                     // earned: 'gift-sack' | 'candy-cane' | 'star-friend' | 'wings' | 'penguin' | 'sled' | 'crystal'
+                     //         | 'ribbon' | 'candle' | 'bell' | 'umbrella' | 'skates' | 'aurora-fox' | 'letter' | 'gift-tower'
 };
 export function createSnowmanEngine(canvas, { onFrame } = {}) {
   // returns { backend: 'webgl'|'canvas2d', setConfig(config), setConfig(config, {rebuild:true}),
@@ -72,14 +74,16 @@ export function createSnowmanFallback(canvas, options = {}) { /* same return sur
 - Pointer drag orbits the view. Motion respects `[data-motion="reduce"]`.
 - `snowman-save` downloads `nguoi-tuyet-noel.png` from the engine snapshot and reports status. If download fails, report honestly.
 - Uses `createSnowmanEngine` (import from `./snowman-engine.js`) and `DEFAULT_SNOWMAN`/`normalizeSnowmanConfig`.
-- Earned decorations come from `./snowman-unlocks.js` (see `docs/SNOWMAN-ENGINE-CONTRACT.md`): locked controls use `aria-disabled="true"` with `data-locked="true"`, a lock badge showing `current/target`, and `title`/`aria-label` with the unlock condition. Clicking one leaves the config unchanged and explains why in `#snowman-status`. A stored config containing a locked item is sanitized. `randomize` only draws from unlocked options.
+- The studio offers **8 body shapes, 10 hats, 10 scarves, 3 arm styles and 24 extras** (12 free + 12 earned/new; 17 total unlockables).
+- Earned decorations come from `./snowman-unlocks.js` (see `docs/SNOWMAN-ENGINE-CONTRACT.md`): locked controls use `aria-disabled="true"` with `data-locked="true"`, a lock badge showing `current/target`, and `title`/`aria-label` with the unlock condition. Clicking one leaves the config unchanged and explains why in `#snowman-status`. A stored config containing a locked item is sanitized. `randomize` only draws from unlocked options (2–4 extras from the unlocked pool).
 - Progress events: `window` `CustomEvent('noel:progress', { detail })` from `outdoor.js` (`{ stars }`, `{ wishes }`), `snowball.js` (`{ snowball }`) and the card save (`{ cards }`). The studio also refreshes on `storage`, `focus` and `visibilitychange`.
 
 ## Souvenir card dialog (`#snowman-card-dialog`)
 
 - Native `<dialog>` inside `<snowman-studio>` with a non-modal fallback (`open` attribute + `.snowman-card-dialog--fallback`) when `showModal` is unavailable. Opens from `#snowman-card`, closes from `#snowman-card-close`, backdrop click, `Escape` (`cancel` prevented and handled) and restores focus to `#snowman-card`.
-- Preview canvas `#snowman-card-canvas` (1080×1350 internal pixels, displayed 4:5 responsive) rendered by `./snowman-card.js` `renderSnowmanCard` from the current engine snapshot (or a placeholder when the engine is unavailable). Inputs `#snowman-card-title-input` (maxlength 40), `#snowman-card-note-input` (maxlength 90), theme radios `input[name="snowman-card-theme"]` from `CARD_THEMES`; prefs persist in `localStorage['noel-snowman-card-v1']`.
-- `#snowman-card-download` saves `card-nguoi-tuyet-noel.png` (PNG blob, data-URL fallback), disables while saving, increments `{ cards }` in `localStorage['noel-snowman-stats-v1']` exactly once per save (in-memory fallback if storage blocked), emits `noel:progress` `{ cards }`, refreshes unlock badges (the first card unlocks `crystal`) and writes status to `#snowman-card-status` and `#snowman-status`.
+- Preview canvas `#snowman-card-canvas` (1080×1350 internal pixels, displayed 4:5 responsive) rendered by `./snowman-card.js` `renderSnowmanCard` from the current engine snapshot, or an inline vector portrait of `this.config` (including new hats/scarves/extras) before the snapshot arrives / when the engine is unavailable. It receives `config`, `progress`, `unlockedCount` and `unlockedTotal`, so the polaroid scene, collection chip and score reflect live state. Inputs `#snowman-card-title-input` (maxlength 40), `#snowman-card-note-input` (maxlength 90), theme radios `input[name="snowman-card-theme"]` from `CARD_THEMES`; prefs persist in `localStorage['noel-snowman-card-v1']`.
+- Live score HUD inside the dialog: `#snowman-card-score-total` (0–100), `#snowman-card-score-rank` ("Hạng S/A/B/C/D"), `#snowman-card-score-caption` (stars, rank label, serial), `#snowman-card-score-breakdown` (4 `<li>` rows: Phối đồ / Bộ sưu tập / Kỉ niệm / Phong cách); canvas datasets `score`, `rank`, `serial`. Score comes from `scoreSnowmanCard(input)`.
+- `#snowman-card-download` saves `card-nguoi-tuyet-noel.png` (PNG blob, data-URL fallback), disables while saving, increments `{ cards }` in `localStorage['noel-snowman-stats-v1']` exactly once per save (in-memory fallback if storage blocked), emits `noel:progress` `{ cards }`, refreshes unlock badges (card 1 unlocks `crystal`, card 2 unlocks `letter`, card 3 unlocks `gift-tower`) and writes status to `#snowman-card-status` and `#snowman-status`.
 
 ## Aurora (`assets/aurora.js`)
 
@@ -101,12 +105,15 @@ export function mountOutdoorFx(canvas, root) { /* returns { start, stop, resize,
 - `canvas.dataset.frames`, `canvas.dataset.backend='canvas2d'`.
 - `root` is `#outdoor`; read `[data-sparkle-anchor]` elements for highlight positions when present.
 
-## Snowball mini-game (`assets/snowball.js`)
+## Snowball mini-game (`assets/snowball.js`) — endless mode
 
-- Self-mounts on `#snowball-game` when present in DOM (MutationObserver + initial call). Renders inside: canvas `#snowball-canvas` (role=application tabindex=0), score `#snowball-score`, throws `#snowball-throws`, targets board, buttons `#snowball-throw` (44px, "Ném tuyết!") and `#snowball-reset` ("Chơi lại"), status `#snowball-status`.
-- 8 throws per round. Three hanging glowing ornaments/lanterns are targets over a snowy pine backdrop, moving gently. Click/tap canvas throws at that point. `#snowball-throw` throws at the currently highlighted target (deterministic hit unless round over). Keyboard arrows aim, Space throws. Score/combo, snow splash particles, best score persisted in `localStorage['noel-snowball-best-v1']` with blocked-storage fallback. A new best dispatches `window` `CustomEvent('noel:progress', { detail: { snowball: best } })`.
-- Sets `#snowball-game` datasets: `throws`, `hits`, `score`, `roundOver` (`'0'|'1'`), `targets` (`'3'`).
-- Canvas2D only, DPR-aware, pauses when hidden/off-screen, reduced-motion friendly.
+- Self-mounts on `#snowball-game` when present in DOM (MutationObserver + initial call). Renders inside: canvas `#snowball-canvas` (role=application tabindex=0), score `#snowball-score`, throws `#snowball-throws`, wave `#snowball-wave`, lives `#snowball-lives` (`#snowball-lives-stat`), combo/multiplier `#snowball-combo`, best `#snowball-best`, wave modifier `#snowball-wave-mod`, active perks `#snowball-perks-active`, targets board, buttons `#snowball-throw` (44px, "Ném tuyết!") and `#snowball-reset` ("Chơi lại"), status `#snowball-status`.
+- **Endless run:** 3 hearts, 6 throws per wave, unlimited waves. Aim at 3 hanging lanterns with arrows/target chips; Space/Enter or `#snowball-throw` hits the highlighted safe lantern; clicking/tapping the canvas throws to that point and can hit anything or miss. A miss or **Pháo tuyết** bomb costs a heart (0.75s grace window; Khiên băng shields absorb a hit) and resets the streak. Run ends only when hearts reach 0 (`phase='over'`, `roundOver='1'`).
+- **Variety:** each wave re-rolls lantern roles — `normal`, `gold` (×2 points), `ice` (heart/freeze), `snow` (+1 throw), `bomb` (avoid; never auto-aimed) and a **Tuyết tinh** boss every 4th wave with HP. Swing speed/special chance ramp gently and cap. After each wave a perfect-wave bonus is awarded and the player picks one of three **Phép tuyết** cards (`button.snowball-perk[data-perk="shield|heart|score|ice|combo|gold"]`, panel `#snowball-perks` / `#snowball-perk-list`; number keys 1/2/3 or click). Perks stack and auto-skip once maxed.
+- **Scoring:** streak multiplier `×1…×6` (`min(6, 1 + 0.25·floor(streak/2) + 0.5·comboStacks)`), base points grow gently per wave. Best score persisted in `localStorage['noel-snowball-best-v1']` (clamped 1..999999) with blocked-storage session fallback. A new best at run end dispatches `window` `CustomEvent('noel:progress', { detail: { snowball: best } })`.
+- **Datasets on `#snowball-game`:** `throws`, `hits`, `score`, `roundOver`/`roundover`, `targets`, `aim`, `best`, `combo`, `streak`, `multiplier`, `wave`, `cycle`, `waveThrows`, `waveTarget`, `lives`, `maxLives`, `shield`, `misses`, `phase` (`aim|perk|over`), `roles`, `offers`, `perks`. Target chips carry `data-role`, `data-hp`, `data-max-hp`.
+- **Test/debug API:** `#snowball-game.__snowball` exposes `throwAtAim`, `reset`, `moveAim`, `setAim`, `pointerThrowAt`, `forceMiss`, `selectPerk`, `snapshot`, `destroy` (removed on unmount).
+- Canvas2D only, DPR-aware, pauses when hidden/off-screen, reduced-motion friendly (static banners, no shake/sway).
 
 ## Room decorator (`assets/room-decor.js`)
 

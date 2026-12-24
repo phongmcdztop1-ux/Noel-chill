@@ -3,7 +3,7 @@
 All geometry is in world units: snow ground at y=0, snowman centered on x=0,z=0, front faces +z. Total height ~3.4–4.9 depending on `config.body`.
 
 ## Shared config
-`normalizeSnowmanConfig` values: `body`: classic|plump|tall|petite|pear|slim|chubby|giant; `hat`: top|beanie|bucket|crown|earmuffs|santa; `scarf`: crimson|emerald|gold|violet|ice|rainbow; `arms`: twig|curved|mittens; `extras`: subset of bird|lantern|broom|cocoa|holly|gift-sack|candy-cane|star-friend|wings|penguin|sled|crystal. Unknown values fall back to the defaults (`classic`, `top`, `crimson`, `twig`, `['holly']`) — the original 68-part scene.
+`normalizeSnowmanConfig` values: `body`: classic|plump|tall|petite|pear|slim|chubby|giant; `hat`: top|beanie|bucket|crown|earmuffs|santa|reindeer|nightcap|halo|trapper; `scarf`: crimson|emerald|gold|violet|ice|rainbow|plaid|snow-dots|candy-stripe|aurora; `arms`: twig|curved|mittens; `extras`: subset of bird|lantern|broom|cocoa|holly|gift-sack|candy-cane|star-friend|wings|penguin|sled|crystal|camera|book|mistletoe|snow-globe|ribbon|candle|bell|umbrella|skates|aurora-fox|letter|gift-tower. Unknown values fall back to the defaults (`classic`, `top`, `crimson`, `twig`, `['holly']`) — the original 68-part scene.
 
 Body layout used consistently by both geometry files:
 - classic:  base center y 0.95 r 0.95, mid y 2.02 r 0.72, head y 2.86 r 0.51
@@ -54,7 +54,11 @@ All vertex colors are 4 floats `[r,g,b,emissive]` where emissive 0..1 makes the 
   - `crown`: gold band with 5 peaks + jewels (emissive colored spheres) + tip balls.
   - `earmuffs`: arch band over head + two fluffy cluster ear pads.
   - `santa`: red drooping cone + fluffy white fur brim + pom-pom.
-- Scarf `rainbow`: `SCARVES.rainbow.bands` cycles seven rainbow bands across wrap, tail and fringe; other scarves keep the original stripe code path.
+  - `reindeer`: brown branching antlers on a red/cream headband with gold bells.
+  - `nightcap`: drooping indigo sleeping cap with stars, cream cuff and pom-pom.
+  - `halo`: floating golden emissive ring with soft glow above the head.
+  - `trapper`: teal ushanka with cream shearling brow, ear flaps and a gold star badge.
+- Scarf patterns: `rainbow` cycles seven rainbow bands; `plaid` draws red/green/gold tartan; `snow-dots` a deep-blue wrap with white snow dots; `candy-stripe` red/white peppermint stripes; `aurora` a teal→blue→violet→pink emissive gradient with glints.
 - Extras based on `config.extras`:
   - `holly`: 3 green leaf ellipsoids + 3 red berries near hat base/head.
   - `bird`: cardinal perched on right arm/shoulder: red body/head/crest, orange beak, dark eye, tail.
@@ -68,12 +72,14 @@ All vertex colors are 4 floats `[r,g,b,emissive]` where emissive 0..1 makes the 
   - `penguin`: small penguin at front, slightly left of centre (`@0.915/0.920`).
   - `sled`: wooden sled at right rear (`@0.907/0.911`).
   - `crystal`: six-fold emissive ice snowflake + halo + sparkles at upper-right of head (`@0.855/0.858`).
-- The Canvas2D fallback mirrors every shape, hat, scarf and extra, including behind-torso wings.
+  - Free new extras: `camera` (retro camera on wooden tripod, front-right base), `book` (open fluttering hardcover, front-left base), `mistletoe` (green sprig with white berries tied by gold/red ribbon, above-left of head), `snow-globe` (glass dome with tiny snowman + tree over walnut/gold base, left-rear base).
+  - Earned new extras: `ribbon` (red bow with gold trim + star charm, right chest), `candle` (four lit candles on a brass dish with glow, right-front base), `bell` (golden bell with star, red bow and cord, right side by arm), `umbrella` (red/cream striped open umbrella with snow cap, left-rear base), `skates` (pair of white figure skates with laces and silver blades, front-left base), `aurora-fox` (sitting white arctic fox with aurora tail, glowing ear tips and forehead diamond, front centre), `letter` (cream airmail envelope with tree stamp and red wax seal, front-right base), `gift-tower` (four stacked wrapped boxes with ribbons, snow and tag, right-rear base).
+- The Canvas2D fallback mirrors every shape, hat, scarf and extra, including behind-torso wings and the behind-pass umbrella.
 - Order values: scarf 0.58–0.68, hat 0.72–0.84, extras 0.84–0.98.
 
 ## Collection progression (`assets/snowman-unlocks.js`)
 
-Nine decorations are earned from progress already stored by the other mini-games — no duplicate save key:
+Seventeen decorations are earned from progress already stored by the other mini-games — no duplicate save key:
 
 | id | group | Requirement | Source key |
 |---|---|---|---|
@@ -86,6 +92,14 @@ Nine decorations are earned from progress already stored by the other mini-games
 | `penguin` | extra | 40 snowball points | `noel-snowball-best-v1` |
 | `sled` | extra | 80 snowball points | `noel-snowball-best-v1` |
 | `crystal` | extra | 1 souvenir card | `noel-snowman-stats-v1` (`{ cards }`) |
+| `ribbon` | extra | 3 opened gifts | `noel-opened-gifts-v1` |
+| `candle` | extra | 5 opened gifts | `noel-opened-gifts-v1` |
+| `bell` | extra | 4 aurora wishes | `noel-aurora-wishes-v1` |
+| `umbrella` | extra | 6 aurora wishes | `noel-aurora-wishes-v1` |
+| `skates` | extra | 120 snowball points | `noel-snowball-best-v1` |
+| `aurora-fox` | extra | 220 snowball points | `noel-snowball-best-v1` |
+| `letter` | extra | 2 souvenir cards | `noel-snowman-stats-v1` (`{ cards }`) |
+| `gift-tower` | extra | 3 souvenir cards | `noel-snowman-stats-v1` (`{ cards }`) |
 
 Exports: `UNLOCKABLES`, `UNLOCK_BY_ID`, `UNLOCK_IDS`, `EMPTY_PROGRESS`, `readProgress(storage)`, `mergeProgress(base, extra)`, `progressFromEvent(detail)`, `unlockStates(progress)`, `unlockedSet(progress)`, `unlockCount(states)`, `SNOWMAN_STATS_KEY`. Storage reads are guarded; a blocked storage just yields zeros. `outdoor.js` (stars, wishes) and `snowball.js` (record) dispatch `window` `CustomEvent('noel:progress', { detail })`; `snowman.js` listens for it plus `storage`/`focus`/`visibilitychange`.
 
@@ -93,7 +107,11 @@ The studio only offers unlocked hats/scarves/extras: locked buttons stay focusab
 
 ## Souvenir card (`assets/snowman-card.js`)
 
-`renderSnowmanCard(canvas, options)` draws a deterministic 1080×1350 Canvas2D card: cream/gold rounded frame around the snowman snapshot, `CARD_THEMES` (`aurora`, `cozy`, `midnight`, each with a Vietnamese label), `DEFAULT_CARD_PREFS` / `normalizeCardPrefs({ title, note, theme })` (title ≤ 40 chars, note ≤ 90 chars, control characters stripped). Options: `{ snowman, title, note, theme, subtitle, dateText, unlockedCount, unlockedTotal }`. Missing snapshot draws a graceful placeholder. The dialog in `snowman.js` persists prefs under `noel-snowman-card-v1`, saves `card-nguoi-tuyet-noel.png`, increments `{ cards }` in `noel-snowman-stats-v1` once per save and emits `noel:progress`.
+`renderSnowmanCard(canvas, options)` draws a deterministic 1080×1350 Canvas2D photo-card: an opaque plum/warm/navy graph-paper desk backdrop per theme, a slightly tilted white polaroid with washi tape and soft shadow, bold uppercase editable title + look subtitle, a large photo window (engine snapshot, or an inline vector portrait drawn from the current snowman config + new decorations, or a labelled placeholder), a foil score seal, the editable note, a 2×2 score-breakdown grid, and a bottom strip with round snowflake emblem, deterministic waveform, date and serial.
+- `CARD_THEMES` (`aurora`, `cozy`, `midnight`, each with a Vietnamese label), `DEFAULT_CARD_PREFS`, `normalizeCardPrefs({ title, note, theme })` (title ≤ 40 chars, note ≤ 90 chars, control characters stripped).
+- `scoreSnowmanCard(input)` returns `{ total 0..100, rank S/A/B/C/D, label, stars 1..5, breakdown: [{ id, label, points, max }] (Phối đồ 42, Bộ sưu tập 20, Kỉ niệm 20, Phong cách 18), serial 'NOEL-24-XXXX' }`; deterministic from `{ config, progress, unlockedCount, unlockedTotal, snapshot/snowman, theme, title, note }`. Ranks: S ≥ 95, A ≥ 86, B ≥ 74, C ≥ 58, D < 58.
+- `renderSnowmanCard` options: `{ snowman, config, progress, score, title, note, theme, subtitle, dateText, unlockedCount, unlockedTotal }` (older subset still works). Each of the 17 unlock rules counts toward collection progress. `describeSnowmanLook`, `rankForScore`, `SCORE_RANKS`, `CARD_GRID` are also exported.
+- The dialog in `snowman.js` persists prefs under `noel-snowman-card-v1`, shows the live score HUD (`#snowman-card-score-total`, `#snowman-card-score-rank`, `#snowman-card-score-caption`, `#snowman-card-score-breakdown`; canvas datasets `score`/`rank`/`serial`), saves `card-nguoi-tuyet-noel.png`, increments `{ cards }` in `noel-snowman-stats-v1` once per save and emits `noel:progress`.
 
 ## `snowman-webgl.js`
 `export function createWebGLSnowman(canvas, options = {})` — raw WebGL1 renderer with its own opaque painted backdrop (fullscreen gradient/aurora + stars), depth-tested lit shader using vertex colors + emissive, camera orbit (yaw/pitch), auto-rotation, per-part assembly animation, context-loss recovery, resize, snapshot and the exact API/datasets in docs/WINTER-EXPANSION-CONTRACT.md. Imports geometry helpers and part builders. If WebGL context cannot be created, throws so the facade falls back.

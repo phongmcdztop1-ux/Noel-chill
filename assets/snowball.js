@@ -1,15 +1,34 @@
-/* Noël — "Ném tuyết trúng đèn lồng" mini-game.
+/* Noël — "Ném tuyết trúng đèn lồng" mini-game vô tận.
  * Vanilla ES module, zero dependencies. Self-mounts inside #snowball-game,
  * renders its own UI + Canvas2D scene, and keeps working when Yew swaps
  * the element out from under it (MutationObserver + WeakMap guard).
+ * Endless waves: 3 tim, đèn đặc biệt (vàng / băng / hoa tuyết / pháo / Tuyết tinh),
+ * hệ số chuỗi và phép tuyết chọn sau mỗi đợt. Best score stays in
+ * localStorage['noel-snowball-best-v1'] and emits noel:progress { snowball }.
  */
 const STYLE_ID = 'snowball-styles';
 const BEST_KEY = 'noel-snowball-best-v1';
-const THROWS_PER_ROUND = 8;
-const HIT_POINTS = 10;
-const SET_BONUS = 5;
 const TARGET_COUNT = 3;
+const BASE_WAVE_THROWS = 6;
+const BASE_LIVES = 3;
+const CYCLE_DELAY = 0.38;
+const GRACE_TIME = 0.75;
 const MAX_DPR = 1.5;
+
+/* Phép tuyết — thưởng sau mỗi đợt, cộng dồn có giới hạn. */
+const PERKS = [
+  { id: 'shield', name: 'Khiên băng', glyph: '❄', desc: 'Mỗi đợt có thêm 1 khiên đỡ một lần hụt hoặc trúng pháo.', max: 4 },
+  { id: 'heart', name: 'Tuyết ấm', glyph: '♥', desc: '+1 tim tối đa và hồi ngay 1 tim khi chọn.', max: 2 },
+  { id: 'score', name: 'Lộc vàng', glyph: '★', desc: 'Mọi điểm nhận được nhân thêm ×1,2 (cộng dồn).', max: 4 },
+  { id: 'ice', name: 'Băng vĩnh cửu', glyph: '✳', desc: 'Đèn băng nhiều hơn, đóng băng lâu hơn, đèn đung đưa chậm hơn.', max: 4 },
+  { id: 'combo', name: 'Tay ném nóng', glyph: '⚡', desc: 'Hệ số chuỗi bắt đầu cao hơn +0,5 (cộng dồn).', max: 4 },
+  { id: 'gold', name: 'Mắt vàng', glyph: '✦', desc: 'Đèn vàng nhiều hơn, mỗi đèn vàng thưởng thêm +10 điểm × hệ số.', max: 4 },
+];
+const PERK_BY_ID = Object.fromEntries(PERKS.map(p => [p.id, p]));
+const ROLE_LABELS = {
+  normal: '', gold: 'Vàng ×2', ice: 'Băng +1 tim', snow: 'Hoa tuyết +1 lượt',
+  bomb: 'Pháo tuyết · né!', boss: 'Tuyết tinh',
+};
 
 /* ------------------------------------------------------------------ styles -- */
 const CSS = `
@@ -31,40 +50,75 @@ const CSS = `
 #snowball-game.snowball-game .snowball-eyebrow{display:flex;align-items:center;gap:7px;margin:0;color:var(--snowball-gold);font-size:.64rem;font-weight:700;letter-spacing:.2em;line-height:1.5;text-transform:uppercase}
 #snowball-game.snowball-game .snowball-eyebrow::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff8df,var(--snowball-gold) 55%,#d18a2e);box-shadow:0 0 10px rgba(255,200,110,.85)}
 #snowball-game.snowball-game .snowball-title{margin:0;color:#fff7e6;font-family:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;font-size:clamp(1.28rem,4.4cqw,1.85rem);font-weight:700;line-height:1.22;letter-spacing:-.015em;text-wrap:balance}
-#snowball-game.snowball-game .snowball-instruction{margin:0;max-width:60ch;color:var(--snowball-muted);font-size:clamp(.74rem,2.35cqw,.84rem);line-height:1.65}
+#snowball-game.snowball-game .snowball-instruction{margin:0;max-width:62ch;color:var(--snowball-muted);font-size:clamp(.74rem,2.35cqw,.84rem);line-height:1.65}
 #snowball-game.snowball-game .snowball-instruction strong{color:#ffe4b0;font-weight:600}
 #snowball-game.snowball-game .snowball-kbd{display:inline-block;padding:1px 6px;border:1px solid rgba(255,222,170,.45);border-bottom-width:2px;border-radius:6px;background:rgba(255,226,170,.1);color:#ffe9c4;font-family:inherit;font-size:.7em;font-weight:600;line-height:1.5;letter-spacing:.02em;white-space:nowrap}
 #snowball-game.snowball-game .snowball-scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;min-width:0}
-#snowball-game.snowball-game .snowball-stat{position:relative;display:grid;gap:1px;min-width:0;padding:7px 11px 8px;border-radius:14px;border:1px solid rgba(255,226,170,.16);background:linear-gradient(160deg,rgba(8,28,32,.72),rgba(6,20,26,.5));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#snowball-game.snowball-game .snowball-stat{position:relative;display:grid;gap:1px;min-width:0;padding:7px 10px 8px;border-radius:14px;border:1px solid rgba(255,226,170,.16);background:linear-gradient(160deg,rgba(8,28,32,.72),rgba(6,20,26,.5));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
 #snowball-game.snowball-game .snowball-stat dt{margin:0;color:var(--snowball-muted);font-size:.6rem;font-weight:600;letter-spacing:.12em;line-height:1.5;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#snowball-game.snowball-game .snowball-stat dd{margin:0;color:#fff4dd;font-size:clamp(.92rem,3.1cqw,1.1rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#snowball-game.snowball-game .snowball-stat dd{margin:0;color:#fff4dd;font-size:clamp(.9rem,3cqw,1.08rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #snowball-game.snowball-game .snowball-stat--score{border-color:rgba(255,205,125,.42);background:linear-gradient(160deg,rgba(84,54,22,.55),rgba(22,30,30,.55))}
 #snowball-game.snowball-game .snowball-stat--score dd{color:var(--snowball-gold)}
 #snowball-game.snowball-game .snowball-stat--combo dd{color:#ffc9cf}
+#snowball-game.snowball-game .snowball-stat--wave dd{color:#c8ecff}
+#snowball-game.snowball-game .snowball-stat--lives dd{color:#ffb3c0;letter-spacing:.06em}
+#snowball-game.snowball-game .snowball-stat--lives[data-shield="1"]{border-color:rgba(158,216,255,.45)}
 #snowball-game.snowball-game .snowball-stage{position:relative;min-width:0;border-radius:18px;overflow:hidden;border:1px solid rgba(158,216,255,.26);background:#07162b;box-shadow:0 18px 36px -20px rgba(0,0,0,.9),0 0 0 4px rgba(5,16,24,.45)}
 #snowball-game.snowball-game .snowball-canvas{display:block;width:100%;height:auto;aspect-ratio:16 / 8;min-height:172px;background:#07162b;cursor:crosshair;touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:none}
 #snowball-game.snowball-game .snowball-canvas:focus-visible{outline:3px solid var(--snowball-gold);outline-offset:-3px}
-#snowball-game.snowball-game .snowball-canvas[data-round-over="1"]{cursor:default}
-#snowball-game.snowball-game .snowball-corner{position:absolute;z-index:2;top:9px;right:9px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,222,170,.28);background:rgba(5,19,26,.62);color:#ffe7bd;font-size:.62rem;font-weight:600;letter-spacing:.06em;line-height:1.5;pointer-events:none;backdrop-filter:blur(4px)}
-#snowball-game.snowball-game .snowball-corner::before{content:"";width:6px;height:6px;border-radius:50%;background:#ff8a9a;box-shadow:0 0 8px #ff8a9a;animation:snowball-pulse 1.6s ease-in-out infinite}
+#snowball-game.snowball-game .snowball-canvas[data-round-over="1"],#snowball-game.snowball-game .snowball-canvas[data-phase="perk"]{cursor:default}
+#snowball-game.snowball-game .snowball-corner{position:absolute;z-index:2;top:9px;right:9px;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 18px);padding:4px 9px;border-radius:999px;border:1px solid rgba(255,222,170,.28);background:rgba(5,19,26,.62);color:#ffe7bd;font-size:.62rem;font-weight:600;letter-spacing:.06em;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;backdrop-filter:blur(4px)}
+#snowball-game.snowball-game .snowball-corner::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#ff8a9a;box-shadow:0 0 8px #ff8a9a;animation:snowball-pulse 1.6s ease-in-out infinite}
+#snowball-game.snowball-game[data-phase="perk"] .snowball-corner::before{background:#ffd58a;box-shadow:0 0 8px #ffd58a;animation:none}
 #snowball-game.snowball-game[data-round-over="1"] .snowball-corner::before{background:#9fb4c4;box-shadow:none;animation:none}
 @keyframes snowball-pulse{50%{opacity:.35;transform:scale(.8)}}
+@keyframes snowball-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #snowball-game.snowball-game .snowball-targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
 #snowball-game.snowball-game .snowball-target{--snowball-target-color:#ffc247;position:relative;display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;margin:0;padding:5px 7px;border-radius:13px;border:1px solid rgba(255,226,170,.16);background:rgba(7,26,31,.62);color:var(--snowball-ink);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,opacity .18s ease}
 #snowball-game.snowball-game .snowball-target[data-target="0"]{--snowball-target-color:#ff6b7f}
 #snowball-game.snowball-game .snowball-target[data-target="1"]{--snowball-target-color:#ffc247}
 #snowball-game.snowball-game .snowball-target[data-target="2"]{--snowball-target-color:#5fe3c2}
+#snowball-game.snowball-game .snowball-target[data-role="gold"]{--snowball-target-color:#ffd166;border-color:rgba(255,209,102,.5)}
+#snowball-game.snowball-game .snowball-target[data-role="ice"]{--snowball-target-color:#9ed8ff;border-color:rgba(158,216,255,.5)}
+#snowball-game.snowball-game .snowball-target[data-role="snow"]{--snowball-target-color:#f2fbff;border-color:rgba(226,244,255,.5)}
+#snowball-game.snowball-game .snowball-target[data-role="bomb"]{--snowball-target-color:#ff5d6c;border-color:rgba(255,93,108,.55);background:rgba(58,14,24,.5)}
+#snowball-game.snowball-game .snowball-target[data-role="boss"]{--snowball-target-color:#c9a6ff;border-color:rgba(201,166,255,.6);background:linear-gradient(150deg,rgba(56,34,92,.6),rgba(10,28,36,.6))}
 #snowball-game.snowball-game .snowball-target-dot{width:11px;height:11px;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,rgba(255,255,255,.15) 34%,transparent 38%),var(--snowball-target-color);box-shadow:0 0 10px var(--snowball-target-color),inset 0 -2px 3px rgba(0,0,0,.35)}
+#snowball-game.snowball-game .snowball-target[data-role="boss"] .snowball-target-dot{border-radius:3px;transform:rotate(45deg)}
+#snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{background:radial-gradient(circle at 34% 30%,#fff,rgba(255,255,255,.15) 34%,transparent 38%),#ff5d6c;animation:snowball-pulse 1s ease-in-out infinite}
 #snowball-game.snowball-game .snowball-target-text{display:grid;gap:0;min-width:0;line-height:1.25}
 #snowball-game.snowball-game .snowball-target-name{overflow:hidden;font-size:clamp(.68rem,2.2cqw,.8rem);font-weight:600;text-overflow:ellipsis;white-space:nowrap}
 #snowball-game.snowball-game .snowball-target-state{overflow:hidden;color:var(--snowball-muted);font-size:clamp(.56rem,1.9cqw,.64rem);font-weight:500;letter-spacing:.02em;text-overflow:ellipsis;white-space:nowrap}
+#snowball-game.snowball-game .snowball-target[data-role="gold"] .snowball-target-state{color:#ffd166}
+#snowball-game.snowball-game .snowball-target[data-role="ice"] .snowball-target-state{color:#9ed8ff}
+#snowball-game.snowball-game .snowball-target[data-role="snow"] .snowball-target-state{color:#e6f6ff}
+#snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-state{color:#ff96a0}
+#snowball-game.snowball-game .snowball-target[data-role="boss"] .snowball-target-state{color:#d9c2ff}
 #snowball-game.snowball-game .snowball-target:hover:not(:disabled){border-color:rgba(255,222,170,.5);background:rgba(14,44,48,.78)}
 #snowball-game.snowball-game .snowball-target[aria-pressed="true"]{border-color:rgba(255,213,138,.8);background:linear-gradient(150deg,rgba(96,66,28,.62),rgba(15,44,46,.72));box-shadow:inset 0 0 0 1px rgba(255,224,170,.18),0 0 16px -6px rgba(255,205,125,.55)}
 #snowball-game.snowball-game .snowball-target[aria-pressed="true"] .snowball-target-state{color:var(--snowball-gold)}
 #snowball-game.snowball-game .snowball-target[data-hit="1"]{border-color:rgba(158,190,214,.16);background:rgba(8,20,28,.45);opacity:.58}
-#snowball-game.snowball-game .snowball-target[data-hit="1"] .snowball-target-dot{filter:grayscale(.85);box-shadow:none}
+#snowball-game.snowball-game .snowball-target[data-hit="1"] .snowball-target-dot{filter:grayscale(.85);box-shadow:none;animation:none}
+#snowball-game.snowball-game .snowball-target[data-hit="1"] .snowball-target-state{color:var(--snowball-muted)}
 #snowball-game.snowball-game .snowball-target:disabled{cursor:default}
-#snowball-game.snowball-game .snowball-target:focus-visible,#snowball-game.snowball-game .snowball-button:focus-visible{outline:3px solid var(--snowball-gold);outline-offset:2px}
+#snowball-game.snowball-game .snowball-target:focus-visible,#snowball-game.snowball-game .snowball-button:focus-visible,#snowball-game.snowball-game .snowball-perk:focus-visible{outline:3px solid var(--snowball-gold);outline-offset:2px}
+#snowball-game.snowball-game .snowball-modstrip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;margin-top:-2px}
+#snowball-game.snowball-game .snowball-mod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:4px 10px;border-radius:999px;border:1px solid rgba(158,216,255,.24);background:rgba(6,24,34,.58);color:#d7ebf7;font-size:.68rem;font-weight:600;line-height:1.5}
+#snowball-game.snowball-game .snowball-mod--wave{color:#ffe3ae;border-color:rgba(255,214,150,.28)}
+#snowball-game.snowball-game .snowball-mod--perks{color:#cfe6ff}
+#snowball-game.snowball-game .snowball-mod span{min-width:0;overflow-wrap:anywhere}
+#snowball-game.snowball-game .snowball-perks{display:grid;gap:8px;min-width:0;padding:11px;border-radius:16px;border:1px solid rgba(255,213,138,.42);background:linear-gradient(160deg,rgba(60,46,26,.6),rgba(7,28,34,.72));box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 30px -22px rgba(0,0,0,.9);animation:snowball-rise .24s ease-out both}
+#snowball-game.snowball-game .snowball-perks-title{margin:0;color:#ffe6b8;font-size:.8rem;font-weight:700;line-height:1.4}
+#snowball-game.snowball-game .snowball-perks-title small{display:block;color:var(--snowball-muted);font-size:.68rem;font-weight:500}
+#snowball-game.snowball-game .snowball-perk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
+#snowball-game.snowball-game .snowball-perk{display:grid;gap:3px;align-content:start;min-width:44px;min-height:44px;margin:0;padding:9px 11px;border-radius:13px;border:1px solid rgba(255,226,170,.3);background:linear-gradient(160deg,rgba(14,46,50,.9),rgba(8,28,34,.86));color:var(--snowball-ink);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;transition:transform .14s ease,border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+#snowball-game.snowball-game .snowball-perk:hover{border-color:rgba(255,213,138,.85);background:linear-gradient(160deg,rgba(30,64,62,.95),rgba(12,36,42,.92));box-shadow:0 0 18px -8px rgba(255,205,125,.7)}
+#snowball-game.snowball-game .snowball-perk:active{transform:translateY(1px)}
+#snowball-game.snowball-game .snowball-perk-top{display:flex;align-items:center;gap:6px;min-width:0}
+#snowball-game.snowball-game .snowball-perk-glyph{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:8px;background:radial-gradient(circle at 35% 30%,rgba(255,246,214,.95),rgba(255,205,125,.55) 60%,rgba(160,100,30,.5));color:#1a2c2c;font-size:.82rem;font-weight:800;line-height:1}
+#snowball-game.snowball-game .snowball-perk-name{min-width:0;color:#fff4dd;font-size:.78rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#snowball-game.snowball-game .snowball-perk-desc{color:var(--snowball-muted);font-size:.67rem;line-height:1.45}
+#snowball-game.snowball-game .snowball-perk-stack{color:#ffd58a;font-size:.62rem;font-weight:600;letter-spacing:.02em;line-height:1.4}
 #snowball-game.snowball-game .snowball-controls{display:flex;flex-wrap:wrap;gap:9px;min-width:0}
 #snowball-game.snowball-game .snowball-button{position:relative;flex:1 1 108px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:46px;margin:0;padding:10px 14px;border-radius:999px;font:inherit;font-size:.9rem;font-weight:700;letter-spacing:.01em;line-height:1.3;text-align:center;cursor:pointer;touch-action:manipulation;transition:transform .14s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease,filter .18s ease}
 #snowball-game.snowball-game .snowball-button--primary{flex-grow:1.7;border:1px solid #ffe5b0;color:#122c2b;background:linear-gradient(180deg,#ffe6b0 0%,#ffc96f 52%,#ee9f3f 100%);box-shadow:0 10px 22px -10px rgba(255,170,70,.75),inset 0 1px 0 rgba(255,255,255,.7)}
@@ -80,24 +134,31 @@ const CSS = `
 #snowball-game.snowball-game .snowball-status:empty::before{opacity:.4}
 #snowball-game.snowball-game .snowball-break{display:none}
 #snowball-game.snowball-game[data-round-over="1"] .snowball-corner{color:#d7e6ef}
+@container snowball (min-width:480px){
+  #snowball-game.snowball-game .snowball-perk-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @container snowball (min-width:560px){
   #snowball-game.snowball-game .snowball-head{grid-template-columns:minmax(0,1fr) minmax(270px,44%);gap:16px 22px;align-items:start}
-  #snowball-game.snowball-game .snowball-scoreboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #snowball-game.snowball-game .snowball-scoreboard{grid-template-columns:repeat(3,minmax(0,1fr))}
   #snowball-game.snowball-game .snowball-corner{top:12px;right:12px;padding:5px 11px;font-size:.66rem}
   #snowball-game.snowball-game .snowball-canvas{min-height:220px}
   #snowball-game.snowball-game .snowball-button{flex:0 1 auto;min-width:150px;padding-inline:26px}
+  #snowball-game.snowball-game .snowball-mod{font-size:.72rem}
 }
-@container snowball (min-width:860px){
-  #snowball-game.snowball-game .snowball-head{grid-template-columns:minmax(0,1fr) minmax(340px,46%)}
-  #snowball-game.snowball-game .snowball-scoreboard{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #snowball-game.snowball-game .snowball-stat{padding:9px 11px 10px}
+@container snowball (min-width:920px){
+  #snowball-game.snowball-game .snowball-head{grid-template-columns:minmax(0,1fr) minmax(380px,50%)}
+  #snowball-game.snowball-game .snowball-scoreboard{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #snowball-game.snowball-game .snowball-stat{padding:8px 9px 9px}
+  #snowball-game.snowball-game .snowball-stat dd{font-size:1rem}
 }
 @media (prefers-reduced-motion:reduce){
-  #snowball-game.snowball-game .snowball-corner::before{animation:none}
-  #snowball-game.snowball-game .snowball-target,#snowball-game.snowball-game .snowball-button{transition:none}
+  #snowball-game.snowball-game .snowball-corner::before,#snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{animation:none}
+  #snowball-game.snowball-game .snowball-target,#snowball-game.snowball-game .snowball-button,#snowball-game.snowball-game .snowball-perk{transition:none}
+  #snowball-game.snowball-game .snowball-perks{animation:none}
 }
-[data-motion="reduce"] #snowball-game.snowball-game .snowball-corner::before{animation:none}
-[data-motion="reduce"] #snowball-game.snowball-game .snowball-target,[data-motion="reduce"] #snowball-game.snowball-game .snowball-button{transition:none}
+[data-motion="reduce"] #snowball-game.snowball-game .snowball-corner::before,[data-motion="reduce"] #snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{animation:none}
+[data-motion="reduce"] #snowball-game.snowball-game .snowball-target,[data-motion="reduce"] #snowball-game.snowball-game .snowball-button,[data-motion="reduce"] #snowball-game.snowball-game .snowball-perk{transition:none}
+[data-motion="reduce"] #snowball-game.snowball-game .snowball-perks{animation:none}
 `;
 
 /* ------------------------------------------------------------------ helpers -- */
@@ -131,6 +192,75 @@ function mulberry32(seed) {
 }
 const FONT_STACK = '"Be Vietnam Pro","Segoe UI",system-ui,sans-serif';
 
+/* ------------------------------------------------------- endless wave math -- */
+function waveBase(wave) {
+  const w = Math.max(1, wave | 0);
+  return 10 + 2 * Math.min(w - 1, 15) + Math.max(0, w - 16);
+}
+function bossHpFor(wave) {
+  const w = Math.max(1, wave | 0);
+  return Math.min(7, 2 + Math.floor(w / 4));
+}
+function waveParams(wave) {
+  const w = Math.max(1, wave | 0);
+  const boss = w % 4 === 0;
+  const speed = boss
+    ? 0.92 + 0.035 * Math.min(w, 20) + 0.01 * Math.max(0, w - 20)
+    : 1 + 0.06 * Math.min(w - 1, 20) + 0.012 * Math.max(0, w - 21);
+  const special = w === 1 ? 0 : (boss ? Math.min(0.8, 0.4 + (w - 1) * 0.03) : Math.min(0.66, 0.1 + (w - 1) * 0.075));
+  const bomb = boss || w < 3 ? 0 : Math.min(0.26, 0.08 + (w - 3) * 0.02);
+  return { boss, speed: Math.min(speed, 2.8), special, bomb };
+}
+function waveBlurb(wave) {
+  const w = Math.max(1, wave | 0);
+  if (w === 1) return 'Khởi động — làm quen nhịp ném';
+  if (w === 2) return 'Đèn đặc biệt bắt đầu xuất hiện';
+  if (w === 3) return 'Pháo tuyết xuất hiện — đừng ném vào!';
+  if (waveParams(w).boss) return 'Tuyết tinh xuất hiện — hạ gục để nhận thưởng lớn!';
+  const tails = ['Gió tuyết — đèn đung đưa nhanh hơn', 'Đêm sao băng — nhiều đèn đặc biệt', 'Sương giá — nhịp độ khó dần'];
+  return tails[(w - 2) % 3];
+}
+// Deterministic per (wave, cycle) so rapid throws and the virtual aim planner agree.
+function rollCycle(wave, cycle, bias = {}) {
+  const p = waveParams(wave);
+  const rng = mulberry32((((wave | 0) * 7919) ^ ((cycle | 0) * 104729) ^ 0x5eed1e) >>> 0);
+  const roles = ['normal', 'normal', 'normal'];
+  const goldW = Math.min(0.56, 0.34 + 0.09 * (bias.gold || 0));
+  const iceW = Math.min(1 - goldW, 0.26 + 0.09 * (bias.ice || 0));
+  const specialRole = () => {
+    const t = rng();
+    return t < goldW ? 'gold' : (t < goldW + iceW ? 'ice' : 'snow');
+  };
+  if (p.boss) {
+    roles[1] = 'boss';
+    for (const i of [0, 2]) if (rng() < p.special) roles[i] = specialRole();
+    return roles;
+  }
+  const order = [0, 1, 2];
+  for (let i = 2; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+  }
+  let bombs = 0;
+  for (const i of order) {
+    if (bombs < 1 && rng() < p.bomb) { roles[i] = 'bomb'; bombs++; }
+  }
+  for (const i of order) {
+    if (roles[i] === 'bomb') continue;
+    if (rng() < p.special) roles[i] = specialRole();
+  }
+  return roles;
+}
+function perkScoreMult(perks) { return Math.pow(1.2, (perks && perks.score) || 0); }
+function comboMultFor(streak, comboCards) {
+  return Math.min(6, 1 + 0.25 * Math.floor(Math.max(0, streak) / 2) + 0.5 * (comboCards || 0));
+}
+function formatMult(m) {
+  const r = Math.round(m * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r).replace('.', ',');
+}
+
+
 /* ------------------------------------------------------------------ targets -- */
 const TARGET_SPECS = [
   { key: 'ruby', name: 'đèn đỏ', label: 'Đèn đỏ', x: 0.22, tilt: -0.03, phase: 0.4, speed: 1.02, base: '#f2435f', light: '#ffb3bd', deep: '#7c102a', glow: '255,84,110', glowCss: '#ff6b7f' },
@@ -153,26 +283,36 @@ function buildShell() {
   shell.innerHTML = `
     <header class="snowball-head">
       <div class="snowball-heading">
-        <p class="snowball-eyebrow">TRÒ CHƠI TUYẾT</p>
+        <p class="snowball-eyebrow">TRÒ CHƠI TUYẾT · VÔ TẬN</p>
         <h3 class="snowball-title">Ném tuyết trúng đèn lồng</h3>
-        <p class="snowball-instruction" id="snowball-instruction">Nhắm một chiếc đèn rồi nhấn <span class="snowball-kbd">Space</span> hoặc chạm vào màn hình tuyết để ném. Mỗi ván có <strong>8 lượt</strong>: trúng đèn <strong>+10 điểm</strong>, thắp lại đủ 3 đèn <strong>+5 điểm</strong>.</p>
+        <p class="snowball-instruction" id="snowball-instruction">Nhắm một chiếc đèn rồi nhấn <span class="snowball-kbd">Space</span> hoặc chạm vào màn hình tuyết để ném. Chơi <strong>vô tận</strong> qua từng đợt <strong>6 lượt</strong>: trúng liên tiếp để tăng hệ số, đừng để mất <strong>3 tim</strong>. Mỗi đợt sẽ có đèn đặc biệt và phép tuyết mới — cẩn thận <strong>đèn pháo tuyết</strong>!</p>
       </div>
       <dl class="snowball-scoreboard" aria-label="Bảng điểm">
         <div class="snowball-stat snowball-stat--score"><dt>Điểm</dt><dd id="snowball-score">0 điểm</dd></div>
-        <div class="snowball-stat snowball-stat--throws"><dt>Lượt ném</dt><dd id="snowball-throws">0 / 8 lượt</dd></div>
+        <div class="snowball-stat snowball-stat--throws"><dt>Lượt đợt</dt><dd id="snowball-throws">0 / 6 lượt</dd></div>
+        <div class="snowball-stat snowball-stat--wave"><dt>Đợt</dt><dd id="snowball-wave">Đợt 1</dd></div>
+        <div class="snowball-stat snowball-stat--lives" id="snowball-lives-stat" data-shield="0"><dt>Tim</dt><dd id="snowball-lives" aria-label="3 trên 3 tim">♥♥♥</dd></div>
+        <div class="snowball-stat snowball-stat--combo"><dt>Hệ số</dt><dd id="snowball-combo">×1</dd></div>
         <div class="snowball-stat snowball-stat--best"><dt>Kỷ lục</dt><dd id="snowball-best">0 điểm</dd></div>
-        <div class="snowball-stat snowball-stat--combo"><dt>Chuỗi thắng</dt><dd id="snowball-combo">×0</dd></div>
       </dl>
     </header>
     <div class="snowball-stage">
       <canvas id="snowball-canvas" class="snowball-canvas" width="640" height="320" tabindex="0" role="application"
-        aria-label="Sân tuyết với ba chiếc đèn lồng đang đung đưa. Dùng phím mũi tên trái và phải để chọn đèn, nhấn Space hoặc Enter để ném tuyết vào đèn đang nhắm, hoặc chạm vào màn hình để ném tới vị trí đó."
+        aria-label="Sân tuyết với ba chiếc đèn lồng đang đung đưa. Dùng phím mũi tên trái và phải để chọn đèn, nhấn Space hoặc Enter để ném tuyết vào đèn đang nhắm, hoặc chạm vào màn hình để ném tới vị trí đó. Hãy tránh đèn pháo tuyết."
         aria-describedby="snowball-instruction"></canvas>
-      <span class="snowball-corner" aria-hidden="true">8 lượt · 3 đèn</span>
+      <span class="snowball-corner" aria-hidden="true">Đợt 1 · 6 lượt</span>
+    </div>
+    <div class="snowball-modstrip">
+      <span class="snowball-mod snowball-mod--wave"><span id="snowball-wave-mod">Đợt 1 · Khởi động — làm quen nhịp ném</span></span>
+      <span class="snowball-mod snowball-mod--perks" id="snowball-perks-active" hidden></span>
+    </div>
+    <div class="snowball-perks" id="snowball-perks" role="group" aria-labelledby="snowball-perks-title" hidden>
+      <p class="snowball-perks-title" id="snowball-perks-title">Chọn 1 phép tuyết cho đợt sau<small>Bấm số 1, 2, 3 hoặc chọn thẻ bên dưới.</small></p>
+      <div class="snowball-perk-list" id="snowball-perk-list"></div>
     </div>
     <div class="snowball-targets" role="group" aria-label="Chọn đèn để nhắm">
       ${TARGET_SPECS.map((spec, i) => `
-      <button type="button" class="snowball-target" data-target="${i}" aria-pressed="${i === 1 ? 'true' : 'false'}" aria-label="${spec.label} — ${i === 1 ? 'đang nhắm' : 'chưa trúng'}">
+      <button type="button" class="snowball-target" data-target="${i}" data-role="normal" data-hit="0" aria-pressed="${i === 1 ? 'true' : 'false'}" aria-label="${spec.label} — ${i === 1 ? 'đang nhắm' : 'chưa trúng'}">
         <span class="snowball-target-dot" aria-hidden="true"></span>
         <span class="snowball-target-text">
           <span class="snowball-target-name">${spec.label}</span>
@@ -228,21 +368,34 @@ function createGame(root, shell) {
   const throwsEl = $('#snowball-throws');
   const bestEl = $('#snowball-best');
   const comboEl = $('#snowball-combo');
+  const waveEl = $('#snowball-wave');
+  const livesEl = $('#snowball-lives');
+  const livesStat = $('#snowball-lives-stat');
   const statusEl = $('#snowball-status');
+  const cornerEl = $('.snowball-corner');
+  const waveModEl = $('#snowball-wave-mod');
+  const perksActiveEl = $('#snowball-perks-active');
+  const perksPanel = $('#snowball-perks');
+  const perkListEl = $('#snowball-perk-list');
   const throwBtn = $('#snowball-throw');
   const resetBtn = $('#snowball-reset');
-  const cornerEl = $('.snowball-corner');
   const targetEls = [...shell.querySelectorAll('.snowball-target')];
 
+  const emptyPerks = () => ({ shield: 0, heart: 0, score: 0, ice: 0, combo: 0, gold: 0 });
   const S = {
-    throws: 0, hits: 0, misses: 0, score: 0, streak: 0, combo: 0,
-    best: readBest(), roundOver: false,
-    aim: 1,
-    targets: TARGET_SPECS.map(() => ({ hit: false, spawn: 1, flash: 0, wobble: 0, wobbleVel: 0, angle: 0, cx: 0, cy: 0 })),
+    throws: 0, hits: 0, misses: 0, score: 0, streak: 0, combo: 1, mult: 1,
+    best: readBest(), roundOver: false, phase: 'aim',
+    aim: 1, wave: 1, cycle: 0, waveThrows: 0, waveExtra: 0, waveTarget: BASE_WAVE_THROWS,
+    waveMisses: 0, waveHits: 0, waveGain: 0,
+    lives: BASE_LIVES, maxLives: BASE_LIVES, shield: 0, perks: emptyPerks(),
+    offers: [], graceUntil: 0, freezeUntil: 0, damageFlash: 0, shake: 0,
+    records: false, saved: true, banner: null,
+    targets: TARGET_SPECS.map(() => ({ hit: false, role: 'normal', hp: 1, maxHp: 1, spawn: 1, flash: 0, wobble: 0, wobbleVel: 0, angle: 0, cx: 0, cy: 0 })),
     flying: [], queue: [], effects: [],
     pointer: null,
     time: 0, clock: 0, pendingRelightAt: 0, armKick: 0,
   };
+  let offersSig = '';
 
   /* ---- dynamic view geometry (filled by resize / computeLayout) ---- */
   const view = { w: 640, h: 320, dpr: 1 };
@@ -264,21 +417,42 @@ function createGame(root, shell) {
 
   /* ---------------------------------------------------------- state helpers -- */
   function setStatus(text) { setText(statusEl, text); }
-
-  function canThrow() { return !S.roundOver && S.throws < THROWS_PER_ROUND; }
-
-  // Deterministic volleys are planned ahead so even rapid presses stay on target:
-  // each pending volley hit is simulated in order (including set clears and relights)
-  // to find the lantern the next press should aim at.
-  function nearestUnhit(v) {
+  function biasOf() { return { gold: S.perks.gold || 0, ice: S.perks.ice || 0 }; }
+  function waveBias() { return biasOf(); }
+  function isSafeAimable(t) { return !!t && !t.hit && t.role !== 'bomb'; }
+  function canThrow() {
+    return S.phase === 'aim' && S.lives > 0 && S.waveThrows < S.waveTarget;
+  }
+  function nearestSafeIdx(list) {
     let best = -1;
     let bestD = Infinity;
     for (let i = 0; i < TARGET_COUNT; i++) {
-      if (v[i]) continue;
+      const t = list[i];
+      if (!t || t.hit || t.role === 'bomb') continue;
       const d = Math.abs(TARGET_SPECS[i].x - 0.5);
       if (d < bestD - 1e-6) { bestD = d; best = i; }
     }
     return best;
+  }
+  function allSafeCleared(list) {
+    for (let i = 0; i < TARGET_COUNT; i++) {
+      const t = list[i];
+      if (t && t.role !== 'bomb' && !t.hit) return false;
+    }
+    return true;
+  }
+  function cycleCleared() { return allSafeCleared(S.targets); }
+
+  // Deterministic volleys are planned ahead so even rapid presses stay on target:
+  // each pending volley hit is simulated in order (including boss HP, cycle clears
+  // and the deterministic role rolls of the next cycle) to find the next lantern.
+  function realVirtual() {
+    return S.targets.map(t => ({ hit: t.hit, hp: t.hp, role: t.role }));
+  }
+  function freshVirtual(wave, cycle) {
+    const roles = rollCycle(wave, cycle, waveBias());
+    const bossMax = bossHpFor(wave);
+    return roles.map(r => ({ role: r, hit: false, hp: r === 'boss' ? bossMax : 1 }));
   }
   function pendingPlan() {
     const plan = [];
@@ -286,33 +460,106 @@ function createGame(root, shell) {
     for (const o of S.queue) plan.push(o.target);
     return plan;
   }
-  function virtualAfterPending() {
-    const v = S.targets.map(t => t.hit);
-    if (v.every(Boolean)) v.fill(false);
-    for (const idx of pendingPlan()) {
-      let t = idx;
-      if (t < 0 || t >= TARGET_COUNT || v[t]) {
-        const alt = nearestUnhit(v);
-        if (alt < 0) { v.fill(false); t = nearestUnhit(v); }
-        else t = alt;
+  function simulatePending() {
+    let v = realVirtual();
+    let wave = S.wave;
+    let cycle = S.cycle;
+    for (const want of pendingPlan()) {
+      if (allSafeCleared(v)) {
+        cycle += 1;
+        v = freshVirtual(wave, cycle);
       }
-      if (t < 0) continue;
-      v[t] = true;
-      if (v.every(Boolean)) v.fill(false);
+      let idx = want;
+      const cur = v[idx];
+      if (!cur || cur.hit || cur.role === 'bomb') {
+        idx = nearestSafeIdx(v);
+        if (idx < 0) { cycle += 1; v = freshVirtual(wave, cycle); idx = nearestSafeIdx(v); }
+      }
+      if (idx < 0) continue;
+      if (v[idx].hp > 1) v[idx].hp -= 1;
+      else { v[idx].hp = 0; v[idx].hit = true; }
     }
-    return v;
+    return { v, wave, cycle };
   }
   function predictedAim() {
-    const n = nearestUnhit(virtualAfterPending());
-    return n >= 0 ? n : 1;
+    const sim = simulatePending();
+    let idx = nearestSafeIdx(sim.v);
+    if (idx >= 0) return idx;
+    const next = freshVirtual(sim.wave, sim.cycle + 1);
+    idx = nearestSafeIdx(next);
+    return idx >= 0 ? idx : 1;
   }
-  function chooseAimIndex() { return nearestUnhit(S.targets.map(t => t.hit)); }
+  function virtualNextForThrow() {
+    if (S.aim >= 0 && S.aim < TARGET_COUNT && isSafeAimable(S.targets[S.aim])) return S.aim;
+    const sim = simulatePending();
+    let idx = nearestSafeIdx(sim.v);
+    if (idx >= 0) return idx;
+    return nearestSafeIdx(freshVirtual(sim.wave, sim.cycle + 1));
+  }
+
+  function roleHint(t) {
+    switch (t.role) {
+      case 'gold': return 'vàng ×2';
+      case 'ice': return 'băng +tim';
+      case 'snow': return 'hoa tuyết +1 lượt';
+      case 'boss': return `Tuyết tinh ${t.hp}/${t.maxHp} máu`;
+      default: return '';
+    }
+  }
+
+  function activePerksText() {
+    const parts = [];
+    for (const p of PERKS) { const n = S.perks[p.id] || 0; if (n > 0) parts.push(`${p.name} ×${n}`); }
+    return parts.length ? `Phép đã có: ${parts.join(' · ')}` : '';
+  }
+
+  function renderOffers() {
+    const sig = S.offers.join(',');
+    if (sig === offersSig) return;
+    offersSig = sig;
+    while (perkListEl.firstChild) perkListEl.removeChild(perkListEl.firstChild);
+    if (!S.offers.length) return;
+    S.offers.forEach((id, i) => {
+      const p = PERK_BY_ID[id];
+      if (!p) return;
+      const have = S.perks[id] || 0;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'snowball-perk';
+      btn.dataset.perk = id;
+      btn.dataset.index = String(i);
+      btn.setAttribute('aria-label', `Phép ${i + 1}: ${p.name}. ${p.desc} Hiện có ${have}, chọn sẽ thành ${have + 1}.`);
+      const top = document.createElement('span'); top.className = 'snowball-perk-top';
+      const glyph = document.createElement('span'); glyph.className = 'snowball-perk-glyph'; glyph.setAttribute('aria-hidden', 'true'); glyph.textContent = p.glyph;
+      const name = document.createElement('span'); name.className = 'snowball-perk-name'; name.textContent = p.name;
+      top.append(glyph, name);
+      const desc = document.createElement('span'); desc.className = 'snowball-perk-desc'; desc.textContent = p.desc;
+      const stack = document.createElement('span'); stack.className = 'snowball-perk-stack';
+      stack.textContent = have > 0 ? `Đang có ×${have} → ×${have + 1} · phím ${i + 1}` : `Phím ${i + 1} · chọn để nhận`;
+      btn.append(top, desc, stack);
+      perkListEl.appendChild(btn);
+    });
+  }
 
   function syncUI() {
+    S.mult = comboMultFor(S.streak, S.perks.combo);
+    S.combo = S.mult;
     setText(scoreEl, `${S.score} điểm`);
-    setText(throwsEl, `${S.throws} / ${THROWS_PER_ROUND} lượt`);
+    setText(throwsEl, `${Math.min(S.waveThrows, S.waveTarget)} / ${S.waveTarget} lượt`);
     setText(bestEl, `${S.best} điểm`);
-    setText(comboEl, `×${S.combo}`);
+    setText(comboEl, `×${formatMult(S.mult)}`);
+    setText(waveEl, `Đợt ${S.wave}`);
+    setText(livesEl, `${'♥'.repeat(Math.max(0, S.lives))}${'♡'.repeat(Math.max(0, S.maxLives - S.lives))}`);
+    livesEl.setAttribute('aria-label', `${S.lives} trên ${S.maxLives} tim${S.shield > 0 ? `, còn ${S.shield} khiên` : ''}`);
+    if (livesStat) {
+      livesStat.dataset.shield = S.shield > 0 ? '1' : '0';
+      livesStat.title = S.shield > 0 ? `Còn ${S.shield} khiên băng` : 'Mỗi lần hụt hoặc trúng pháo tuyết mất 1 tim';
+    }
+    setText(waveModEl, `Đợt ${S.wave} · ${waveBlurb(S.wave)}`);
+    const active = activePerksText();
+    if (perksActiveEl) { setText(perksActiveEl, active); perksActiveEl.hidden = !active; }
+    renderOffers();
+    if (perksPanel) perksPanel.hidden = S.phase !== 'perk' || !S.offers.length;
 
     root.dataset.throws = String(S.throws);
     root.dataset.hits = String(S.hits);
@@ -324,61 +571,241 @@ function createGame(root, shell) {
     root.dataset.best = String(S.best);
     root.dataset.combo = String(S.combo);
     root.dataset.streak = String(S.streak);
+    root.dataset.multiplier = String(S.mult);
+    root.dataset.wave = String(S.wave);
+    root.dataset.cycle = String(S.cycle);
+    root.dataset.waveThrows = String(S.waveThrows);
+    root.dataset.waveTarget = String(S.waveTarget);
+    root.dataset.lives = String(S.lives);
+    root.dataset.maxLives = String(S.maxLives);
+    root.dataset.shield = String(S.shield);
+    root.dataset.misses = String(S.misses);
+    root.dataset.phase = S.phase;
+    root.dataset.roles = S.targets.map(t => t.role).join(',');
+    root.dataset.offers = S.offers.join(',');
+    root.dataset.perks = PERKS.filter(p => S.perks[p.id] > 0).map(p => `${p.id}:${S.perks[p.id]}`).join(',');
 
-    throwBtn.disabled = S.roundOver || S.throws >= THROWS_PER_ROUND;
+    throwBtn.disabled = !canThrow();
     canvas.dataset.roundOver = S.roundOver ? '1' : '0';
+    canvas.dataset.phase = S.phase;
     if (cornerEl) {
-      setText(cornerEl, S.roundOver
-        ? 'Hết lượt · Chơi lại nhé'
-        : `${THROWS_PER_ROUND - S.throws} lượt · 3 đèn`);
+      let corner;
+      if (S.phase === 'over') corner = `Hết tim · Đợt ${S.wave} · Chơi lại nhé`;
+      else if (S.phase === 'perk') corner = `Đợt ${S.wave} xong · Chọn phép tuyết`;
+      else {
+        const left = Math.max(0, S.waveTarget - S.waveThrows);
+        corner = `Đợt ${S.wave} · ${left > 0 ? `còn ${left} lượt` : 'đang tính điểm'}${S.shield > 0 ? ` · ${S.shield} khiên` : ''}`;
+      }
+      setText(cornerEl, corner);
     }
 
     for (let i = 0; i < TARGET_COUNT; i++) {
       const el = targetEls[i];
       const t = S.targets[i];
       if (!el) continue;
-      const aimed = i === S.aim && !t.hit && !S.roundOver;
+      const aimed = i === S.aim && isSafeAimable(t) && S.phase === 'aim' && S.lives > 0;
       el.setAttribute('aria-pressed', aimed ? 'true' : 'false');
       el.dataset.hit = t.hit ? '1' : '0';
-      el.disabled = t.hit || S.roundOver;
-      const stateText = t.hit ? 'Đã trúng' : (aimed ? 'Đang nhắm' : 'Chưa trúng');
+      el.dataset.role = t.role;
+      el.dataset.hp = String(t.hp);
+      el.dataset.maxHp = String(t.maxHp);
+      el.disabled = !!t.hit || S.phase !== 'aim';
+      const roleLabel = t.role === 'boss' ? `Tuyết tinh ${t.hp}/${t.maxHp} máu` : (ROLE_LABELS[t.role] || '');
+      let stateText;
+      if (t.hit) stateText = 'Đã trúng';
+      else if (aimed) stateText = t.role === 'boss' ? `Đang nhắm · ${t.hp}/${t.maxHp} máu` : 'Đang nhắm';
+      else if (t.role === 'boss') stateText = `${t.hp}/${t.maxHp} máu`;
+      else stateText = roleLabel || 'Chưa trúng';
       setText(el.querySelector('.snowball-target-state'), stateText);
-      el.setAttribute('aria-label', `${TARGET_SPECS[i].label} — ${stateText.toLowerCase()}`);
+      const roleBit = roleLabel && t.role !== 'boss' && stateText !== roleLabel ? `${roleLabel} — ` : '';
+      el.setAttribute('aria-label', `${TARGET_SPECS[i].label} — ${roleBit}${stateText.toLowerCase()}`);
     }
   }
 
-  /* ---- resetting / relighting ---- */
-  function relightNow() {
-    S.pendingRelightAt = 0;
+  /* ---- cycles / waves / perks ---- */
+  function applyCycleRoles(roles) {
     for (let i = 0; i < TARGET_COUNT; i++) {
       const t = S.targets[i];
+      t.role = roles[i] || 'normal';
+      t.maxHp = t.role === 'boss' ? bossHpFor(S.wave) : 1;
+      t.hp = t.maxHp;
       t.hit = false;
-      t.flash = 0.6;
       t.spawn = 0;
+      t.flash = 0.55;
       t.wobble = 0;
       t.wobbleVel = 0;
     }
+  }
+
+  function relightNow() {
+    S.pendingRelightAt = 0;
+    S.cycle += 1;
+    applyCycleRoles(rollCycle(S.wave, S.cycle, waveBias()));
     S.aim = predictedAim();
     syncUI();
     ensureLoop();
   }
 
-  function resetRound() {
-    S.throws = 0; S.hits = 0; S.misses = 0; S.score = 0; S.streak = 0; S.combo = 0;
-    S.roundOver = false;
-    S.aim = 1;
+  function startWave(n, opts = {}) {
+    S.wave = Math.max(1, n | 0);
+    S.cycle = 0;
+    S.waveThrows = 0; S.waveExtra = 0; S.waveTarget = BASE_WAVE_THROWS;
+    S.waveMisses = 0; S.waveHits = 0; S.waveGain = 0;
     S.pendingRelightAt = 0;
-    S.flying.length = 0;
-    S.queue.length = 0;
-    S.effects.length = 0;
-    S.pointer = null;
-    S.armKick = 0;
-    for (const t of S.targets) { t.hit = false; t.spawn = 1; t.flash = 0; t.wobble = 0; t.wobbleVel = 0; }
-    updateTargets(0);
-    setStatus('Ván mới! Bạn có 8 lượt ném. Chúc bạn may mắn!');
+    S.offers = [];
+    S.phase = 'aim';
+    S.freezeUntil = 0;
+    S.graceUntil = 0;
+    S.shield = S.perks.shield || 0;
+    S.lives = Math.min(S.lives, S.maxLives);
+    applyCycleRoles(rollCycle(S.wave, 0, waveBias()));
+    S.aim = predictedAim();
+    const wc = waveParams(S.wave);
+    S.banner = {
+      text: wc.boss ? `Đợt ${S.wave} · TUYẾT TINH` : `Đợt ${S.wave}`,
+      sub: waveBlurb(S.wave), color: wc.boss ? '201,166,255' : '255,213,138',
+      t: 0, dur: 2.3,
+    };
+    if (!opts.silent) {
+      setStatus(`Đợt ${S.wave} bắt đầu: ${waveBlurb(S.wave)}.${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
+    }
+    kickQueue();
     syncUI();
     ensureLoop();
     redraw();
+  }
+
+  function resetRound(first) {
+    S.throws = 0; S.hits = 0; S.misses = 0; S.score = 0; S.streak = 0; S.combo = 1; S.mult = 1;
+    S.roundOver = false; S.records = false; S.saved = true;
+    S.lives = BASE_LIVES; S.maxLives = BASE_LIVES; S.shield = 0;
+    S.perks = emptyPerks();
+    S.wave = 1; S.cycle = 0; S.waveThrows = 0; S.waveExtra = 0; S.waveTarget = BASE_WAVE_THROWS;
+    S.waveMisses = 0; S.waveHits = 0; S.waveGain = 0;
+    S.offers = []; S.graceUntil = 0; S.freezeUntil = 0; S.damageFlash = 0; S.shake = 0;
+    S.pendingRelightAt = 0;
+    S.flying.length = 0; S.queue.length = 0; S.effects.length = 0;
+    S.pointer = null; S.armKick = 0;
+    for (const t of S.targets) { t.wobble = 0; t.wobbleVel = 0; }
+    offersSig = '';
+    startWave(1, { silent: true });
+    setStatus(first
+      ? 'Sẵn sàng! Nhắm đèn lồng rồi nhấn Ném tuyết! hoặc chạm vào màn hình tuyết. Bạn có 3 tim, mỗi đợt 6 lượt — trúng liên tiếp để tăng hệ số!'
+      : 'Ván mới! Bạn có 3 tim, mỗi đợt 6 lượt. Trúng liên tiếp để tăng hệ số — chúc may mắn!');
+    syncUI();
+  }
+
+  function offerPerks() {
+    const pool = PERKS.filter(p => (S.perks[p.id] || 0) < p.max).map(p => p.id);
+    const rng = mulberry32((((S.wave * 2654435761) ^ 0x9e3779b9 ^ ((S.score + 17) * 40503)) >>> 0));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    const pick = pool.slice(0, 3);
+    if (S.lives <= 1 && pick.length && !pick.includes('heart') && !pick.includes('shield') && pool.includes('heart')) {
+      pick[pick.length - 1] = 'heart';
+    }
+    return pick;
+  }
+
+  function selectPerk(id) {
+    if (S.phase !== 'perk') return false;
+    if (!S.offers.includes(id)) return false;
+    const p = PERK_BY_ID[id];
+    if (!p) return false;
+    S.perks[id] = (S.perks[id] || 0) + 1;
+    if (id === 'heart') {
+      S.maxLives = Math.min(5, S.maxLives + 1);
+      S.lives = Math.min(S.maxLives, S.lives + 1);
+    }
+    const next = S.wave + 1;
+    S.phase = 'aim';
+    S.offers = [];
+    offersSig = '';
+    startWave(next, { silent: true });
+    setStatus(`Đã chọn ${p.name}! Đợt ${next} bắt đầu: ${waveBlurb(next)}.${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
+    syncUI();
+    try { if (typeof throwBtn.focus === 'function') throwBtn.focus({ preventScroll: true }); } catch { /* ignore */ }
+    return true;
+  }
+
+  function focusFirstPerk() {
+    try {
+      const first = perkListEl.querySelector('.snowball-perk');
+      if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
+    } catch { /* ignore */ }
+  }
+
+  function endWave(prefix) {
+    if (S.phase !== 'aim') return;
+    const scoreMult = perkScoreMult(S.perks);
+    let perfectNote = '';
+    let perfectBonus = 0;
+    if (S.waveMisses === 0 && S.waveHits > 0) {
+      perfectBonus = Math.max(1, Math.round((20 + S.wave * 4) * scoreMult));
+      S.score += perfectBonus;
+      perfectNote = ` Đợt hoàn hảo! Thưởng +${perfectBonus} điểm.`;
+    }
+    const head = `${prefix || ''}Hết đợt ${S.wave}: ${S.waveHits} lần trúng, +${S.waveGain} điểm trong đợt.${perfectNote}`;
+    S.pendingRelightAt = 0;
+    S.pointer = null;
+    S.offers = offerPerks();
+    if (!S.offers.length) {
+      S.phase = 'aim';
+      S.offers = [];
+      startWave(S.wave + 1, { silent: true });
+      setStatus(`${head} Bạn đã có mọi phép tuyết! Đợt ${S.wave} tiếp tục: ${waveBlurb(S.wave)}.`);
+      syncUI();
+      return;
+    }
+    S.phase = 'perk';
+    S.banner = {
+      text: `Hết đợt ${S.wave}!`,
+      sub: S.waveMisses === 0 ? `Đợt hoàn hảo · +${perfectBonus} điểm` : 'Chọn 1 phép tuyết để tiếp tục',
+      color: '255,213,138', t: 0, dur: 2.4,
+    };
+    setStatus(`${head} Chọn 1 phép tuyết cho đợt ${S.wave + 1}: ${S.offers.map((id, i) => `(${i + 1}) ${PERK_BY_ID[id].name}`).join(', ')}.`);
+    syncUI();
+    ensureLoop();
+    redraw();
+    focusFirstPerk();
+  }
+
+  function endRun(prefix) {
+    if (S.phase === 'over') return;
+    S.phase = 'over';
+    S.roundOver = true;
+    S.pendingRelightAt = 0;
+    S.offers = [];
+    S.pointer = null;
+    S.banner = null;
+    S.flying.length = 0;
+    S.queue.length = 0;
+    let record = false;
+    let saved = true;
+    if (S.score > S.best) {
+      S.best = S.score;
+      record = true;
+      saved = writeBest(S.best);
+      emitProgress(S.best);
+    }
+    S.records = record;
+    S.saved = saved;
+    const tail = record
+      ? (saved ? 'Kỷ lục mới!' : 'Kỷ lục mới! (Trình duyệt chặn lưu, kỷ lục chỉ giữ trong phiên này.)')
+      : `Kỷ lục hiện tại: ${S.best} điểm.`;
+    setStatus(`${prefix || ''}Hết tim tại đợt ${S.wave}! Bạn đạt ${S.score} điểm sau ${S.throws} lượt ném. ${tail} Bấm Chơi lại để thử ván mới nhé.`);
+    syncUI();
+    ensureLoop();
+    redraw();
+  }
+
+  function settleIfDone(prefix) {
+    if (S.phase !== 'aim') return;
+    if (S.flying.length || S.queue.length) return;
+    if (S.lives <= 0) { endRun(prefix || ''); return; }
+    if (S.waveThrows >= S.waveTarget) endWave(prefix || '');
   }
 
   /* ---- throwing ---- */
@@ -386,7 +813,7 @@ function createGame(root, shell) {
     const ball = {
       fromX: origin.x, fromY: origin.y, toX, toY, autoTarget,
       t: 0,
-      dur: prefersReduced() ? 0.3 : 0.52,
+      dur: prefersReduced() ? 0.3 : 0.5,
       arc: arcHeight,
       x: origin.x, y: origin.y, lastX: origin.x, lastY: origin.y,
       trail: [],
@@ -401,13 +828,19 @@ function createGame(root, shell) {
   function kickQueue() {
     if (!S.queue.length) return;
     if (S.flying.some(b => b.autoTarget !== null)) return;
+    if (S.phase !== 'aim') { S.queue.length = 0; return; }
     if (S.pendingRelightAt) relightNow();
     const order = S.queue[0];
     let idx = order.target;
-    if (idx < 0 || idx >= TARGET_COUNT || S.targets[idx].hit) {
-      const alt = chooseAimIndex();
-      if (alt < 0) return; // nothing lit yet; the relight timer will retry
+    if (idx < 0 || idx >= TARGET_COUNT || !isSafeAimable(S.targets[idx])) {
+      let alt = nearestSafeIdx(S.targets);
+      if (alt < 0) {
+        relightNow();
+        alt = nearestSafeIdx(S.targets);
+        if (alt < 0) return;
+      }
       idx = alt;
+      order.target = idx;
     }
     S.queue.shift();
     const t = S.targets[idx];
@@ -419,116 +852,195 @@ function createGame(root, shell) {
   function throwAtAim() {
     if (!canThrow()) return false;
     if (S.pendingRelightAt) relightNow();
-    let idx = virtualNextForThrow();
+    const idx = virtualNextForThrow();
     if (idx < 0) return false;
     S.throws++;
+    S.waveThrows++;
     S.queue.push({ target: idx });
     S.aim = predictedAim();
-    setStatus(`Tuyết đang bay tới ${TARGET_SPECS[idx].name}…`);
+    const hint = roleHint(S.targets[idx]);
+    setStatus(hint ? `Tuyết đang bay tới ${TARGET_SPECS[idx].name} (${hint})…` : `Tuyết đang bay tới ${TARGET_SPECS[idx].name}…`);
     kickQueue();
     syncUI();
     ensureLoop();
     return true;
   }
 
-  // Target for a new deterministic throw: respect an explicit arrow/chip aim when
-  // that lantern is still lit, otherwise take the simulated next lantern.
-  function virtualNextForThrow() {
-    if (S.aim >= 0 && S.aim < TARGET_COUNT && !S.targets[S.aim].hit) return S.aim;
-    return nearestUnhit(virtualAfterPending());
-  }
-
   function pointerThrowAt(x, y) {
     if (!canThrow()) return false;
     if (S.pendingRelightAt) { relightNow(); kickQueue(); }
     S.throws++;
+    S.waveThrows++;
     launchBall(clamp(x, 0, view.w), clamp(y, 0, view.h), null);
+    setStatus('Tuyết bay theo hướng bạn chạm…');
+    syncUI();
+    ensureLoop();
+    return true;
+  }
+
+  // Test / accessibility helper: counts as a free throw that lands in the snow.
+  function forceMiss(x, y) {
+    if (!canThrow()) return false;
+    if (S.pendingRelightAt) relightNow();
+    S.throws++;
+    S.waveThrows++;
+    const px = x == null ? view.w * 0.5 : x;
+    const py = y == null ? view.h * 0.14 : y;
+    const prefix = applyDamage(px, py, 'miss');
+    kickQueue();
+    settleIfDone(prefix);
     syncUI();
     ensureLoop();
     return true;
   }
 
   /* ---- resolving a landed throw ---- */
-  function settleRoundIfDone(prefix) {
-    if (S.roundOver) return;
-    if (S.throws >= THROWS_PER_ROUND && S.flying.length === 0 && S.queue.length === 0) endRound(prefix || '');
+  function applyDamage(x, y, kind) {
+    S.misses++;
+    S.waveMisses++;
+    S.streak = 0;
+    S.combo = 1;
+    S.mult = 1;
+    const what = kind === 'bomb' ? 'Trúng đèn pháo tuyết!' : 'Hụt rồi!';
+    let prefix;
+    const shielded = S.clock < S.graceUntil;
+    if (shielded) {
+      if (kind !== 'bomb') spawnMissPuff(x, y, 'Hụt', 'Vừa chịu đòn nên được miễn trừ');
+      prefix = `${what} Vừa chịu đòn nên lần này được miễn trừ. `;
+    } else if (S.shield > 0) {
+      S.shield--;
+      S.graceUntil = S.clock + GRACE_TIME;
+      S.shake = Math.max(S.shake, 0.35);
+      spawnShieldBreak(x, y);
+      prefix = `${what} Khiên băng đỡ đòn, chưa mất tim. `;
+    } else {
+      S.lives = Math.max(0, S.lives - 1);
+      S.graceUntil = S.clock + GRACE_TIME;
+      S.shake = 0.75;
+      S.damageFlash = 1;
+      if (kind !== 'bomb') spawnMissPuff(x, y, 'Hụt', S.lives > 0 ? `-1 tim · còn ${S.lives}` : 'Hết tim!');
+      prefix = S.lives > 0 ? `${what} Mất 1 tim, còn ${S.lives} tim. ` : `${what} Bạn đã hết tim. `;
+    }
+    setStatus(`${prefix}Chuỗi đặt lại về ×1.`);
+    syncUI();
+    return prefix;
   }
 
-  function endRound(prefix) {
-    S.roundOver = true;
-    S.pendingRelightAt = 0;
-    let record = false;
-    let saved = true;
-    if (S.score > S.best) {
-      S.best = S.score;
-      record = true;
-      saved = writeBest(S.best);
-      emitProgress(S.best);
-    }
-    const tail = record
-      ? (saved ? 'Kỷ lục mới!' : 'Kỷ lục mới! (Trình duyệt chặn lưu, kỷ lục chỉ giữ trong phiên này.)')
-      : `Kỷ lục hiện tại: ${S.best} điểm.`;
-    setStatus(`${prefix}Hết 8 lượt! Bạn trúng ${S.hits}/${THROWS_PER_ROUND} lần và đạt ${S.score} điểm. ${tail}`);
-    syncUI();
-    redraw();
+  function registerBombHit(ball, idx) {
+    const t = S.targets[idx];
+    t.flash = 1;
+    if (!prefersReduced()) t.wobbleVel += 2.8;
+    const prefix = applyDamage(ball.x, ball.y, 'bomb');
+    spawnBombBurst(ball.x, ball.y);
+    return prefix;
   }
 
   function registerHit(idx, ball) {
     const t = S.targets[idx];
     const spec = TARGET_SPECS[idx];
-    if (t.hit) { registerMiss(ball); return 'Hụt rồi. '; }
+    if (!isSafeAimable(t)) return applyDamage(ball ? ball.x : view.w * 0.5, ball ? ball.y : view.h * 0.5, 'miss');
 
-    t.hit = true;
+    const scoreMult = perkScoreMult(S.perks);
+    const base = waveBase(S.wave);
+    const role = t.role;
     t.flash = 1;
-    if (!prefersReduced()) t.wobbleVel += 2.3;
-
+    if (!prefersReduced()) t.wobbleVel += role === 'boss' ? 3.4 : 2.3;
     S.hits++;
+    S.waveHits++;
     S.streak++;
-    S.score += HIT_POINTS;
+    S.mult = comboMultFor(S.streak, S.perks.combo);
+    S.combo = S.mult;
 
-    const cx = t.cx;
-    const cy = t.cy;
-    const left = THROWS_PER_ROUND - S.throws;
-    const moreThrows = S.queue.length > 0 || left > 0;
+    let raw = base;
+    let note = '';
     let bonus = 0;
-    let relit = false;
-    if (S.targets.every(x => x.hit) && moreThrows) {
-      bonus = SET_BONUS;
-      S.score += SET_BONUS;
-      S.combo++;
-      S.pendingRelightAt = S.clock + 0.44;
-      relit = true;
+    let extraStatus = '';
+    let flavor = '';
+
+    if (role === 'gold') {
+      raw = base * 2;
+      note = 'VÀNG ×2';
+      flavor = ' (đèn vàng ×2)';
+      if (S.perks.gold > 0) {
+        bonus = Math.round(10 * S.perks.gold * S.mult * scoreMult);
+      }
+    } else if (role === 'ice') {
+      S.freezeUntil = S.clock + 4 + 1.5 * (S.perks.ice || 0);
+      if (S.lives < S.maxLives) {
+        S.lives++;
+        note = 'BĂNG +1 TIM';
+        flavor = ' (đèn băng)';
+        extraStatus = ' Hồi 1 tim!';
+      } else {
+        bonus = Math.round(15 * S.mult * scoreMult);
+        note = 'BĂNG · ĐẦY TIM';
+        flavor = ' (đèn băng)';
+        extraStatus = ' Đã đầy tim, được thưởng thêm!';
+      }
+    } else if (role === 'snow') {
+      S.waveExtra += 1;
+      S.waveTarget = BASE_WAVE_THROWS + S.waveExtra;
+      note = 'HOA TUYẾT +1 LƯỢT';
+      flavor = ' (hoa tuyết)';
+      extraStatus = ' Thêm 1 lượt trong đợt!';
+    } else if (role === 'boss') {
+      t.hp = Math.max(0, t.hp - 1);
+      raw = base * 1.5;
+      if (t.hp > 0) {
+        note = `TUYẾT TINH ${t.hp}/${t.maxHp}`;
+        flavor = ' (Tuyết tinh)';
+        extraStatus = ` Tuyết tinh còn ${t.hp}/${t.maxHp} máu.`;
+      } else {
+        t.hit = true;
+        bonus = Math.round(base * 2 * scoreMult);
+        note = 'HẠ TUYẾT TINH!';
+        flavor = ' (Tuyết tinh)';
+        extraStatus = ` Hạ gục Tuyết tinh! Thưởng +${bonus} điểm.`;
+      }
+    } else {
+      t.hit = true;
+    }
+    if (role !== 'boss') t.hit = true;
+
+    const pts = Math.max(1, Math.round(raw * S.mult * scoreMult));
+    S.score += pts;
+    S.waveGain += pts;
+    if (bonus > 0) { S.score += bonus; S.waveGain += bonus; }
+
+    spawnHitBurst(t.cx, t.cy, idx, pts, bonus, note);
+
+    let msg = `Trúng ${spec.name}${flavor}! +${pts} điểm.${extraStatus}`;
+    if (bonus > 0 && role === 'gold') msg += ` Mắt vàng thưởng thêm +${bonus} điểm.`;
+    if (S.streak >= 2) msg += ` Chuỗi ${S.streak} · hệ số ×${formatMult(S.mult)}.`;
+
+    if (cycleCleared()) {
+      const setBonus = Math.max(1, Math.round(base * 0.6 * S.mult * scoreMult));
+      S.score += setBonus;
+      S.waveGain += setBonus;
+      S.pendingRelightAt = S.clock + (prefersReduced() ? 0.25 : CYCLE_DELAY);
+      msg += ` Thắp lại đủ đèn: +${setBonus} điểm.`;
     }
 
-    spawnHitBurst(cx, cy, idx, HIT_POINTS, bonus);
-
-    // Keep the reticle on the lantern the next deterministic press will hit.
     S.aim = predictedAim();
-
-    let msg = `Trúng ${spec.name}! ${HIT_POINTS} điểm.`;
-    if (relit) msg += ` Thưởng thắp lại đủ 3 đèn +${SET_BONUS} điểm.`;
-    if (S.streak >= 2) msg += ` Chuỗi ${S.streak} lần trúng.`;
     setStatus(msg);
     syncUI();
     return msg + ' ';
   }
 
   function registerMiss(ball) {
-    S.misses++;
-    S.streak = 0;
-    S.combo = 0;
-    spawnMissPuff(ball.x, ball.y);
-    const left = THROWS_PER_ROUND - S.throws;
-    if (left > 0) setStatus(`Hụt rồi, còn ${left} lượt.`);
-    syncUI();
-    return 'Hụt rồi. ';
+    return applyDamage(ball ? ball.x : view.w * 0.5, ball ? ball.y : view.h * 0.5, 'miss');
   }
 
   function updateFlight(dt) {
     if (!S.flying.length) return;
-    let resolvedPrefix = null;
+    let prefix = null;
     for (let i = S.flying.length - 1; i >= 0; i--) {
       const b = S.flying[i];
+      if (!b) continue;
+      if (b.autoTarget !== null) {
+        const c0 = S.targets[b.autoTarget];
+        if (c0) { b.toX = c0.cx; b.toY = c0.cy; }
+      }
       const prevX = b.lastX;
       const prevY = b.lastY;
       b.t += dt / b.dur;
@@ -543,22 +1055,27 @@ function createGame(root, shell) {
       b.lastY = ny;
 
       let hitIdx = -1;
+      let hitBomb = false;
       if (b.autoTarget !== null) {
         // Deterministic volley throw: only its own lantern can stop it.
         const c = S.targets[b.autoTarget];
-        if (!c.hit && Math.hypot(c.cx - nx, c.cy - ny) <= radius) hitIdx = b.autoTarget;
+        if (c && !c.hit && c.role !== 'bomb' && Math.hypot(c.cx - nx, c.cy - ny) <= radius) hitIdx = b.autoTarget;
       } else {
-        // Free throw: any lit lantern the snowball passes through is a hit.
+        // Free throw: any lit lantern the snowball passes through is hit.
         for (let j = 0; j < TARGET_COUNT; j++) {
           const c = S.targets[j];
           if (c.hit) continue;
-          if (segmentDistance(c.cx, c.cy, prevX, prevY, nx, ny) <= radius) { hitIdx = j; break; }
+          if (segmentDistance(c.cx, c.cy, prevX, prevY, nx, ny) <= radius) {
+            hitIdx = j;
+            hitBomb = c.role === 'bomb';
+            break;
+          }
         }
       }
 
       if (hitIdx >= 0) {
         S.flying.splice(i, 1);
-        resolvedPrefix = registerHit(hitIdx, b);
+        prefix = hitBomb ? registerBombHit(b, hitIdx) : registerHit(hitIdx, b);
         kickQueue();
         syncUI();
         continue;
@@ -568,31 +1085,31 @@ function createGame(root, shell) {
         S.flying.splice(i, 1);
         if (b.autoTarget !== null) {
           let idx = b.autoTarget;
-          if (S.targets[idx].hit) {
-            // Sniped by a pointer throw mid-flight: be generous, redirect to a lit lantern.
-            const alt = chooseAimIndex();
-            if (alt >= 0) idx = alt;
-            else { resolvedPrefix = registerMiss(b); kickQueue(); syncUI(); continue; }
+          const t = S.targets[idx];
+          if (!t || !isSafeAimable(t)) {
+            const alt = nearestSafeIdx(S.targets);
+            if (alt < 0) { prefix = registerMiss(b); kickQueue(); syncUI(); continue; }
+            idx = alt;
           }
-          resolvedPrefix = registerHit(idx, b);
+          prefix = registerHit(idx, b);
         } else {
-          resolvedPrefix = registerMiss(b);
+          prefix = registerMiss(b);
         }
         kickQueue();
         syncUI();
       }
     }
-    settleRoundIfDone(resolvedPrefix || '');
+    settleIfDone(prefix || '');
   }
 
   /* ---- aim selection ---- */
   function moveAim(dir) {
-    if (S.roundOver) return;
+    if (S.phase !== 'aim' || S.lives <= 0) return;
     if (S.pendingRelightAt) { relightNow(); kickQueue(); }
     let i = S.aim;
     for (let step = 0; step < TARGET_COUNT; step++) {
       i = (i + dir + TARGET_COUNT) % TARGET_COUNT;
-      if (!S.targets[i].hit) {
+      if (isSafeAimable(S.targets[i])) {
         S.aim = i;
         S.pointer = null;
         syncUI();
@@ -603,13 +1120,23 @@ function createGame(root, shell) {
   }
 
   function setAim(idx) {
-    if (S.roundOver || idx < 0 || idx >= TARGET_COUNT) return;
-    if (S.targets[idx].hit) return;
+    if (S.phase !== 'aim' || S.lives <= 0 || idx < 0 || idx >= TARGET_COUNT) return false;
     if (S.pendingRelightAt) { relightNow(); kickQueue(); }
+    const cur = S.targets[idx];
+    if (!cur || cur.hit) return false;
+    if (cur.role === 'bomb') {
+      S.aim = predictedAim();
+      S.pointer = null;
+      setStatus(`${TARGET_SPECS[idx].name} là đèn pháo tuyết — đừng ném vào! Hãy nhắm chiếc đèn khác.`);
+      syncUI();
+      redraw();
+      return false;
+    }
     S.aim = idx;
     S.pointer = null;
     syncUI();
     redraw();
+    return true;
   }
 
   /* ------------------------------------------------------------- geometry -- */
@@ -647,14 +1174,19 @@ function createGame(root, shell) {
 
   function updateTargets(dt) {
     const reduce = prefersReduced();
+    const wc = waveParams(S.wave);
+    const frozen = S.clock < S.freezeUntil;
+    const iceRelief = 1 - Math.min(0.28, 0.07 * (S.perks.ice || 0));
+    const speed = wc.speed * (frozen ? 0.35 : 1) * iceRelief;
     for (let i = 0; i < TARGET_COUNT; i++) {
       const g = geo[i];
       const t = S.targets[i];
-      const spec = TARGET_SPECS[i];
       if (!g) continue;
+      const spec = TARGET_SPECS[i];
       let a = spec.tilt;
       if (!reduce) {
-        a += Math.sin(S.time * spec.speed + spec.phase) * 0.045;
+        const swing = t.role === 'boss' ? 0.036 : 0.05;
+        a += Math.sin(S.time * spec.speed * speed + spec.phase) * swing;
         const steps = Math.max(1, Math.ceil(dt / 0.016) || 1);
         const h = dt / steps;
         for (let s = 0; s < steps; s++) {
@@ -673,7 +1205,12 @@ function createGame(root, shell) {
       if (t.spawn < 1) t.spawn = Math.min(1, t.spawn + dt / 0.42);
       if (t.flash > 0) t.flash = Math.max(0, t.flash - dt / 0.5);
     }
-    if (!reduce && S.armKick > 0) S.armKick = Math.max(0, S.armKick - dt / 0.34);
+    if (!reduce) {
+      if (S.armKick > 0) S.armKick = Math.max(0, S.armKick - dt / 0.34);
+      if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 3.4);
+      if (S.damageFlash > 0) S.damageFlash = Math.max(0, S.damageFlash - dt * 2.2);
+    }
+    if (S.banner && S.banner.t < S.banner.dur) S.banner.t += dt;
   }
 
   /* ------------------------------------------------------- canvas helpers -- */
@@ -1055,18 +1592,21 @@ function createGame(root, shell) {
     const t = S.targets[i];
     if (t.hit) return;
     const spec = TARGET_SPECS[i];
+    const info = roleGlow(t);
+    const rgb = info ? info.rgb : spec.glow;
     const s = clamp(t.spawn, 0, 1);
     if (s < 0.03) return;
     const pulse = reduce ? 1 : 1 + 0.06 * Math.sin(time * 1.8 + spec.phase);
     const boost = 1 + t.flash * 0.9;
-    const R = radius * 3.5 * pulse * boost;
+    const baseR = t.role === 'boss' ? radius * 1.24 : radius;
+    const R = baseR * (t.role && t.role !== 'normal' ? 3.9 : 3.5) * pulse * boost;
     g.save();
     g.globalCompositeOperation = 'lighter';
-    const halo = g.createRadialGradient(t.cx, t.cy, radius * 0.15, t.cx, t.cy, R);
-    halo.addColorStop(0, `rgba(${spec.glow},${(0.5 * s).toFixed(3)})`);
-    halo.addColorStop(0.3, `rgba(${spec.glow},${(0.24 * s).toFixed(3)})`);
-    halo.addColorStop(0.62, `rgba(${spec.glow},${(0.08 * s).toFixed(3)})`);
-    halo.addColorStop(1, `rgba(${spec.glow},0)`);
+    const halo = g.createRadialGradient(t.cx, t.cy, baseR * 0.15, t.cx, t.cy, R);
+    halo.addColorStop(0, `rgba(${rgb},${(0.5 * s).toFixed(3)})`);
+    halo.addColorStop(0.3, `rgba(${rgb},${(0.24 * s).toFixed(3)})`);
+    halo.addColorStop(0.62, `rgba(${rgb},${(0.08 * s).toFixed(3)})`);
+    halo.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = halo;
     g.beginPath(); g.arc(t.cx, t.cy, R, 0, Math.PI * 2); g.fill();
     g.restore();
@@ -1077,7 +1617,8 @@ function createGame(root, shell) {
     const spec = TARGET_SPECS[i];
     const ge = geo[i];
     if (!ge) return;
-    const r = radius, kk = k;
+    const role = t.role || 'normal';
+    const r = role === 'boss' ? radius * 1.24 : radius, kk = k;
     const lit = !t.hit;
     const sc = lit ? easeOutBack(clamp(t.spawn, 0, 1)) : 1;
     if (sc < 0.03) return;
@@ -1286,7 +1827,7 @@ function createGame(root, shell) {
     g.fill();
 
     // Snowballs still in the pile = throws left.
-    const remaining = Math.max(0, THROWS_PER_ROUND - S.throws);
+    const remaining = Math.min(8, Math.max(0, S.waveTarget - S.waveThrows));
     const br = 6.1 * kk;
     for (let i = 0; i < remaining; i++) {
       const row = i < 4 ? 0 : 1;
@@ -1516,12 +2057,17 @@ function createGame(root, shell) {
     }
   }
 
-  function spawnHitBurst(x, y, idx, points, bonus) {
+  function pushEffect(e) {
+    S.effects.push(e);
+    if (S.effects.length > 20) S.effects.splice(0, S.effects.length - 20);
+  }
+
+  function spawnHitBurst(x, y, idx, points, bonus, note) {
     const reduce = prefersReduced();
     const spec = TARGET_SPECS[idx];
     const rnd = Math.random;
     const particles = [];
-    const count = reduce ? 9 : 22;
+    const count = reduce ? 8 : 20;
     for (let i = 0; i < count; i++) {
       const ang = rnd() * Math.PI * 2;
       const sp = (70 + rnd() * 195) * k * (reduce ? 0.5 : 1);
@@ -1534,18 +2080,18 @@ function createGame(root, shell) {
         glow: i % 3 === 0,
       });
     }
-    S.effects.push({
+    pushEffect({
       type: 'burst', x, y, r: radius, color: spec.glow,
       t: 0, dur: reduce ? 0.55 : 0.86, particles,
-      text: `+${points}`, bonus,
+      text: `+${points}`, bonus: bonus || 0, note: note || '',
     });
   }
 
-  function spawnMissPuff(x, y) {
+  function spawnMissPuff(x, y, text, note) {
     const reduce = prefersReduced();
     const rnd = Math.random;
     const particles = [];
-    const count = reduce ? 5 : 11;
+    const count = reduce ? 5 : 10;
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI * (0.15 + rnd() * 0.7);
       const sp = (40 + rnd() * 95) * k * (reduce ? 0.5 : 1);
@@ -1558,9 +2104,55 @@ function createGame(root, shell) {
         glow: false,
       });
     }
-    S.effects.push({
+    pushEffect({
       type: 'puff', x, y, r: Math.max(6, 9 * k), color: '190,214,240',
-      t: 0, dur: reduce ? 0.4 : 0.56, particles, text: 'Hụt', bonus: 0,
+      t: 0, dur: reduce ? 0.4 : 0.6, particles, text: text || 'Hụt', bonus: 0, note: note || '',
+    });
+  }
+
+  function spawnShieldBreak(x, y) {
+    const reduce = prefersReduced();
+    const rnd = Math.random;
+    const particles = [];
+    const count = reduce ? 6 : 14;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + rnd() * 0.4;
+      const sp = (60 + rnd() * 130) * k * (reduce ? 0.5 : 1);
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 30 * k,
+        size: (1.5 + rnd() * 2.2) * k,
+        color: i % 2 ? '#bfe6ff' : '#ffffff',
+        glow: true,
+      });
+    }
+    pushEffect({
+      type: 'shield', x, y, r: Math.max(10, 16 * k), color: '158,216,255',
+      t: 0, dur: reduce ? 0.5 : 0.75, particles, text: 'KHIÊN BĂNG!', bonus: 0, note: '',
+    });
+  }
+
+  function spawnBombBurst(x, y) {
+    const reduce = prefersReduced();
+    const rnd = Math.random;
+    const particles = [];
+    const count = reduce ? 8 : 22;
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const sp = (80 + rnd() * 210) * k * (reduce ? 0.5 : 1);
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 30 * k,
+        size: (1.6 + rnd() * 2.8) * k,
+        color: i % 3 === 0 ? '#ffe08a' : (i % 3 === 1 ? '#ff8a96' : '#ffffff'),
+        glow: i % 3 === 0,
+      });
+    }
+    pushEffect({
+      type: 'bomb', x, y, r: Math.max(10, 16 * k), color: '255,93,108',
+      t: 0, dur: reduce ? 0.55 : 0.8, particles, text: 'PHÁO NỔ!', bonus: 0, note: '',
     });
   }
 
@@ -1583,8 +2175,9 @@ function createGame(root, shell) {
   function drawEffects(g, reduce) {
     for (const e of S.effects) {
       const q = clamp(e.t / e.dur, 0, 1);
+      const isBurst = e.type === 'burst';
       g.save();
-      if (e.type === 'burst') {
+      if (e.type !== 'puff') {
         const rr = e.r * (0.8 + easeOutCubic(q) * 1.9);
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -1612,40 +2205,50 @@ function createGame(root, shell) {
         g.beginPath(); g.arc(p.x, p.y, p.size * (1 - q * 0.35), 0, Math.PI * 2); g.fill();
       }
       g.globalAlpha = 1;
-      if (e.text) {
-        const rise = (e.type === 'burst' ? 34 : 20) * k * easeOutCubic(q);
-        const pop = e.type === 'burst' ? 1 + 0.25 * Math.sin(Math.min(1, q * 2.2) * Math.PI) : 1;
-        const alpha = e.type === 'burst' ? clamp(1 - Math.pow(q, 2.4), 0, 1) : clamp(1 - q * 1.3, 0, 1);
-        const fsize = e.type === 'burst' ? Math.max(14, 19 * k) : Math.max(11, 13 * k);
+      const main = e.text || '';
+      const subs = [];
+      if (e.note) subs.push(e.note);
+      if (e.bonus) subs.push(`thưởng +${e.bonus}`);
+      if (main || subs.length) {
+        const rise = (isBurst ? 34 : 22) * k * easeOutCubic(q);
+        const pop = isBurst ? 1 + 0.25 * Math.sin(Math.min(1, q * 2.2) * Math.PI) : 1;
+        const alpha = isBurst ? clamp(1 - Math.pow(q, 2.4), 0, 1) : clamp(1 - q * 1.15, 0, 1);
+        const fsize = isBurst ? Math.max(14, 19 * k) : Math.max(11, 12.5 * k);
         g.globalAlpha = alpha;
         g.translate(e.x, e.y - e.r * 0.9 - rise);
         g.scale(pop, pop);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.lineJoin = 'round';
-        g.font = `800 ${fsize.toFixed(1)}px ${FONT_STACK}`;
-        g.lineWidth = Math.max(3, fsize * 0.24);
-        g.strokeStyle = 'rgba(6,18,32,0.75)';
-        if (e.type === 'burst') {
-          const tg = g.createLinearGradient(0, -fsize * 0.6, 0, fsize * 0.6);
-          tg.addColorStop(0, '#fff9dc');
-          tg.addColorStop(1, e.bonus ? '#ffd166' : '#ffe4a3');
-          g.strokeText(e.text, 0, 0);
-          g.fillStyle = tg;
-          g.fillText(e.text, 0, 0);
-          if (e.bonus) {
-            const bs = Math.max(10, 12.5 * k);
-            g.font = `700 ${bs.toFixed(1)}px ${FONT_STACK}`;
-            g.lineWidth = Math.max(2.4, bs * 0.24);
-            g.strokeStyle = 'rgba(6,18,32,0.75)';
-            g.strokeText(`thưởng +${e.bonus}`, 0, fsize * 0.9);
-            g.fillStyle = '#ffe1a8';
-            g.fillText(`thưởng +${e.bonus}`, 0, fsize * 0.9);
+        if (main) {
+          g.font = `800 ${fsize.toFixed(1)}px ${FONT_STACK}`;
+          g.lineWidth = Math.max(3, fsize * 0.24);
+          g.strokeStyle = 'rgba(6,18,32,0.75)';
+          if (isBurst) {
+            const tg = g.createLinearGradient(0, -fsize * 0.6, 0, fsize * 0.6);
+            tg.addColorStop(0, '#fff9dc');
+            tg.addColorStop(1, e.bonus ? '#ffd166' : '#ffe4a3');
+            g.strokeText(main, 0, 0);
+            g.fillStyle = tg;
+            g.fillText(main, 0, 0);
+          } else {
+            g.strokeText(main, 0, 0);
+            g.fillStyle = e.type === 'bomb' ? '#ffd0d6' : (e.type === 'shield' ? '#d6efff' : '#dbe9f8');
+            g.fillText(main, 0, 0);
           }
-        } else {
-          g.fillStyle = '#dbe9f8';
-          g.strokeText(e.text, 0, 0);
-          g.fillText(e.text, 0, 0);
+        }
+        if (subs.length) {
+          const bs = Math.max(9.5, 11 * k);
+          g.font = `700 ${bs.toFixed(1)}px ${FONT_STACK}`;
+          g.lineWidth = Math.max(2.4, bs * 0.24);
+          g.strokeStyle = 'rgba(6,18,32,0.75)';
+          g.fillStyle = '#ffe1a8';
+          const baseY = main ? fsize * 0.92 : 0;
+          subs.slice(0, 2).forEach((line, li) => {
+            const ly = baseY + li * bs * 1.25;
+            g.strokeText(line, 0, ly);
+            g.fillText(line, 0, ly);
+          });
         }
       }
       g.restore();
@@ -1655,8 +2258,9 @@ function createGame(root, shell) {
   function drawReticles(g, time, reduce) {
     const ai = S.aim;
     const at = S.targets[ai];
-    if (ai >= 0 && ai < TARGET_COUNT && at && !at.hit && !S.roundOver && at.spawn > 0.55) {
-      const rr = radius * 1.42 + 6 * k;
+    if (S.phase === 'aim' && canThrow() && ai >= 0 && ai < TARGET_COUNT && at && isSafeAimable(at) && at.spawn > 0.55) {
+      const baseR = at.role === 'boss' ? radius * 1.24 : radius;
+      const rr = baseR * 1.42 + 6 * k;
       const dim = S.pointer ? 0.5 : 1;
       g.save();
       g.translate(at.cx, at.cy);
@@ -1684,7 +2288,7 @@ function createGame(root, shell) {
       }
       g.restore();
     }
-    if (S.pointer && !S.roundOver && canThrow()) {
+    if (S.pointer && S.phase === 'aim' && canThrow()) {
       const px = S.pointer.x, py = S.pointer.y;
       const pr = Math.max(8, 12 * k);
       g.save();
@@ -1709,6 +2313,261 @@ function createGame(root, shell) {
     }
   }
 
+  /* ------------------------------------------------------- endless polish -- */
+  const CANVAS_TAGS = { gold: 'VÀNG ×2', ice: 'BĂNG +♥', snow: 'HOA TUYẾT +1', bomb: 'PHÁO · NÉ!', boss: 'TUYẾT TINH' };
+  function roleGlow(t) {
+    switch (t.role) {
+      case 'gold': return { rgb: '255,209,102', css: '#ffd166' };
+      case 'ice': return { rgb: '158,216,255', css: '#9ed8ff' };
+      case 'snow': return { rgb: '228,246,255', css: '#e4f6ff' };
+      case 'bomb': return { rgb: '255,93,108', css: '#ff5d6c' };
+      case 'boss': return { rgb: '190,140,255', css: '#c9a6ff' };
+      default: return null;
+    }
+  }
+
+  function drawBossAurora(g, time, reduce) {
+    if (!waveParams(S.wave).boss) return;
+    const w = view.w, h = view.h;
+    const pulse = reduce ? 0.6 : 0.45 + 0.25 * Math.sin(time * 1.4);
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const grad = g.createLinearGradient(0, h * 0.02, 0, h * 0.5);
+    grad.addColorStop(0, `rgba(176,126,255,${(0.24 * pulse).toFixed(3)})`);
+    grad.addColorStop(0.55, `rgba(120,200,255,${(0.12 * pulse).toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(120,200,255,0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(0, h * 0.04);
+    g.bezierCurveTo(w * 0.22, h * 0.16, w * 0.36, h * 0.0, w * 0.56, h * 0.1);
+    g.bezierCurveTo(w * 0.74, h * 0.18, w * 0.88, h * 0.05, w, h * 0.1);
+    g.lineTo(w, h * 0.44);
+    g.bezierCurveTo(w * 0.8, h * 0.34, w * 0.64, h * 0.46, w * 0.48, h * 0.34);
+    g.bezierCurveTo(w * 0.3, h * 0.24, w * 0.14, h * 0.38, 0, h * 0.3);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function drawLanternRoleFx(g, i, time, reduce) {
+    const t = S.targets[i];
+    const role = t.role || 'normal';
+    if (t.hit || t.spawn < 0.25) return;
+    const r = role === 'boss' ? radius * 1.24 : radius;
+    const kk = k;
+    const info = roleGlow(t);
+    if (info) {
+      const pulse = reduce ? 0.85 : 0.72 + 0.28 * Math.sin(time * 3 + i * 1.7);
+      g.save();
+      g.translate(t.cx, t.cy);
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      g.rotate(reduce ? 0.3 : time * (role === 'boss' ? 0.28 : -0.42));
+      g.strokeStyle = `rgba(${info.rgb},${(0.78 * pulse).toFixed(3)})`;
+      g.lineWidth = Math.max(1.6, (role === 'boss' ? 3 : 2.2) * kk);
+      g.setLineDash([Math.max(5, 9 * kk), Math.max(4, 7 * kk)]);
+      g.beginPath(); g.arc(0, 0, r * (role === 'boss' ? 1.5 : 1.38), 0, Math.PI * 2); g.stroke();
+      if (role === 'boss') {
+        g.rotate(reduce ? -0.3 : -time * 0.5);
+        g.setLineDash([Math.max(2, 3 * kk), Math.max(8, 12 * kk)]);
+        g.lineWidth = Math.max(1.2, 1.8 * kk);
+        g.beginPath(); g.arc(0, 0, r * 1.68, 0, Math.PI * 2); g.stroke();
+      }
+      g.setLineDash([]);
+      g.restore();
+    }
+    // Boss crown + health pips.
+    if (role === 'boss') {
+      const cyCrown = t.cy - r * 1.5;
+      g.save();
+      g.fillStyle = '#ffd166';
+      g.strokeStyle = 'rgba(60,30,10,0.55)';
+      g.lineWidth = Math.max(1, 1.2 * kk);
+      g.beginPath();
+      g.moveTo(t.cx - r * 0.34, cyCrown + r * 0.2);
+      g.lineTo(t.cx - r * 0.4, cyCrown - r * 0.12);
+      g.lineTo(t.cx - r * 0.16, cyCrown + r * 0.04);
+      g.lineTo(t.cx, cyCrown - r * 0.22);
+      g.lineTo(t.cx + r * 0.16, cyCrown + r * 0.04);
+      g.lineTo(t.cx + r * 0.4, cyCrown - r * 0.12);
+      g.lineTo(t.cx + r * 0.34, cyCrown + r * 0.2);
+      g.closePath();
+      g.fill(); g.stroke();
+      const n = Math.max(1, t.maxHp);
+      const pipR = Math.max(2.2, 3.1 * kk);
+      const gap = pipR * 2.9;
+      const py = cyCrown - r * 0.24 - pipR * 1.6;
+      for (let p = 0; p < n; p++) {
+        const px = t.cx + (p - (n - 1) / 2) * gap;
+        g.beginPath(); g.arc(px, py, pipR, 0, Math.PI * 2);
+        if (p < t.hp) { g.fillStyle = '#ff8fb1'; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = Math.max(0.8, 1 * kk); g.stroke(); }
+        else { g.fillStyle = 'rgba(8,16,30,0.7)'; g.fill(); g.strokeStyle = 'rgba(201,166,255,0.65)'; g.lineWidth = Math.max(0.8, 1 * kk); g.stroke(); }
+      }
+      g.restore();
+    }
+    // Iconic tag plate inside the lower half of the lantern.
+    const tag = CANVAS_TAGS[role];
+    if (tag) {
+      const fs = Math.max(8, 9.4 * kk);
+      g.save();
+      g.font = `800 ${fs.toFixed(1)}px ${FONT_STACK}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const tw = Math.min(r * 1.7, g.measureText(tag).width + 12 * kk);
+      const th = fs + 6 * kk;
+      const ty = t.cy + r * 0.52;
+      g.fillStyle = 'rgba(4,14,24,0.78)';
+      roundRectPath(g, t.cx - tw / 2, ty - th / 2, tw, th, th / 2);
+      g.fill();
+      g.strokeStyle = info ? `rgba(${info.rgb},0.85)` : 'rgba(255,255,255,0.5)';
+      g.lineWidth = Math.max(1, 1.2 * kk);
+      g.stroke();
+      g.fillStyle = role === 'bomb' ? '#ffd7db' : (info ? info.css : '#fff4dd');
+      g.fillText(tag, t.cx, ty + fs * 0.04, tw - 6 * kk);
+      g.restore();
+    }
+  }
+
+  function drawWavePips(g) {
+    const total = Math.min(12, Math.max(1, S.waveTarget));
+    const filled = Math.min(total, S.waveThrows);
+    const r = Math.max(2.2, 3 * k);
+    const gap = r * 2.9;
+    const x0 = 14 * k + r;
+    const y0 = view.h - 13 * k;
+    g.save();
+    for (let i = 0; i < total; i++) {
+      g.beginPath();
+      g.arc(x0 + i * gap, y0, r, 0, Math.PI * 2);
+      if (i < filled) {
+        g.fillStyle = i === filled - 1 ? 'rgba(255,213,138,0.95)' : 'rgba(255,213,138,0.62)';
+        g.fill();
+      } else {
+        g.fillStyle = 'rgba(8,22,40,0.35)';
+        g.fill();
+        g.strokeStyle = 'rgba(255,236,200,0.55)';
+        g.lineWidth = Math.max(0.8, 1.1 * k);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function drawFreezeTint(g, time, reduce) {
+    if (S.clock >= S.freezeUntil) return;
+    const w = view.w, h = view.h, kk = k;
+    const left = S.freezeUntil - S.clock;
+    const a = Math.min(1, left / 0.6);
+    g.save();
+    g.globalAlpha = a;
+    const frost = g.createLinearGradient(0, 0, 0, h * 0.3);
+    frost.addColorStop(0, 'rgba(158,216,255,0.26)');
+    frost.addColorStop(1, 'rgba(158,216,255,0)');
+    g.fillStyle = frost;
+    g.fillRect(0, 0, w, h * 0.3);
+    const label = reduce ? 'ĐÓNG BĂNG' : `ĐÓNG BĂNG ${left.toFixed(1)}s`;
+    const fs = Math.max(9, 10.5 * kk);
+    g.font = `800 ${fs.toFixed(1)}px ${FONT_STACK}`;
+    const tw = g.measureText(label).width + 18 * kk;
+    const tx = 12 * k, ty = 11 * k;
+    g.fillStyle = 'rgba(6,28,48,0.72)';
+    roundRectPath(g, tx, ty, tw, fs + 9 * kk, (fs + 9 * kk) / 2);
+    g.fill();
+    g.strokeStyle = 'rgba(158,216,255,0.8)';
+    g.lineWidth = Math.max(1, 1.2 * kk);
+    g.stroke();
+    g.fillStyle = '#d9f0ff';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.fillText(label, tx + 9 * kk, ty + (fs + 9 * kk) / 2 + 0.5);
+    g.restore();
+  }
+
+  function drawBanner(g, reduce) {
+    if (S.phase === 'over') return;
+    let text = '', sub = '', rgb = '255,213,138', alpha = 0, pop = 1;
+    if (S.phase === 'perk') {
+      text = `Hết đợt ${S.wave}!`;
+      sub = 'Chọn 1 phép tuyết bên dưới ↓';
+      alpha = 1;
+    } else if (S.banner) {
+      const b = S.banner;
+      const t = clamp(b.t / b.dur, 0, 1);
+      // Reduced motion keeps the banner static (no pop/in) and only fades it out at the very end.
+      alpha = reduce ? clamp((1 - t) / 0.2, 0, 1) : clamp(Math.min(1, t / 0.12) * Math.min(1, (1 - t) / 0.22), 0, 1);
+      pop = reduce ? 1 : 1 + 0.07 * Math.sin(Math.min(1, t / 0.3) * Math.PI);
+      text = b.text; sub = b.sub; rgb = b.color || '255,213,138';
+    }
+    if (!text || alpha <= 0.01) return;
+    const w = view.w, kk = k;
+    const fs = Math.max(14, 19 * kk);
+    const ss = Math.max(9, 11 * kk);
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(w * 0.5, view.h * 0.155);
+    g.scale(pop, pop);
+    g.font = `800 ${fs.toFixed(1)}px ${FONT_STACK}`;
+    const tw = g.measureText(text).width;
+    g.font = `600 ${ss.toFixed(1)}px ${FONT_STACK}`;
+    const sw = sub ? g.measureText(sub).width : 0;
+    const bw = Math.min(w - 18, Math.max(tw, sw) + 32 * kk);
+    const bh = sub ? fs + ss + 15 * kk : fs + 12 * kk;
+    g.fillStyle = 'rgba(4,16,26,0.76)';
+    roundRectPath(g, -bw / 2, -bh / 2, bw, bh, Math.min(16, bh / 2));
+    g.fill();
+    g.strokeStyle = `rgba(${rgb},0.78)`;
+    g.lineWidth = Math.max(1.2, 1.6 * kk);
+    g.stroke();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `800 ${fs.toFixed(1)}px ${FONT_STACK}`;
+    g.fillStyle = `rgb(${rgb})`;
+    g.fillText(text, 0, sub ? -ss * 0.55 : 0, bw - 12);
+    if (sub) {
+      g.font = `600 ${ss.toFixed(1)}px ${FONT_STACK}`;
+      g.fillStyle = '#e6f2fb';
+      g.fillText(sub, 0, fs * 0.5, bw - 12);
+    }
+    g.restore();
+  }
+
+  function drawGameOver(g) {
+    if (S.phase !== 'over') return;
+    const w = view.w, h = view.h, kk = k;
+    g.save();
+    g.fillStyle = 'rgba(3,10,20,0.62)';
+    g.fillRect(0, 0, w, h);
+    const pw = Math.min(w - 24, 360 * kk + 60);
+    const ph = Math.min(h - 20, 172 * kk + 18);
+    const px = (w - pw) / 2, py = (h - ph) / 2;
+    g.fillStyle = 'rgba(7,26,32,0.94)';
+    roundRectPath(g, px, py, pw, ph, Math.min(20, 18 * kk));
+    g.fill();
+    g.strokeStyle = S.records ? 'rgba(255,213,138,0.9)' : 'rgba(158,216,255,0.5)';
+    g.lineWidth = Math.max(1.4, 2 * kk);
+    g.stroke();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const cx = w / 2;
+    let y = py + ph * 0.19;
+    g.fillStyle = S.records ? '#ffd58a' : '#ffe9c2';
+    g.font = `800 ${Math.max(15, 21 * kk).toFixed(1)}px ${FONT_STACK}`;
+    g.fillText(S.records ? 'Kỷ lục mới!' : 'Hết tim rồi!', cx, y, pw - 20);
+    y += Math.max(19, 27 * kk);
+    g.fillStyle = '#fff4dd';
+    g.font = `700 ${Math.max(12, 16 * kk).toFixed(1)}px ${FONT_STACK}`;
+    g.fillText(`${S.score} điểm · Đợt ${S.wave}`, cx, y, pw - 20);
+    y += Math.max(16, 22 * kk);
+    g.fillStyle = '#b7cdc6';
+    g.font = `500 ${Math.max(10, 12 * kk).toFixed(1)}px ${FONT_STACK}`;
+    g.fillText(`${S.hits} lần trúng · ${S.throws} lượt ném · Kỷ lục ${S.best} điểm`, cx, y, pw - 20);
+    y += Math.max(18, 24 * kk);
+    g.fillStyle = '#ffe4b0';
+    g.font = `700 ${Math.max(10.5, 13 * kk).toFixed(1)}px ${FONT_STACK}`;
+    g.fillText('Bấm "Chơi lại" để phá kỷ lục nhé!', cx, y, pw - 20);
+    g.restore();
+  }
+
   /* ------------------------------------------------------------- rendering -- */
   function draw() {
     if (destroyed || !ctx) return;
@@ -1721,16 +2580,32 @@ function createGame(root, shell) {
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     if (bg) g.drawImage(bg, 0, 0);
-    g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    let sx = 0, sy = 0;
+    if (!reduce && S.shake > 0) {
+      const a = S.shake * 5 * k;
+      sx = Math.sin(S.clock * 61) * a;
+      sy = Math.cos(S.clock * 47) * a * 0.7;
+    }
+    g.setTransform(view.dpr, 0, 0, view.dpr, sx * view.dpr, sy * view.dpr);
     drawTwinkles(g, time, reduce);
+    drawBossAurora(g, time, reduce);
     drawRibbon(g, time, reduce);
     for (let i = 0; i < TARGET_COUNT; i++) drawLanternGlow(g, i, time, reduce);
     for (let i = 0; i < TARGET_COUNT; i++) drawLantern(g, i, time, reduce);
+    for (let i = 0; i < TARGET_COUNT; i++) drawLanternRoleFx(g, i, time, reduce);
     drawSnowman(g, time, reduce);
     drawSnowfall(g, time, reduce);
     drawFlying(g, reduce);
     drawEffects(g, reduce);
     drawReticles(g, time, reduce);
+    drawWavePips(g);
+    drawFreezeTint(g, time, reduce);
+    drawBanner(g, reduce);
+    drawGameOver(g);
+    if (!reduce && S.damageFlash > 0) {
+      g.fillStyle = `rgba(255,70,96,${(S.damageFlash * 0.16).toFixed(3)})`;
+      g.fillRect(0, 0, view.w, view.h);
+    }
     canvas.dataset.frames = String((Number(canvas.dataset.frames) || 0) + 1);
     drawnOnce = true;
   }
@@ -1760,7 +2635,8 @@ function createGame(root, shell) {
     if (destroyed || !onScreen || document.hidden) return false;
     if (S.flying.length || S.effects.length || S.queue.length || S.pendingRelightAt) return true;
     if (prefersReduced()) {
-      for (const t of S.targets) if (t.spawn < 1 || t.flash > 0) return true;
+      for (const t of S.targets) if (t.spawn < 1 || t.flash > 0 || t.wobbleVel !== 0) return true;
+      if (S.banner && S.banner.t < S.banner.dur) return true;
       return false;
     }
     return true; // ambient sway, snowfall, glints
@@ -1781,6 +2657,7 @@ function createGame(root, shell) {
     updateFlight(dt);
     updateEffects(dt);
     if (S.pendingRelightAt && S.clock >= S.pendingRelightAt) { relightNow(); kickQueue(); }
+    settleIfDone('');
     draw();
     if (needsAnimation()) {
       if (!rafId) rafId = requestAnimationFrame(frame);
@@ -1831,7 +2708,7 @@ function createGame(root, shell) {
 
   function onPointerMove(e) {
     if (e.pointerType === 'touch') return;
-    if (S.roundOver) { clearPointer(); return; }
+    if (!canThrow()) { clearPointer(); return; }
     const pos = eventPos(e);
     if (!pos) return;
     S.pointer = { x: pos.x, y: pos.y };
@@ -1857,6 +2734,11 @@ function createGame(root, shell) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key;
     const tgt = e.target;
+    if (S.phase === 'perk' && (key === '1' || key === '2' || key === '3')) {
+      const id = S.offers[Number(key) - 1];
+      if (id) { e.preventDefault(); selectPerk(id); }
+      return;
+    }
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const onCanvas = tgt === canvas;
       const onChip = !!(tgt && tgt.closest && tgt.closest('.snowball-target'));
@@ -1868,17 +2750,28 @@ function createGame(root, shell) {
     if (tgt === canvas && (key === ' ' || key === 'Spacebar' || key === 'Enter')) {
       e.preventDefault();
       if (e.repeat) return;
-      if (S.roundOver) return; // keep the final score summary in the live region
-      if (!throwAtAim()) return;
+      if (S.phase === 'over') return; // keep the final score summary in the live region
+      if (S.phase === 'perk') {
+        const id = S.offers[0];
+        if (id) selectPerk(id);
+        return;
+      }
+      throwAtAim();
     }
   }
 
   function onThrowClick() { throwAtAim(); }
-  function onResetClick() { resetRound(); }
+  function onResetClick() { resetRound(false); }
   function onTargetClick(e) {
     const btn = e.currentTarget;
     const idx = Number(btn && btn.dataset ? btn.dataset.target : NaN);
     if (Number.isInteger(idx)) setAim(idx);
+  }
+  function onPerkClick(e) {
+    const btn = e.target && e.target.closest ? e.target.closest('.snowball-perk') : null;
+    if (!btn || !perkListEl.contains(btn)) return;
+    const id = btn.dataset.perk;
+    if (id) selectPerk(id);
   }
   function onWindowResize() {
     if (destroyed) return;
@@ -1895,6 +2788,7 @@ function createGame(root, shell) {
   throwBtn.addEventListener('click', onThrowClick);
   resetBtn.addEventListener('click', onResetClick);
   for (const el of targetEls) el.addEventListener('click', onTargetClick);
+  perkListEl.addEventListener('click', onPerkClick);
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', onPointerLeave);
@@ -1935,10 +2829,9 @@ function createGame(root, shell) {
   /* ----------------------------------------------------------------- init -- */
   canvas.dataset.backend = 'canvas2d';
   canvas.dataset.motion = prefersReduced() ? 'reduce' : 'full';
-  setStatus('Sẵn sàng! Nhắm đèn lồng rồi nhấn Ném tuyết! hoặc chạm vào màn hình tuyết.');
   computeLayout();
   updateTargets(0);
-  syncUI();
+  resetRound(true);
   resize();
   ensureLoop();
 
@@ -1963,26 +2856,37 @@ function createGame(root, shell) {
     root.removeEventListener('keydown', onKeyDown);
     throwBtn.removeEventListener('click', onThrowClick);
     resetBtn.removeEventListener('click', onResetClick);
+    perkListEl.removeEventListener('click', onPerkClick);
     for (const el of targetEls) el.removeEventListener('click', onTargetClick);
     const entry = MOUNTED.get(root);
     if (entry && entry.destroy === destroy) MOUNTED.delete(root);
-    for (const attr of ['data-mounted', 'data-throws', 'data-hits', 'data-score', 'data-round-over', 'data-roundover', 'data-targets', 'data-aim', 'data-best', 'data-combo', 'data-streak']) {
-      root.removeAttribute(attr);
-    }
+    for (const attr of [
+      'data-mounted', 'data-throws', 'data-hits', 'data-score', 'data-round-over', 'data-roundover',
+      'data-targets', 'data-aim', 'data-best', 'data-combo', 'data-streak', 'data-multiplier',
+      'data-wave', 'data-cycle', 'data-wave-throws', 'data-wave-target', 'data-lives', 'data-max-lives',
+      'data-shield', 'data-misses', 'data-phase', 'data-roles', 'data-offers', 'data-perks',
+    ]) root.removeAttribute(attr);
     if (root.firstElementChild === shell) root.replaceChildren();
+    try { if (root.__snowball === api) delete root.__snowball; } catch { /* ignore */ }
     bg = null;
   }
 
   const api = {
-    root, throwAtAim, reset: resetRound, moveAim, setAim, pointerThrowAt, destroy,
+    root, throwAtAim, reset: () => resetRound(false), moveAim, setAim, pointerThrowAt, forceMiss, selectPerk, destroy,
     snapshot: () => ({
-      throws: S.throws, hits: S.hits, misses: S.misses, score: S.score, streak: S.streak, combo: S.combo,
-      roundOver: S.roundOver, aim: S.aim,
+      throws: S.throws, hits: S.hits, misses: S.misses, score: S.score, streak: S.streak, best: S.best,
+      combo: S.combo, mult: S.mult, roundOver: S.roundOver, phase: S.phase, aim: S.aim,
+      wave: S.wave, cycle: S.cycle, waveThrows: S.waveThrows, waveTarget: S.waveTarget,
+      lives: S.lives, maxLives: S.maxLives, shield: S.shield, offers: [...S.offers], perks: { ...S.perks },
+      roles: S.targets.map(t => t.role), hp: S.targets.map(t => t.hp),
       hitsLit: S.targets.map(t => t.hit),
+      pos: S.targets.map(t => ({ x: Number(t.cx.toFixed(1)), y: Number(t.cy.toFixed(1)) })),
       flying: S.flying.map(b => ({ auto: b.autoTarget, t: Number(b.t.toFixed(2)) })),
       queue: S.queue.map(o => o.target), pendingRelight: !!S.pendingRelightAt,
     }),
   };
+  // Optional handle for integration tests / manual debugging (not required by the UI).
+  try { root.__snowball = api; } catch { /* ignore */ }
   return { root, api, destroy };
 }
 
@@ -2086,19 +2990,21 @@ function boot() {
   scan();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot, { once: true });
-} else {
-  boot();
-}
-// If the module ran before <body> existed, start watching as soon as it appears.
-if (!document.body && typeof MutationObserver !== 'undefined') {
-  const bodyWatcher = new MutationObserver(() => {
-    if (!document.body) return;
-    bodyWatcher.disconnect();
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
     boot();
-  });
-  bodyWatcher.observe(document.documentElement, { childList: true });
+  }
+  // If the module ran before <body> existed, start watching as soon as it appears.
+  if (!document.body && typeof MutationObserver !== 'undefined') {
+    const bodyWatcher = new MutationObserver(() => {
+      if (!document.body) return;
+      bodyWatcher.disconnect();
+      boot();
+    });
+    bodyWatcher.observe(document.documentElement, { childList: true });
+  }
 }
 
 export { mountSnowball };

@@ -5,7 +5,8 @@
    winter.css and journey.css are replaced by one intentional composition.
 
    Desktop (>= 1100px) — one editorial row on a shared wooden floor:
-     [ reading nook: window · shelf · fireplace · armchair · Tiny · polaroid ]
+     [ reading nook: garden door · armchair · Tiny · shelf under window ·
+       fireplace · polaroid and garland above                                ]
      [ hero 3D tree standing on its rug                                      ]
      [ calm music player card on the right                                   ]
    Tablet (700–1099px) — compact horizontal player above a two-column stage.
@@ -22,8 +23,6 @@
   --stage-h: clamp(420px, calc(100dvh - 346px), 760px);
   --floor-h: clamp(46px, 8.6dvh, 92px);
   --player-w: clamp(248px, 21vw, 304px);
-  --nook-share: 50fr;
-  --tree-share: 50fr;
   --bleed: calc(var(--room-pad) + max(0px, (100vw - var(--room-max)) / 2));
   position: relative;
   display: flex;
@@ -179,7 +178,8 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, var(--nook-share)) minmax(0, var(--tree-share));
+  /* The nook sizes itself (see .room-nook) and the tree takes the rest. */
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: stretch;
   column-gap: var(--nook-gap);
   width: 100%;
@@ -221,7 +221,10 @@
   grid-column: 1;
   align-self: end;
   justify-self: start;
-  width: min(100%, calc((100cqh - var(--floor-h)) * 1.25));
+  /* At most 57% of the stage width, and never taller than the space above
+     the floor line. Using the height cap directly keeps the gap between the
+     nook and the tree closed on wide/short viewports. */
+  width: min(57cqw, calc((100cqh - var(--floor-h)) * 1.25));
   max-width: 100%;
   height: auto;
   aspect-ratio: 5 / 4;
@@ -248,8 +251,8 @@
   position: absolute;
   z-index: 3;
   top: -4%;
-  left: 23%;
-  width: 77%;
+  left: 25.5%;
+  width: 74.5%;
   aspect-ratio: 6 / 1;
   background: url('./assets/room-garland.svg') center top / contain no-repeat;
   pointer-events: none;
@@ -258,9 +261,9 @@
   position: absolute;
   z-index: 2;
   inset: auto;
-  left: 25%;
-  top: 10%;
-  width: 37%;
+  left: 45%;
+  top: 22.5%;
+  width: 33.5%;
   height: auto;
   aspect-ratio: 340 / 360;
   pointer-events: none;
@@ -278,9 +281,9 @@
   position: absolute;
   z-index: 3;
   inset: auto;
-  left: -1%;
+  left: 27%;
   bottom: 0;
-  width: 38%;
+  width: 27.5%;
   height: auto;
   aspect-ratio: 430 / 310;
   background: url('./assets/reading-corner.svg') center bottom / contain no-repeat;
@@ -295,10 +298,10 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
 #room .room-shelf {
   position: absolute;
   z-index: 2;
-  left: 31%;
+  left: 56%;
   bottom: 0;
-  width: 33%;
-  aspect-ratio: 2.05 / 1;
+  width: 23%;
+  aspect-ratio: 520 / 300;
   background: url('./assets/room-shelf.svg') center bottom / contain no-repeat;
   pointer-events: none;
 }
@@ -306,9 +309,9 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
   position: absolute;
   z-index: 2;
   inset: auto;
-  left: 63%;
+  left: 79.5%;
   bottom: 0;
-  width: 37%;
+  width: 19%;
   height: auto;
   aspect-ratio: 300 / 360;
   pointer-events: none;
@@ -316,15 +319,15 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
 #room .fireplace-scene::before { inset: 10% -26% 0; opacity: .5; }
 #room .fireplace-scene::after { display: none; }
 
-/* Tiny stands on the same floor line, just right of the garden door. */
+/* Tiny stands on the same floor line, between the armchair and the shelf. */
 #room .room-companion {
   position: absolute;
   inset: auto;
   z-index: 4;
-  left: 30%;
-  bottom: -1%;
+  left: 53%;
+  bottom: 0;
   display: block;
-  width: 23%;
+  width: 13%;
   height: auto;
   aspect-ratio: 320 / 340;
   min-width: 44px;
@@ -348,10 +351,10 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
 }
 #room .room-companion > span {
   position: absolute;
-  left: 2%;
+  left: 50%;
   right: auto;
   bottom: -17px;
-  transform: none;
+  transform: translateX(-50%);
   display: block;
   padding: 3px 9px;
   border: 1px solid #e3bd7c3d;
@@ -449,7 +452,7 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
 @container room-nook (max-width: 220px) {
   #room .record-portrait-frame { padding: 3px 3px 4px; }
   #room .record-portrait-frame::after { display: none; }
-  #room .room-companion > span { left: 0; bottom: -13px; padding: 2px 6px; }
+  #room .room-companion > span { padding: 2px 6px; }
 }
 
 /* ---------- Hero tree on its rug ----------------------------------------- */
@@ -619,10 +622,9 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
   position: absolute;
   z-index: 4;
   left: 1%;
-  bottom: 11%;
+  bottom: 0;
   display: block;
-  width: 21%;
-  max-width: 148px;
+  width: 24.5%;
   height: auto;
   padding: 0;
   border: 0;
@@ -652,13 +654,13 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 3px 10px;
   border: 1px solid #f4d49370;
   border-radius: 999px;
   background: #0b2224e0;
   box-shadow: 0 4px 12px #020c0e80;
   color: #ffe4b0;
-  font-size: clamp(.46rem, 2.2cqw, .58rem);
+  font-size: clamp(.5rem, 2.1cqw, .74rem);
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: .01em;
@@ -865,8 +867,6 @@ room-decorator { display: contents; }
   #room.scene-room {
     --room-pad: clamp(10px, 3.2vw, 20px);
     --floor-h: clamp(30px, 4.4dvh, 44px);
-    --nook-share: 46fr;
-    --tree-share: 54fr;
     --nook-gap: 6px;
   }
   #room.scene-room > .site-header { flex-wrap: wrap; padding: 5px 10px; gap: 4px 8px; }
@@ -970,8 +970,6 @@ room-decorator { display: contents; }
     --nook-gap: 10px;
     --floor-h: clamp(20px, 6dvh, 30px);
     --player-w: clamp(170px, 28vw, 230px);
-    --nook-share: 42fr;
-    --tree-share: 58fr;
     min-height: 100dvh;
   }
   #room.scene-room > .site-header { padding: 2px var(--room-pad); gap: 6px; }
@@ -1060,37 +1058,43 @@ room-decorator { display: contents; }
   #room .gift-counter { display: none; }
 }
 
-/* Tiny phone nooks: the 44px door button is almost as tall as the whole diorama
-   at its natural aspect, so keep the 44×60 target while showing the door art a
-   little slimmer and move Tiny clear of it. */
-@container room-nook (max-width: 240px) {
+/* Compact nooks (phones, small tablets and short landscape): the door keeps a
+   real 44px+ hit target and its full artwork, its label wraps inside the pill,
+   and every piece shifts right to stay clear of it. */
+@container room-nook (max-width: 330px) {
   #room .room-door {
-    left: 0;
-    bottom: 12%;
-    width: 44px;
+    left: 1%;
+    bottom: 0;
+    width: 26.5%;
     min-width: 44px;
-    height: 60px;
+    height: auto;
     border-radius: 12px 12px 6px 6px;
   }
   #room .room-door img {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 31px;
+    position: static;
+    width: 100%;
     height: auto;
-    transform: translateX(-50%);
-    border-radius: 9px 9px 4px 4px;
+    transform: none;
+    border-radius: inherit;
   }
-  #room .room-door::before { inset: -6% -10% -2%; }
+  #room .room-door::before { inset: -6% -14% -2%; }
   #room .room-door-label {
-    bottom: 1px;
+    left: 50%;
+    bottom: 3%;
+    transform: translateX(-50%);
+    display: block;
+    width: max-content;
+    max-width: 98%;
     gap: 0;
-    padding: 1px 4px;
-    font-size: .4rem;
+    padding: 2px 3px;
+    font-size: clamp(.43rem, 2.6cqw, .54rem);
+    line-height: 1.2;
     letter-spacing: 0;
+    text-align: center;
+    white-space: normal;
   }
   #room .room-door-label > span { display: none; }
-  #room .room-companion { left: 33%; }
+  #room .reading-corner { left: 29%; width: 27%; }
   /* Lift the polaroid slightly so its lower edge stays inside a 568px-tall
      phone viewport while the dock still hugs the nook (tolerance 8px). */
   #room .record-dock { top: calc(-1% - 4px); }

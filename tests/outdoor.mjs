@@ -137,23 +137,33 @@ try {
   await api.click('.snowman-option[data-option="hat"][data-value="crown"]');
   await api.click('.snowman-option[data-option="scarf"][data-value="emerald"]');
 
-  // Snowball mini-game
-  await check('Snowball game mounts with canvas, three targets and 8 throws', `(() => { const g = document.getElementById('snowball-game'); const c = document.getElementById('snowball-canvas'); return g && c && g.dataset.targets === '3' && g.dataset.throws === '0' && g.dataset.roundOver === '0' && document.querySelectorAll('.snowball-target').length === 3 && !document.getElementById('snowball-throw').disabled; })()`);
+  // Snowball mini-game — endless waves with perks and lives
+  await check('Snowball game mounts endless mode with canvas, three targets, wave and lives', `(() => { const g = document.getElementById('snowball-game'); const c = document.getElementById('snowball-canvas'); return g && c && g.dataset.targets === '3' && g.dataset.throws === '0' && g.dataset.wave === '1' && g.dataset.lives === '3' && g.dataset.phase === 'aim' && g.dataset.roundOver === '0' && document.querySelectorAll('.snowball-target').length === 3 && document.getElementById('snowball-wave').textContent.includes('1') && document.getElementById('snowball-lives').getAttribute('aria-label').includes('3') && [...document.getElementById('snowball-lives').textContent].length === 3 && !document.getElementById('snowball-throw').disabled; })()`);
   for (let i = 1; i <= 3; i++) {
     await api.click('#snowball-throw');
     await api.until(`document.getElementById('snowball-game').dataset.throws === '${i}'`, 5000);
-    await delay(120);
+    await delay(140);
   }
-  await check('Three aimed throws hit and raise the score', `+document.getElementById('snowball-game').dataset.hits >= 3 && +document.getElementById('snowball-game').dataset.score >= 30 && document.getElementById('snowball-score').textContent.includes('điểm')`);
-  for (let i = 4; i <= 8; i++) {
+  await check('Three aimed throws hit and raise score with a combo multiplier', `+document.getElementById('snowball-game').dataset.hits >= 3 && +document.getElementById('snowball-game').dataset.score >= 30 && document.getElementById('snowball-score').textContent.includes('điểm') && document.getElementById('snowball-combo').textContent.includes('×')`);
+  for (let i = 4; i <= 6; i++) {
+    await api.until(`document.getElementById('snowball-game').dataset.phase === 'aim'`, 5000);
     await api.click('#snowball-throw');
-    await api.until(`document.getElementById('snowball-game').dataset.throws === '${i}' || document.getElementById('snowball-game').dataset.roundOver === '1'`, 5000);
+    await api.until(`document.getElementById('snowball-game').dataset.throws === '${i}' || document.getElementById('snowball-game').dataset.phase === 'perk'`, 5000);
+    await delay(140);
   }
-  await check('Round ends after eight throws and disables the throw button', `document.getElementById('snowball-game').dataset.roundOver === '1' || document.getElementById('snowball-game').dataset.throws === '8'`);
-  await api.until(`document.getElementById('snowball-game').dataset.roundOver === '1'`, 8000);
-  await check('Round-over disables the throw button and keeps a visible score', `document.getElementById('snowball-throw').disabled && document.getElementById('snowball-score').textContent.includes('điểm')`);
+  await api.until(`document.getElementById('snowball-game').dataset.phase === 'perk' && document.getElementById('snowball-game').dataset.throws >= 6`, 9000);
+  await check('Completing the first wave opens three snow perks and pauses throws', `(() => { const g = document.getElementById('snowball-game'); const p = document.getElementById('snowball-perks'); const cards = document.querySelectorAll('#snowball-perk-list .snowball-perk'); return g.dataset.phase === 'perk' && g.dataset.wave === '1' && !p.hidden && cards.length === 3 && document.getElementById('snowball-throw').disabled && g.dataset.offers.split(',').filter(Boolean).length === 3; })()`, 9000);
+  await api.click('#snowball-perk-list .snowball-perk');
+  await check('Picking a snow perk starts wave 2 and re-enables throwing', `(() => { const g = document.getElementById('snowball-game'); return g.dataset.phase === 'aim' && g.dataset.wave === '2' && g.dataset.waveThrows === '0' && document.getElementById('snowball-perks').hidden && !document.getElementById('snowball-throw').disabled && /^[a-z]+:[1-9]/.test(g.dataset.perks) && g.dataset.offers === ''; })()`, 6000);
+  for (let miss = 1; miss <= 3; miss++) {
+    await delay(900);
+    await api.eval(`document.getElementById('snowball-game').__snowball.forceMiss()`);
+    await api.until(`+document.getElementById('snowball-game').dataset.lives <= ${3 - miss} || document.getElementById('snowball-game').dataset.roundOver === '1'`, 5000);
+  }
+  await api.until(`document.getElementById('snowball-game').dataset.roundOver === '1'`, 9000);
+  await check('Three misses end the endless run, save the record and disable throwing', `(() => { const g = document.getElementById('snowball-game'); const best = +localStorage.getItem('noel-snowball-best-v1'); return g.dataset.phase === 'over' && g.dataset.lives === '0' && document.getElementById('snowball-throw').disabled && document.getElementById('snowball-score').textContent.includes('điểm') && best >= +g.dataset.score && best > 0; })()`, 9000);
   await api.click('#snowball-reset');
-  await check('Reset starts a fresh eight-throw round', `document.getElementById('snowball-game').dataset.throws === '0' && document.getElementById('snowball-game').dataset.roundOver === '0' && !document.getElementById('snowball-throw').disabled`);
+  await check('Reset starts a fresh wave-1 run with full lives', `(() => { const g = document.getElementById('snowball-game'); return g.dataset.throws === '0' && g.dataset.wave === '1' && g.dataset.lives === '3' && g.dataset.phase === 'aim' && g.dataset.roundOver === '0' && g.dataset.score === '0' && !document.getElementById('snowball-throw').disabled; })()`);
 
   // Return to the room
   await leaveOutdoor();

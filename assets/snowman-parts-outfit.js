@@ -11,6 +11,10 @@ const SCARVES = {
   violet: { main: '#6d3bd0', light: '#a883f8', dark: '#42208e', stripe: '#ffd27d', ribbon: '#f2c45a', cuff: '#f7ead6', pom: '#fff3e2' },
   ice: { main: '#3aa6dc', light: '#a5e6ff', dark: '#1f6ea8', stripe: '#ffffff', ribbon: '#e8f6ff', cuff: '#f4fbff', pom: '#ffffff' },
   rainbow: { main: '#ff5a5f', light: '#ffd93d', dark: '#6a3bdc', stripe: '#3ddc84', ribbon: '#ff9f1c', cuff: '#fff6e6', pom: '#ffffff', bands: RAINBOW },
+  plaid: { main: '#b3263d', light: '#e04a5f', dark: '#6d1226', stripe: '#f4cf6a', ribbon: '#2f8a5b', cuff: '#f3e7d2', pom: '#f7ead6', pattern: 'plaid', accent: '#2f8a5b', accent2: '#f4cf6a' },
+  'snow-dots': { main: '#1f3b7a', light: '#4a6fc4', dark: '#10224b', stripe: '#ffffff', ribbon: '#ffffff', cuff: '#eef4ff', pom: '#ffffff', pattern: 'dots' },
+  'candy-stripe': { main: '#e02a44', light: '#ff6b7f', dark: '#9a1529', stripe: '#fff7ee', ribbon: '#fff7ee', cuff: '#fff7ee', pom: '#ffffff', pattern: 'candy' },
+  aurora: { main: '#2fe0c8', light: '#b58cff', dark: '#2a1f7a', stripe: '#ff7ad9', ribbon: '#5cf7d6', cuff: '#e8fbff', pom: '#efffff', pattern: 'aurora', auroraCols: ['#3af2d0', '#4fd2ff', '#8f7dff', '#d07bff', '#ff7ad9'] },
 };
 const P = {
   snow: '#f6fbff', snowShade: '#b7d6f0', coal: '#191a24',
@@ -32,16 +36,60 @@ function buildScarf(cfg, L, S) {
   const hy = L.head[1], Rh = L.head[3];
   const cy = hy - Rh * 0.78;
   const R = Rm * 0.88, tube = Rm * 0.17;
+  const pat = S.pattern || '';
+  const bands = S.bands;
+  const aur = S.auroraCols || [S.main, S.light, S.stripe];
+  const em = pat === 'aurora' ? 0.46 : 0;
   const out = [];
   out.push(part('scarf-wrap', 0.58, mb => {
-    addTorus(mb, { cx: 0, cy, cz: 0, R, r: tube * 0.92, tubular: 12, radial: 36, color: S.dark });
-    if (S.bands) {
+    if (pat === 'candy') {
+      /* Candy-stripe scarf: alternating peppermint red and cream knitted rings. */
+      for (let k = -3; k <= 3; k++) {
+        const isRed = ((k + 3) % 2) === 0;
+        addTorus(mb, { cx: 0, cy: cy + k * tube * 0.5, cz: 0, R: R * (1.01 - Math.abs(k) * 0.012), r: tube * 0.54, tubular: 10, radial: 36, color: isRed ? S.main : S.stripe });
+      }
+    } else if (pat === 'aurora') {
+      /* Aurora scarf: five luminous colour bands and a soft teal outer aura ring. */
+      for (let k = 0; k < 5; k++) {
+        addTorus(mb, { cx: 0, cy: cy + (k - 2) * tube * 0.58, cz: 0, R: R * (1.025 - Math.abs(k - 2) * 0.016), r: tube * 0.52, tubular: 10, radial: 36, color: aur[k % aur.length], emissive: 0.56 });
+      }
+      addTorus(mb, { cx: 0, cy, cz: 0, R: R * 1.075, r: tube * 0.34, tubular: 8, radial: 32, color: '#5cf7d6', emissive: 0.24 });
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + 0.3;
+        if (Math.cos(a) < -0.1) continue;
+        addOctahedron(mb, { cx: Math.sin(a) * R * 1.02, cy: cy + tube * (1.45 + 0.2 * (k % 2)), cz: Math.cos(a) * R * 1.02, r: tube * 0.2, sy: 1.35, sz: 0.8, color: ['#c8fff4', '#ffe6fb', '#d9d0ff'][k % 3], emissive: 1 });
+      }
+    } else if (pat === 'plaid') {
+      /* Tartan scarf: deep red wrap crossed by forest-green bands and gold lines. */
+      addTorus(mb, { cx: 0, cy, cz: 0, R: R * 1.01, r: tube * 0.96, tubular: 12, radial: 36, color: S.main });
+      for (const [dy, col, rr, rt] of [[-0.74, S.accent, 0.985, 0.34], [0.74, S.accent, 0.965, 0.34], [-0.2, S.stripe, 1.03, 0.2], [0.3, S.accent2, 1.005, 0.2]]) {
+        addTorus(mb, { cx: 0, cy: cy + dy * tube * 0.52, cz: 0, R: R * rr, r: tube * rt, tubular: 8, radial: 36, color: col });
+      }
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + 0.1;
+        if (Math.cos(a) < -0.2) continue;
+        addBox(mb, { cx: Math.sin(a) * R * 1.045, cy, cz: Math.cos(a) * R * 1.045, w: tube * 0.3, h: tube * 1.82, d: tube * 0.22, rotationY: a, color: k % 2 ? S.accent : S.stripe });
+      }
+    } else if (pat === 'dots') {
+      /* Snow-dot scarf: navy knit with snowy white polka dots. */
+      addTorus(mb, { cx: 0, cy, cz: 0, R: R * 1.01, r: tube * 0.94, tubular: 12, radial: 36, color: S.dark });
+      addTorus(mb, { cx: 0, cy: cy - tube * 0.36, cz: 0, R: R * 1.015, r: tube * 0.44, tubular: 10, radial: 36, color: S.main });
+      addTorus(mb, { cx: 0, cy: cy + tube * 0.36, cz: 0, R: R * 1.0, r: tube * 0.44, tubular: 10, radial: 36, color: S.light });
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2 + 0.2;
+        if (Math.cos(a) < -0.25) continue;
+        const rr = R * 1.06 + (k % 2) * tube * 0.03;
+        addSphere(mb, { cx: Math.sin(a) * rr, cy: cy + ((k % 3) - 1) * tube * 0.5, cz: Math.cos(a) * rr, r: tube * 0.3, sx: 1.05, sy: 1.05, sz: 0.55, rings: 6, sectors: 10, color: '#ffffff', shade: '#c9d9f4' });
+      }
+    } else if (S.bands) {
+      addTorus(mb, { cx: 0, cy, cz: 0, R, r: tube * 0.92, tubular: 12, radial: 36, color: S.dark });
       /* Seven snug colour bands (red → violet) stacked around the neck. */
       const offs = [-3, -2, -1, 0, 1, 2, 3], fac = [0.972, 0.988, 1.0, 1.032, 1.0, 0.988, 0.972];
       for (let k = 0; k < offs.length; k++) {
         addTorus(mb, { cx: 0, cy: cy + offs[k] * tube * 0.49, cz: 0, R: R * fac[k], r: tube * 0.52, tubular: 10, radial: 36, color: S.bands[k % S.bands.length] });
       }
     } else {
+      addTorus(mb, { cx: 0, cy, cz: 0, R, r: tube * 0.92, tubular: 12, radial: 36, color: S.dark });
       const rings = [[-2, 0.975, S.dark], [-1, 0.995, S.main], [0, 1.03, S.stripe], [1, 0.995, S.light], [2, 0.97, S.main]];
       for (const [k, rr, hex] of rings) {
         addTorus(mb, { cx: 0, cy: cy + k * tube * 0.62, cz: 0, R: R * rr, r: tube * 0.58, tubular: 10, radial: 36, color: hex });
@@ -60,31 +108,69 @@ function buildScarf(cfg, L, S) {
   }
   out.push(part('scarf-tail', 0.62, mb => {
     const bands = S.bands;
-    addSphere(mb, { cx: pts[0][0], cy: pts[0][1] + Rm * 0.02, cz: pts[0][2] - Rm * 0.01, r: Rm * 0.15, sx: 1.15, sy: 0.9, sz: 0.8, rings: 10, sectors: 18, color: bands ? bands[0] : S.main, shade: S.dark });
+    const patCols = pat === 'plaid' ? [S.main, S.accent, S.main, S.stripe, S.accent2, S.main]
+      : pat === 'dots' ? [S.dark, S.main, S.light, S.main, S.dark, S.main]
+      : pat === 'candy' ? [S.main, S.stripe, S.main, S.stripe, S.main, S.main]
+      : pat === 'aurora' ? [0, 1, 2, 3, 4, 1].map(k => aur[k % aur.length]) : null;
+    const topColor = bands ? bands[0] : pat === 'aurora' ? aur[0] : S.main;
+    addSphere(mb, { cx: pts[0][0], cy: pts[0][1] + Rm * 0.02, cz: pts[0][2] - Rm * 0.01, r: Rm * 0.15, sx: 1.15, sy: 0.9, sz: 0.8, rings: 10, sectors: 18, color: topColor, shade: S.dark, emissive: em });
     const cols = bands
       ? [bands[0], bands[1], bands[2], bands[3], bands[4], bands[5]]
-      : [S.main, S.main, S.stripe, S.main, S.light, S.main];
+      : patCols || [S.main, S.main, S.stripe, S.main, S.light, S.main];
+    const knitColor = (i, k) => {
+      if (bands) return bands[(i + 1 + k + 7) % 7];
+      if (pat === 'plaid') return k === 0 ? (i % 2 ? S.accent2 : S.stripe) : ((i + k) % 2 ? S.accent : S.main);
+      if (pat === 'dots') return k === 0 ? (i % 2 ? '#ffffff' : S.light) : (k < 0 ? '#ffffff' : (i % 2 ? S.light : S.dark));
+      if (pat === 'candy') return k === 0 ? (i % 2 ? S.main : S.stripe) : (i % 2 ? S.stripe : S.main);
+      if (pat === 'aurora') return aur[(i * 2 + k + 7) % aur.length];
+      return i === 2 || i === 4 ? S.light : cols[i];
+    };
     for (let i = 0; i < n; i++) {
       const a = pts[i], b = pts[i + 1];
       const px = (a[0] + b[0]) / 2, py = (a[1] + b[1]) / 2, pz = (a[2] + b[2]) / 2;
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const w = Rm * 0.155 * (1 + 0.08 * i / n);
-      addSphere(mb, { cx: px, cy: py, cz: pz, r: w, sx: 1, sy: (len * 0.62) / w, sz: (Rm * 0.078) / w, rings: 10, sectors: 18, color: cols[i], shade: bands ? bands[Math.max(0, i - 1)] : S.dark });
+      addSphere(mb, { cx: px, cy: py, cz: pz, r: w, sx: 1, sy: (len * 0.62) / w, sz: (Rm * 0.078) / w, rings: 10, sectors: 18, color: cols[i], shade: bands ? bands[Math.max(0, i - 1)] : S.dark, emissive: em });
       for (let k = -1; k <= 1; k++) {
-        addSphere(mb, { cx: px + k * w * 0.52, cy: py, cz: pz + Rm * 0.06, r: w * 0.25, sx: 1, sy: (len * 0.66) / (w * 0.25), sz: 0.8, rings: 6, sectors: 8, color: bands ? bands[(i + 1 + k + 7) % 7] : (i === 2 || i === 4 ? S.light : cols[i]), shade: S.dark, noise: 0.05, seed: i * 5 + k + 3 });
+        addSphere(mb, { cx: px + k * w * 0.52, cy: py, cz: pz + Rm * 0.06, r: w * 0.25, sx: 1, sy: (len * 0.66) / (w * 0.25), sz: 0.8, rings: 6, sectors: 8, color: knitColor(i, k), shade: S.dark, noise: 0.05, seed: i * 5 + k + 3, emissive: pat === 'aurora' ? 0.6 : 0 });
       }
+      if (pat === 'plaid') {
+        /* Horizontal tartan bars and a long gold thread running down the tail. */
+        if (i % 2 === 0) addSphere(mb, { cx: px, cy: py, cz: pz + Rm * 0.072, r: Rm * 0.148, sx: 1.04, sy: 0.3, sz: 0.3, rings: 6, sectors: 12, color: i % 4 === 0 ? S.stripe : S.accent2 });
+        addSphere(mb, { cx: px, cy: py, cz: pz + Rm * 0.094, r: Rm * 0.032, sx: 1, sy: (len * 0.66) / (Rm * 0.032), sz: 0.72, rings: 6, sectors: 8, color: i % 2 ? S.accent : S.stripe });
+      } else if (pat === 'dots') {
+        addSphere(mb, { cx: px + (i % 2 ? Rm * 0.055 : -Rm * 0.04), cy: py + Rm * 0.03, cz: pz + Rm * 0.088, r: Rm * 0.036, sx: 1.12, sy: (len * 0.48) / (Rm * 0.036), sz: 0.42, rings: 6, sectors: 10, color: '#ffffff', shade: '#cddbf5' });
+      } else if (pat === 'aurora') {
+        addOctahedron(mb, { cx: px + Rm * 0.10, cy: py, cz: pz + Rm * 0.11, r: Rm * 0.024, sy: 1.3, rotationZ: i * 0.5, color: aur[(i + 1) % aur.length], emissive: 1 });
+      }
+    }
+    if (pat === 'aurora') {
+      const e = pts[n];
+      addSphere(mb, { cx: e[0], cy: e[1] - Rm * 0.055, cz: e[2] + Rm * 0.04, r: Rm * 0.05, rings: 8, sectors: 12, color: '#fff6e8', emissive: 0.9 });
     }
   }));
   const xb = x0 - Rm * 0.10, wb = Rm * 0.165;
+  const fringeMain = i => bands ? bands[(i * 2) % bands.length]
+    : pat === 'plaid' ? (i % 2 ? S.accent : S.stripe)
+    : pat === 'dots' ? (i % 2 ? '#ffffff' : S.light)
+    : pat === 'candy' ? (i % 2 ? S.stripe : S.main)
+    : pat === 'aurora' ? aur[(i * 2) % aur.length]
+    : (i % 2 ? S.light : S.stripe);
+  const fringeTip = i => bands ? bands[(i * 2 + 1) % bands.length]
+    : pat === 'plaid' ? (i % 2 ? S.accent2 : S.main)
+    : pat === 'dots' ? (i % 2 ? S.light : '#ffffff')
+    : pat === 'candy' ? (i % 2 ? S.main : S.stripe)
+    : pat === 'aurora' ? aur[(i * 2 + 1) % aur.length]
+    : (i % 2 ? S.dark : S.main);
   for (let i = 0; i < 4; i++) {
     const fx = xb + (i - 1.5) * wb * 0.62, fz = surfZ(fx, yBot) + Rm * 0.085;
     const fy = yBot + Rm * 0.03, len = Rm * (0.20 + 0.035 * ((i * 7) % 3));
-    const hex = S.bands ? S.bands[(i * 2) % S.bands.length] : (i % 2 ? S.light : S.stripe);
-    const tipHex = S.bands ? S.bands[(i * 2 + 1) % S.bands.length] : (i % 2 ? S.dark : S.main);
+    const hex = fringeMain(i);
+    const tipHex = fringeTip(i);
     out.push(part('scarf-fringe-' + i, 0.664 + i * 0.002, mb => {
-      addCylinder(mb, { a: [fx - wb * 0.12, fy, fz], b: [fx - wb * 0.22, fy - len, fz + Rm * 0.015], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex });
-      addCylinder(mb, { a: [fx + wb * 0.12, fy, fz], b: [fx + wb * 0.20, fy - len * 0.9, fz + Rm * 0.012], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex });
-      addSphere(mb, { cx: fx, cy: fy - len * 0.55, cz: fz + Rm * 0.02, r: Rm * 0.045, sx: 1.1, sy: 1.4, sz: 0.75, rings: 7, sectors: 10, color: tipHex });
+      addCylinder(mb, { a: [fx - wb * 0.12, fy, fz], b: [fx - wb * 0.22, fy - len, fz + Rm * 0.015], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex, emissive: em });
+      addCylinder(mb, { a: [fx + wb * 0.12, fy, fz], b: [fx + wb * 0.20, fy - len * 0.9, fz + Rm * 0.012], r1: Rm * 0.022, r2: Rm * 0.034, sides: 7, caps: true, color: hex, emissive: em });
+      addSphere(mb, { cx: fx, cy: fy - len * 0.55, cz: fz + Rm * 0.02, r: Rm * 0.045, sx: 1.1, sy: 1.4, sz: 0.75, rings: 7, sectors: 10, color: tipHex, emissive: pat === 'aurora' ? 0.62 : 0 });
     }));
   }
   return out;
@@ -311,6 +397,166 @@ function buildSanta(L, S) {
   }));
   return out;
 }
+/* Reindeer antlers: forked wooden antlers, red headband, glowing red nose badge and jingle bells. */
+function buildReindeer(L, S) {
+  const Rh = L.head[3], hy = L.head[1], yB = hy + Rh * 0.68;
+  const horn = '#8f5a30', hornHi = '#c58a4e', hornDark = '#5a3218';
+  const out = [];
+  out.push(part('hat-reindeer-band', 0.72, mb => {
+    addTorus(mb, { cx: 0, cy: yB, cz: 0, R: Rh * 0.93, r: Rh * 0.085, tubular: 12, radial: 36, color: '#a52a3c' });
+    addTorus(mb, { cx: 0, cy: yB + Rh * 0.06, cz: 0, R: Rh * 0.915, r: Rh * 0.034, tubular: 8, radial: 36, color: P.gold, emissive: 0.12 });
+    addTorus(mb, { cx: 0, cy: yB - Rh * 0.06, cz: 0, R: Rh * 0.92, r: Rh * 0.034, tubular: 8, radial: 36, color: P.gold, emissive: 0.12 });
+    for (const sd of [-1, 1]) {
+      addSphere(mb, { cx: sd * Rh * 0.5, cy: yB + Rh * 0.07, cz: -Rh * 0.02, r: Rh * 0.2, sx: 1.2, sy: 0.72, sz: 1.0, rings: 10, sectors: 16, color: '#f7efe2', shade: '#cdbda6', noise: 0.07, seed: 311 + sd });
+    }
+  }));
+  out.push(part('hat-reindeer-antlers', 0.74, mb => {
+    for (const sd of [-1, 1]) {
+      const B = (x, y, z) => [sd * Rh * x, yB + Rh * y, Rh * z];
+      const beam = [B(0.46, 0.02, -0.04), B(0.62, 0.36, -0.10), B(0.86, 0.66, -0.06), B(0.82, 0.96, 0.04), B(0.94, 1.18, 0.10), B(0.88, 1.34, 0.12)];
+      for (let i = 0; i < beam.length - 1; i++) {
+        addCylinder(mb, { a: beam[i], b: beam[i + 1], r1: Rh * (0.088 - i * 0.011), r2: Rh * (0.078 - i * 0.011), sides: 10, caps: true, color: i % 2 ? horn : hornHi, color2: i % 2 ? hornDark : horn });
+        if (i > 0) addSphere(mb, { cx: beam[i][0], cy: beam[i][1], cz: beam[i][2], r: Rh * (0.092 - i * 0.011), rings: 8, sectors: 12, color: horn, shade: hornDark });
+      }
+      const tip = beam[beam.length - 1];
+      addSphere(mb, { cx: tip[0], cy: tip[1] + Rh * 0.02, cz: tip[2], r: Rh * 0.06, rings: 8, sectors: 12, color: hornHi, shade: horn });
+      const tines = [[1, 0.34, 0.34, 0.40, 0.058], [2, 0.42, 0.26, 0.38, 0.050], [3, -0.30, 0.34, 0.34, 0.044], [4, 0.40, 0.20, 0.26, 0.038]];
+      for (const [idx, dx, dy, ln, rr] of tines) {
+        const a = beam[idx], b = [a[0] + sd * Rh * dx, a[1] + Rh * dy, a[2] + Rh * 0.08];
+        addCylinder(mb, { a, b, r1: Rh * rr, r2: Rh * rr * 0.55, sides: 8, caps: true, color: hornHi, color2: horn });
+        addCylinder(mb, { a: b, b: [b[0] + sd * Rh * dx * 0.35, b[1] + Rh * ln * 0.45, b[2] + Rh * 0.05], r1: Rh * rr * 0.55, r2: Rh * rr * 0.22, sides: 7, caps: true, color: horn, color2: hornDark });
+        addSphere(mb, { cx: a[0], cy: a[1], cz: a[2], r: Rh * rr * 1.08, rings: 8, sectors: 12, color: horn, shade: hornDark });
+      }
+    }
+  }));
+  out.push(part('hat-reindeer-bells', 0.80, mb => {
+    /* Rudolph red nose badge on the band centre + two golden jingle bells at the temples. */
+    const nz = Rh * 0.92;
+    addSphere(mb, { cx: 0, cy: yB + Rh * 0.02, cz: nz, r: Rh * 0.17, rings: 14, sectors: 20, color: '#ff3b52', shade: '#b3122c', emissive: 0.72 });
+    addSphere(mb, { cx: -Rh * 0.055, cy: yB + Rh * 0.085, cz: nz + Rh * 0.115, r: Rh * 0.052, rings: 8, sectors: 12, color: '#fff2f0', emissive: 1 });
+    addTorus(mb, { cx: 0, cy: yB + Rh * 0.02, cz: nz - Rh * 0.02, R: Rh * 0.185, r: Rh * 0.034, axis: 'z', tubular: 8, radial: 22, color: P.goldHi, emissive: 0.3 });
+    for (const sd of [-1, 1]) {
+      const bx = sd * Rh * 0.99, by = yB - Rh * 0.16, bz = Rh * 0.22;
+      addSphere(mb, { cx: bx, cy: by, cz: bz, r: Rh * 0.125, rings: 12, sectors: 16, color: P.gold, shade: P.goldDark, emissive: 0.36 });
+      addTorus(mb, { cx: bx, cy: by - Rh * 0.015, cz: bz, R: Rh * 0.112, r: Rh * 0.026, tubular: 8, radial: 20, color: P.goldHi, emissive: 0.45 });
+      addCylinder(mb, { a: [bx, by + Rh * 0.11, bz], b: [bx - sd * Rh * 0.04, by + Rh * 0.19, bz - Rh * 0.02], r1: Rh * 0.03, r2: Rh * 0.03, sides: 7, caps: true, color: P.red });
+      addSphere(mb, { cx: bx, cy: by - Rh * 0.06, cz: bz + Rh * 0.105, r: Rh * 0.045, rings: 8, sectors: 12, color: P.goldDark, emissive: 0.1 });
+    }
+  }));
+  return out;
+}
+
+/* Nightcap: long indigo sleeping cap drooping left with gold stars, cream cuff and big pompom. */
+function buildNightcap(L, S) {
+  const Rh = L.head[3], hy = L.head[1], yB = hy + Rh * 0.68;
+  const blue = '#3543b8', blueHi = '#6272ee', blueDark = '#1d2678', cream = '#f7efdd', creamShade = '#d6c8ad';
+  const path = [
+    [[0, yB + Rh * 0.02, 0], Rh * 0.88],
+    [[0, yB + Rh * 0.34, 0], Rh * 0.74],
+    [[-Rh * 0.08, yB + Rh * 0.68, Rh * 0.02], Rh * 0.56],
+    [[-Rh * 0.36, yB + Rh * 0.92, Rh * 0.04], Rh * 0.40],
+    [[-Rh * 0.72, yB + Rh * 0.88, Rh * 0.04], Rh * 0.27],
+    [[-Rh * 1.02, yB + Rh * 0.62, Rh * 0.02], Rh * 0.18],
+    [[-Rh * 1.16, yB + Rh * 0.28, 0], Rh * 0.11],
+  ];
+  const out = [];
+  out.push(part('hat-nightcap-cone', 0.72, mb => {
+    for (let i = 0; i < path.length - 1; i++) {
+      const [a, r1] = path[i], [b, r2] = path[i + 1];
+      addCylinder(mb, { a, b, r1, r2, sides: 20, caps: true, color: i % 2 ? blue : blueHi, color2: i % 2 ? blueDark : blue });
+      if (i > 0) addSphere(mb, { cx: a[0], cy: a[1], cz: a[2], r: r1 * 1.03, rings: 10, sectors: 18, color: blue, shade: blueDark });
+    }
+    addSphere(mb, { cx: 0, cy: yB + Rh * 0.02, cz: 0, r: Rh * 0.88, sy: 0.12, rings: 10, sectors: 24, color: blueDark, shade: '#101648' });
+  }));
+  out.push(part('hat-nightcap-stars', 0.74, mb => {
+    const stars = [[0.0, 0.44, 0.705, 0.10], [-0.12, 0.72, 0.53, 0.09], [-0.36, 0.86, 0.40, 0.085], [-0.70, 0.88, 0.255, 0.075], [-0.98, 0.62, 0.16, 0.062], [0.44, 0.36, 0.59, 0.075], [-0.2, 0.58, 0.60, 0.06]];
+    for (let i = 0; i < stars.length; i++) {
+      const [sx, sy, sz, sr] = stars[i];
+      addOctahedron(mb, { cx: sx * Rh, cy: yB + sy * Rh, cz: sz * Rh, r: sr * Rh, sx: 1, sy: 1, sz: 0.34, rotationZ: 0.25 + i * 0.5, color: i % 2 ? P.goldHi : P.gold, emissive: 0.46 });
+    }
+  }));
+  out.push(part('hat-nightcap-cuff', 0.765, mb => {
+    addTorus(mb, { cx: 0, cy: yB, cz: 0, R: Rh * 0.89, r: Rh * 0.135, tubular: 14, radial: 40, color: cream });
+    addTorus(mb, { cx: 0, cy: yB + Rh * 0.085, cz: 0, R: Rh * 0.875, r: Rh * 0.045, tubular: 8, radial: 36, color: blueHi });
+    addTorus(mb, { cx: 0, cy: yB - Rh * 0.085, cz: 0, R: Rh * 0.875, r: Rh * 0.045, tubular: 8, radial: 36, color: blue });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.1, rr = Rh * 0.89 + Rh * 0.115;
+      addSphere(mb, { cx: Math.sin(a) * rr, cy: yB + Rh * 0.02 * Math.sin(i * 1.9), cz: Math.cos(a) * rr, r: Rh * 0.06, sx: 0.6, sy: 2.0, sz: 0.8, rings: 6, sectors: 10, color: i % 2 ? '#fffaf0' : cream, shade: creamShade, noise: 0.05, seed: 360 + i });
+    }
+  }));
+  out.push(part('hat-nightcap-pom', 0.80, mb => {
+    const tip = path[path.length - 1][0];
+    const px = tip[0] - Rh * 0.04, py = tip[1] - Rh * 0.13, pz = tip[2];
+    addSphere(mb, { cx: px, cy: py, cz: pz, r: Rh * 0.2, rings: 14, sectors: 20, color: '#fffaf0', shade: creamShade, noise: 0.08, seed: 371 });
+    const offs = [[0.14, 0.06, 0.04], [-0.13, 0.07, 0.05], [0.02, -0.15, 0.05], [0.04, 0.10, -0.13], [-0.07, 0.09, 0.11], [0.07, -0.10, -0.09], [-0.02, -0.02, 0.15]];
+    for (let i = 0; i < offs.length; i++) {
+      addSphere(mb, { cx: px + offs[i][0] * Rh, cy: py + offs[i][1] * Rh, cz: pz + offs[i][2] * Rh, r: Rh * 0.105, rings: 10, sectors: 14, color: i % 2 ? cream : '#fffaf0', shade: creamShade, noise: 0.07, seed: 372 + i });
+    }
+  }));
+  return out;
+}
+
+/* Halo: floating luminous golden ring with twin aura rims and orbiting sparkles above the head. */
+function buildHalo(L, S) {
+  const Rh = L.head[3], hy = L.head[1];
+  const cy = hy + Rh * 1.62, R = Rh * 0.6;
+  const out = [];
+  out.push(part('hat-halo-glow', 0.7, mb => {
+    addTorus(mb, { cx: 0, cy: cy - Rh * 0.085, cz: 0, R: R * 1.035, r: Rh * 0.032, tubular: 8, radial: 44, color: '#ffcf55', emissive: 0.38 });
+    addTorus(mb, { cx: 0, cy: cy + Rh * 0.085, cz: 0, R: R * 0.965, r: Rh * 0.032, tubular: 8, radial: 44, color: '#ffcf55', emissive: 0.38 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.15;
+      addOctahedron(mb, { cx: Math.sin(a) * R * 1.03, cy: cy + Rh * 0.02 * Math.sin(i * 2.1), cz: Math.cos(a) * R * 1.03, r: Rh * (i % 2 ? 0.04 : 0.055), sy: 1.4, color: '#fff3c0', emissive: 0.85 });
+    }
+  }));
+  out.push(part('hat-halo-ring', 0.74, mb => {
+    addTorus(mb, { cx: 0, cy, cz: 0, R, r: Rh * 0.056, tubular: 14, radial: 44, color: '#ffe07a', emissive: 0.92 });
+    addTorus(mb, { cx: 0, cy: cy - Rh * 0.022, cz: 0, R: R * 0.988, r: Rh * 0.024, tubular: 8, radial: 40, color: '#fffbe6', emissive: 1 });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.5;
+      addSphere(mb, { cx: Math.sin(a) * R, cy: cy - Rh * 0.06, cz: Math.cos(a) * R, r: Rh * 0.052, rings: 8, sectors: 12, color: '#fffdf0', emissive: 1 });
+    }
+    addOctahedron(mb, { cx: 0, cy: cy + Rh * 0.18, cz: -R * 0.5, r: Rh * 0.085, sy: 1.45, sz: 0.5, color: '#fff0a8', emissive: 1 });
+  }));
+  return out;
+}
+
+/* Trapper hat: furry ushanka with shearling brow roll, quilted teal top, ear flaps and tied pompoms. */
+function buildTrapper(L, S) {
+  const Rh = L.head[3], hy = L.head[1], yB = hy + Rh * 0.68;
+  const fur = '#8a5a34', furDark = '#553018', lining = '#f1e3c8', liningShade = '#cbb794', teal = '#2f6b5e', tealDark = '#184038', tealHi = '#4c9a88';
+  const yc = yB + Rh * 0.16;
+  const out = [];
+  out.push(part('hat-trapper-crown', 0.72, mb => {
+    addSphere(mb, { cx: 0, cy: yc, cz: 0, r: Rh * 1.0, sy: 0.84, sz: 1.0, rings: 20, sectors: 32, color: fur, shade: furDark, noise: 0.045, seed: 331 });
+    addSphere(mb, { cx: 0, cy: yc + Rh * 0.2, cz: 0, r: Rh * 0.74, sy: 0.6, sz: 0.74, rings: 16, sectors: 26, color: teal, shade: tealDark, noise: 0.015, seed: 332 });
+    for (const phi of [-0.6, 0, 0.6]) {
+      addTorus(mb, { cx: 0, cy: yc + Rh * 0.2, cz: 0, R: Rh * 0.55, r: Rh * 0.018, tubular: 6, radial: 30, arc: Math.PI, start: Math.PI + phi * 0.2, scaleY: 0.7, color: tealHi });
+    }
+    addSphere(mb, { cx: 0, cy: yB + Rh * 0.27, cz: Rh * 0.755, r: Rh * 0.25, sx: 1.05, sy: 0.9, sz: 0.42, rings: 10, sectors: 16, color: tealHi, shade: tealDark });
+    addOctahedron(mb, { cx: 0, cy: yB + Rh * 0.27, cz: Rh * 0.88, r: Rh * 0.11, sy: 1.35, sz: 0.45, color: P.goldHi, emissive: 0.5 });
+  }));
+  out.push(part('hat-trapper-trim', 0.755, mb => {
+    addTorus(mb, { cx: 0, cy: yB + Rh * 0.015, cz: 0, R: Rh * 0.95, r: Rh * 0.115, tubular: 14, radial: 40, color: lining });
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.05, rr = Rh * 0.95 + Rh * 0.095;
+      addSphere(mb, { cx: Math.sin(a) * rr, cy: yB + Rh * 0.02 + Rh * 0.03 * Math.sin(i * 2.2), cz: Math.cos(a) * rr, r: Rh * 0.105, sx: 0.92, sy: 1.0, sz: 0.92, rings: 8, sectors: 12, color: i % 3 === 0 ? '#fffaf0' : lining, shade: liningShade, noise: 0.06, seed: 340 + i });
+    }
+  }));
+  for (const sd of [-1, 1]) {
+    out.push(part(sd < 0 ? 'hat-trapper-flap-left' : 'hat-trapper-flap-right', sd < 0 ? 0.77 : 0.775, mb => {
+      const fx = sd * Rh * 0.93;
+      addSphere(mb, { cx: fx + sd * Rh * 0.04, cy: yB - Rh * 0.24, cz: -Rh * 0.02, r: Rh * 0.3, sx: 0.62, sy: 1.42, sz: 0.95, rings: 14, sectors: 20, color: fur, shade: furDark, noise: 0.05, seed: 350 + sd });
+      addSphere(mb, { cx: fx - sd * Rh * 0.06, cy: yB - Rh * 0.26, cz: Rh * 0.06, r: Rh * 0.24, sx: 0.46, sy: 1.34, sz: 0.8, rings: 12, sectors: 18, color: lining, shade: liningShade, noise: 0.05, seed: 352 + sd });
+      addTorus(mb, { cx: fx, cy: yB - Rh * 0.02, cz: 0, R: Rh * 0.2, r: Rh * 0.075, tubular: 8, radial: 20, scaleY: 0.72, color: lining });
+      addCylinder(mb, { a: [fx, yB - Rh * 0.6, 0.02 * Rh], b: [fx + sd * Rh * 0.03, yB - Rh * 0.86, 0.05 * Rh], r1: Rh * 0.04, r2: Rh * 0.045, sides: 8, caps: true, color: P.red, color2: P.redHi });
+      addSphere(mb, { cx: fx + sd * Rh * 0.035, cy: yB - Rh * 0.94, cz: 0.055 * Rh, r: Rh * 0.115, rings: 10, sectors: 14, color: lining, shade: liningShade, noise: 0.08, seed: 355 + sd });
+      addSphere(mb, { cx: fx + sd * Rh * 0.055, cy: yB - Rh * 0.985, cz: 0.07 * Rh, r: Rh * 0.07, rings: 8, sectors: 12, color: '#fffaf0', shade: liningShade, noise: 0.06, seed: 358 + sd });
+    }));
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- extras
 // Hand/tip of the current arm style (aligned with snowman-parts-body.js).
 function armHand(cfg, L, side) {
@@ -700,14 +946,594 @@ function buildSled(cfg, L) {
   ];
 }
 
+// ---------------------------------------------------------------- expanded extras
+/* Camera: vintage teal rangefinder on a wooden tripod at front-right. */
+function buildCamera(cfg, L) {
+  const br = L.body[3], bx = br * 0.98, bz = br * 1.72, gy = groundAt(bx, bz);
+  const apexY = gy + br * 0.74, camY = apexY + br * 0.12;
+  const th = 0.3, dx = Math.sin(th), dz = Math.cos(th);
+  const wood = '#8a5a34', woodHi = '#b9824c', woodDark = '#553018', brass = '#d9b25a', dark = '#2a2e3a';
+  const out = [];
+  out.push(part('extra-camera-tripod', 0.896, mb => {
+    for (let i = 0; i < 3; i++) {
+      const a = Math.PI * 0.5 + i * Math.PI * 2 / 3 + 0.2;
+      const fx = bx + Math.cos(a) * br * 0.24, fz = bz + Math.sin(a) * br * 0.21;
+      addCylinder(mb, { a: [fx, gy - br * 0.01, fz], b: [bx, apexY, bz], r1: br * 0.03, r2: br * 0.022, sides: 8, caps: true, color: woodDark, color2: woodHi });
+      addSphere(mb, { cx: fx, cy: gy + br * 0.025, cz: fz, r: br * 0.042, rings: 8, sectors: 12, color: brass, shade: P.goldDark, emissive: 0.12 });
+      addCylinder(mb, { a: [bx + (fx - bx) * 0.18, apexY - (apexY - gy) * 0.18, bz + (fz - bz) * 0.18], b: [bx + (fx - bx) * 0.26, apexY - (apexY - gy) * 0.26, bz + (fz - bz) * 0.26], r1: br * 0.036, r2: br * 0.036, sides: 8, caps: true, color: brass, color2: P.goldHi });
+    }
+    addSphere(mb, { cx: bx, cy: gy + br * 0.02, cz: bz, r: br * 0.3, sx: 1.2, sy: 0.26, sz: 1.1, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 601 });
+    addTorus(mb, { cx: bx, cy: apexY - br * 0.04, cz: bz, R: br * 0.075, r: br * 0.026, tubular: 8, radial: 18, color: brass, emissive: 0.1 });
+    addCylinder(mb, { a: [bx, apexY - br * 0.04, bz], b: [bx, camY + br * 0.02, bz], r1: br * 0.035, r2: br * 0.03, sides: 8, caps: true, color: dark, color2: '#4c5366' });
+    addSphere(mb, { cx: bx, cy: camY + br * 0.02, cz: bz, r: br * 0.07, rings: 10, sectors: 14, color: '#3d4354', shade: '#1c202b' });
+  }));
+  out.push(part('extra-camera-body', 0.899, mb => {
+    const cy = camY + br * 0.15;
+    addBox(mb, { cx: bx, cy, cz: bz, w: br * 0.44, h: br * 0.25, d: br * 0.21, rotationY: th, color: dark });
+    addBox(mb, { cx: bx, cy: cy + br * 0.135, cz: bz, w: br * 0.445, h: br * 0.065, d: br * 0.215, rotationY: th, color: brass });
+    addBox(mb, { cx: bx, cy: cy - br * 0.125, cz: bz, w: br * 0.445, h: br * 0.04, d: br * 0.215, rotationY: th, color: '#8e97ab' });
+    addBox(mb, { cx: bx, cy: cy + br * 0.21, cz: bz - dz * br * 0.02, w: br * 0.15, h: br * 0.08, d: br * 0.11, rotationY: th, color: '#20242f' });
+    addBox(mb, { cx: bx + dx * br * 0.02, cy: cy + br * 0.185, cz: bz + dz * br * 0.02, w: br * 0.07, h: br * 0.05, d: br * 0.05, rotationY: th, color: '#aeb7c8', emissive: 0.1 });
+    addSphere(mb, { cx: bx + dx * br * 0.13 - dz * br * 0.07, cy: cy + br * 0.18, cz: bz + dz * br * 0.13 + dx * br * 0.07, r: br * 0.032, rings: 8, sectors: 10, color: P.goldHi, emissive: 0.35 });
+    addCylinder(mb, { a: [bx - dx * br * 0.1 - dz * br * 0.11, cy + br * 0.17, bz - dz * br * 0.1 + dx * br * 0.11], b: [bx - dx * br * 0.08 - dz * br * 0.11, cy + br * 0.28, bz - dz * br * 0.1 + dx * br * 0.11 + dz * br * 0.02], r1: br * 0.018, r2: br * 0.014, sides: 7, caps: true, color: '#c3ccda' });
+    for (const sd of [-1, 1]) {
+      addCylinder(mb, { a: [bx + sd * dx * br * 0.21, cy + br * 0.11, bz + sd * dz * br * 0.21], b: [bx + sd * dx * br * 0.25, cy + br * 0.24, bz + sd * dz * br * 0.25], r1: br * 0.022, r2: br * 0.022, sides: 7, caps: true, color: '#5d3a22' });
+    }
+    addCylinder(mb, { a: [bx - dx * br * 0.25, cy + br * 0.24, bz - dz * br * 0.25], b: [bx + dx * br * 0.25, cy + br * 0.24, bz + dz * br * 0.25], r1: br * 0.024, r2: br * 0.024, sides: 7, caps: true, color: '#6b4428', color2: '#7a4e2e' });
+  }));
+  out.push(part('extra-camera-lens', 0.902, mb => {
+    const cy = camY + br * 0.15;
+    const fx = bx + dx * br * 0.1, fz = bz + dz * br * 0.1;
+    addCylinder(mb, { a: [fx, cy, fz], b: [fx + dx * br * 0.06, cy, fz + dz * br * 0.06], r1: br * 0.125, r2: br * 0.125, sides: 20, caps: true, color: '#1a1d26', color2: '#343a4a' });
+    addCylinder(mb, { a: [fx + dx * br * 0.06, cy, fz + dz * br * 0.06], b: [fx + dx * br * 0.13, cy, fz + dz * br * 0.13], r1: br * 0.115, r2: br * 0.108, sides: 20, caps: true, color: '#2c3140', color2: '#aab3c4' });
+    addCylinder(mb, { a: [fx + dx * br * 0.13, cy, fz + dz * br * 0.13], b: [fx + dx * br * 0.16, cy, fz + dz * br * 0.16], r1: br * 0.108, r2: br * 0.095, sides: 20, caps: true, color: brass, color2: P.goldHi });
+    addCylinder(mb, { a: [fx + dx * br * 0.162, cy, fz + dz * br * 0.162], b: [fx + dx * br * 0.17, cy, fz + dz * br * 0.17], r1: br * 0.088, r2: br * 0.075, sides: 20, caps: true, color: '#2f6bff', color2: '#79a6ff', emissive: 0.5 });
+    addSphere(mb, { cx: fx + dx * br * 0.175 - dz * br * 0.03, cy: cy + br * 0.03, cz: fz + dz * br * 0.175 + dx * br * 0.03, r: br * 0.024, rings: 6, sectors: 10, color: '#ffffff', emissive: 1 });
+    addOctahedron(mb, { cx: fx + dx * br * 0.2 + dz * br * 0.12, cy: cy + br * 0.1, cz: fz + dz * br * 0.2 - dx * br * 0.12, r: br * 0.045, sy: 1.5, sz: 0.7, color: '#fff6cf', emissive: 1 });
+  }));
+  return out;
+}
+
+/* Book: open storybook on the snow at front-left with lifted pages and a red bookmark. */
+function buildBook(cfg, L) {
+  const br = L.body[3], bx = -br * 0.98, bz = br * 1.74, gy = groundAt(bx, bz);
+  const u = br * 0.32, y0 = gy + br * 0.045;
+  const cover = '#234c7a', coverHi = '#3f76b5', coverDark = '#122a48', page = '#f8efd9';
+  const out = [];
+  out.push(part('extra-book-cover', 0.904, mb => {
+    addSphere(mb, { cx: bx, cy: gy + br * 0.015, cz: bz, r: u * 1.15, sx: 1.0, sy: 0.16, sz: 0.82, rings: 8, sectors: 16, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 631 });
+    for (const sd of [-1, 1]) {
+      addBox(mb, { cx: bx + sd * u * 0.58, cy: y0 + u * 0.14, cz: bz, w: u * 1.14, h: u * 0.09, d: u * 1.42, rotationZ: sd * 0.13, color: cover });
+      addBox(mb, { cx: bx + sd * u * 0.6, cy: y0 + u * 0.185, cz: bz, w: u * 1.06, h: u * 0.045, d: u * 1.33, rotationZ: sd * 0.13, color: coverHi });
+      for (const zz of [-1, 1]) {
+        addBox(mb, { cx: bx + sd * u * 1.08, cy: y0 + u * 0.31, cz: bz + zz * u * 0.62, w: u * 0.14, h: u * 0.13, d: u * 0.2, rotationZ: sd * 0.13, color: P.gold, emissive: 0.18 });
+        addBox(mb, { cx: bx + sd * u * 0.08, cy: y0 + u * 0.085, cz: bz + zz * u * 0.62, w: u * 0.14, h: u * 0.13, d: u * 0.2, rotationZ: sd * 0.13, color: P.gold, emissive: 0.18 });
+      }
+    }
+    addCylinder(mb, { a: [bx, y0 + u * 0.06, bz - u * 0.71], b: [bx, y0 + u * 0.06, bz + u * 0.71], r1: u * 0.11, r2: u * 0.11, sides: 12, caps: true, color: coverDark, color2: '#24446b' });
+  }));
+  out.push(part('extra-book-pages', 0.907, mb => {
+    for (const sd of [-1, 1]) {
+      addBox(mb, { cx: bx + sd * u * 0.55, cy: y0 + u * 0.27, cz: bz, w: u * 1.0, h: u * 0.13, d: u * 1.25, rotationZ: sd * 0.13, color: page });
+      addBox(mb, { cx: bx + sd * u * 0.57, cy: y0 + u * 0.345, cz: bz, w: u * 1.04, h: u * 0.028, d: u * 1.28, rotationZ: sd * 0.13, color: '#fff8e8' });
+      for (let k = 0; k < 2; k++) {
+        const ang = 0.4 + k * 0.36, w = u * (0.95 - k * 0.06);
+        addBox(mb, { cx: bx + sd * (w / 2) * Math.cos(ang), cy: y0 + u * 0.3 + (w / 2) * Math.sin(ang), cz: bz + u * (0.06 - k * 0.1), w, h: u * 0.03, d: u * 1.12, rotationZ: sd * ang, color: k % 2 ? page : '#fff7e6' });
+      }
+      for (let k = 0; k < 3; k++) {
+        addBox(mb, { cx: bx + sd * u * (0.5 - k * 0.04), cy: y0 + u * (0.255 + k * 0.03), cz: bz + u * (0.28 - k * 0.2), w: u * (0.62 - k * 0.12), h: u * 0.022, d: u * 0.045, rotationZ: sd * 0.13, color: '#6b7c9c' });
+      }
+    }
+    addBox(mb, { cx: bx, cy: y0 + u * 0.25, cz: bz + u * 0.02, w: u * 0.07, h: u * 0.05, d: u * 1.2, color: '#e6d6b4' });
+    addBox(mb, { cx: bx + u * 0.04, cy: y0 + u * 0.16, cz: bz + u * 0.76, w: u * 0.14, h: u * 0.05, d: u * 0.38, rotationX: 0.28, color: P.red });
+    addSphere(mb, { cx: bx + u * 0.04, cy: y0 + u * 0.05, cz: bz + u * 0.94, r: u * 0.075, rings: 8, sectors: 12, color: P.redHi, shade: P.redDark, emissive: 0.08 });
+    addOctahedron(mb, { cx: bx - u * 0.55, cy: y0 + u * 0.37, cz: bz - u * 0.2, r: u * 0.07, sy: 1.3, sz: 0.35, color: P.gold, emissive: 0.55 });
+  }));
+  return out;
+}
+
+/* Mistletoe: pearl-berried sprig with round leaves hanging from a red bow and golden loop. */
+function buildMistletoe(cfg, L) {
+  const hr = L.head[3], hy = L.head[1], hz = L.head[2];
+  const mx = -hr * 1.02, my = hy + hr * 1.8, mz = hz + hr * 0.28;
+  const leaf = '#1f7a52', leafHi = '#3fbf86', leafDark = '#0d4530';
+  const out = [];
+  out.push(part('extra-mistletoe-ribbon', 0.826, mb => {
+    addTorus(mb, { cx: mx, cy: my + hr * 0.5, cz: mz, R: hr * 0.085, r: hr * 0.024, axis: 'z', tubular: 8, radial: 20, color: P.goldHi, emissive: 0.3 });
+    addTorus(mb, { cx: mx, cy: my + hr * 0.64, cz: mz, R: hr * 0.115, r: hr * 0.022, axis: 'z', tubular: 8, radial: 22, color: P.gold, emissive: 0.2 });
+    for (const sd of [-1, 1]) {
+      addSphere(mb, { cx: mx + sd * hr * 0.13, cy: my + hr * 0.38, cz: mz, r: hr * 0.115, sx: 1.5, sy: 0.74, sz: 0.42, rings: 8, sectors: 14, color: P.red, shade: P.redDark });
+      addSphere(mb, { cx: mx + sd * hr * 0.15, cy: my + hr * 0.41, cz: mz + hr * 0.03, r: hr * 0.05, sx: 1.3, sy: 0.6, sz: 0.35, rings: 6, sectors: 10, color: P.redHi });
+      addBox(mb, { cx: mx + sd * hr * 0.1, cy: my + hr * 0.14, cz: mz, w: hr * 0.075, h: hr * 0.34, d: hr * 0.05, rotationZ: -sd * 0.28, color: P.red, });
+    }
+    addSphere(mb, { cx: mx, cy: my + hr * 0.37, cz: mz + hr * 0.03, r: hr * 0.085, rings: 10, sectors: 14, color: P.gold, shade: P.goldDark, emissive: 0.25 });
+  }));
+  out.push(part('extra-mistletoe-sprig', 0.829, mb => {
+    addCylinder(mb, { a: [mx, my + hr * 0.34, mz], b: [mx, my - hr * 0.02, mz + hr * 0.02], r1: hr * 0.032, r2: hr * 0.045, sides: 8, caps: true, color: '#6b5a2c', color2: '#4b6b34' });
+    const leaves = [[-0.75, -0.19, 0.02, 0.16], [0.75, -0.19, 0.02, 0.16], [-0.36, 0.05, 0.08, 0.14], [0.36, 0.05, 0.08, 0.14], [0.0, -0.22, 0.12, 0.17], [-0.5, -0.36, -0.06, 0.13], [0.5, -0.36, -0.06, 0.13], [0.0, 0.28, 0.06, 0.12]];
+    for (let i = 0; i < leaves.length; i++) {
+      const [dx, dy, dz, rr] = leaves[i];
+      addSphere(mb, { cx: mx + dx * hr * 0.42, cy: my + dy * hr * 0.5, cz: mz + dz * hr, r: hr * rr, sx: 0.84 + 0.2 * (i % 2), sy: 1.35, sz: 0.34, rings: 10, sectors: 14, color: i % 3 === 0 ? leafHi : leaf, shade: leafDark, noise: 0.035, seed: 640 + i, emissive: 0.03 });
+    }
+    const berries = [[-0.12, -0.22, 0.22], [0.08, -0.2, 0.24], [0.0, -0.32, 0.25], [-0.2, -0.34, 0.1], [-0.08, -0.43, 0.12], [0.18, -0.3, 0.08], [0.3, -0.4, 0.06]];
+    for (let i = 0; i < berries.length; i++) {
+      const [dx, dy, dz] = berries[i], br = hr * (0.072 + 0.012 * (i % 2));
+      const bx = mx + dx * hr, by = my + dy * hr, bz = mz + dz * hr;
+      addSphere(mb, { cx: bx, cy: by, cz: bz, r: br, rings: 10, sectors: 14, color: i % 3 === 0 ? '#fffdf0' : '#f4f8ff', shade: '#c3d2e6', emissive: 0.14 });
+      addSphere(mb, { cx: bx - br * 0.3, cy: by + br * 0.36, cz: bz + br * 0.72, r: br * 0.26, rings: 6, sectors: 8, color: '#ffffff', emissive: 1 });
+    }
+    for (const [dx, dy, dz] of [[-0.58, 0.38, 0.35], [0.6, 0.3, 0.25], [0.1, -0.62, 0.3]]) {
+      addOctahedron(mb, { cx: mx + dx * hr, cy: my + dy * hr, cz: mz + dz * hr, r: hr * 0.045, sy: 1.5, sz: 0.7, color: '#fff3b8', emissive: 1 });
+    }
+  }));
+  return out;
+}
+
+/* Snow globe: wooden base with gold plaque and a glassy dome holding a tiny snowman diorama. */
+function buildSnowGlobe(cfg, L) {
+  const br = L.body[3], gx = -br * 1.88, gz = br * 0.34, gy = groundAt(gx, gz);
+  const r0 = br * 0.33, hBase = br * 0.14, Rg = br * 0.4, gcy = gy + hBase + Rg * 0.94;
+  const out = [];
+  out.push(part('extra-snow-globe-base', 0.881, mb => {
+    addSphere(mb, { cx: gx, cy: gy + br * 0.015, cz: gz, r: br * 0.36, sx: 1.15, sy: 0.2, sz: 1.12, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 651 });
+    addCylinder(mb, { a: [gx, gy, gz], b: [gx, gy + hBase, gz], r1: r0 * 1.06, r2: r0 * 0.94, sides: 26, caps: true, color: '#5b3620', color2: '#8a5a34' });
+    addCylinder(mb, { a: [gx, gy + hBase * 0.25, gz], b: [gx, gy + hBase * 0.62, gz], r1: r0 * 1.035, r2: r0 * 0.985, sides: 26, caps: true, color: '#6d4227', color2: '#9c683d' });
+    addTorus(mb, { cx: gx, cy: gy + hBase * 0.96, cz: gz, R: r0 * 0.9, r: br * 0.035, tubular: 8, radial: 30, color: P.gold, emissive: 0.24 });
+    addTorus(mb, { cx: gx, cy: gy + hBase * 0.12, cz: gz, R: r0 * 0.99, r: br * 0.022, tubular: 8, radial: 30, color: P.goldDark, emissive: 0.1 });
+    addBox(mb, { cx: gx, cy: gy + hBase * 0.55, cz: gz + r0 * 0.98, w: br * 0.2, h: br * 0.075, d: br * 0.03, color: P.goldHi, emissive: 0.26 });
+    addSphere(mb, { cx: gx - br * 0.03, cy: gy + hBase * 0.55, cz: gz + r0 * 1.0, r: br * 0.018, rings: 6, sectors: 8, color: '#fff8dc', emissive: 1 });
+  }));
+  out.push(part('extra-snow-globe-dome', 0.883, mb => {
+    addTorus(mb, { cx: gx, cy: gy + hBase, cz: gz, R: r0 * 0.84, r: br * 0.03, tubular: 8, radial: 28, color: P.goldHi, emissive: 0.3 });
+    addSphere(mb, { cx: gx, cy: gcy, cz: gz, r: Rg, sy: 1.03, rings: 22, sectors: 32, color: '#cfe9ff', shade: '#81b8e6', noise: 0.008, seed: 654, emissive: 0.14 });
+    addSphere(mb, { cx: gx - Rg * 0.36, cy: gcy + Rg * 0.42, cz: gz + Rg * 0.8, r: Rg * 0.22, sx: 1.3, sy: 0.6, sz: 0.24, rings: 8, sectors: 14, color: '#ffffff', emissive: 0.8 });
+    addSphere(mb, { cx: gx + Rg * 0.5, cy: gcy + Rg * 0.28, cz: gz + Rg * 0.76, r: Rg * 0.1, rings: 8, sectors: 12, color: '#ffffff', emissive: 0.7 });
+  }));
+  out.push(part('extra-snow-globe-scene', 0.886, mb => {
+    const fz = Rg * 0.83;
+    addSphere(mb, { cx: gx, cy: gcy - Rg * 0.38, cz: gz + Rg * 0.72, r: Rg * 0.52, sx: 1.2, sy: 0.36, sz: 0.5, rings: 8, sectors: 16, color: '#ffffff', shade: '#c9dcf4', noise: 0.06, seed: 661 });
+    // tiny snowman
+    addSphere(mb, { cx: gx - Rg * 0.12, cy: gcy - Rg * 0.22, cz: gz + fz, r: Rg * 0.24, rings: 12, sectors: 16, color: '#ffffff', shade: '#c5d8f0' });
+    addSphere(mb, { cx: gx - Rg * 0.12, cy: gcy + Rg * 0.08, cz: gz + fz + Rg * 0.03, r: Rg * 0.17, rings: 10, sectors: 14, color: '#ffffff', shade: '#c5d8f0' });
+    addSphere(mb, { cx: gx - Rg * 0.12, cy: gcy + Rg * 0.31, cz: gz + fz + Rg * 0.04, r: Rg * 0.125, rings: 10, sectors: 14, color: '#ffffff', shade: '#c5d8f0' });
+    addSphere(mb, { cx: gx - Rg * 0.12, cy: gcy + Rg * 0.37, cz: gz + fz + Rg * 0.055, r: Rg * 0.09, sy: 0.8, rings: 8, sectors: 12, color: '#d3263f', shade: '#8f1328' });
+    addCylinder(mb, { a: [gx - Rg * 0.12, gcy + Rg * 0.31, gz + fz + Rg * 0.15], b: [gx - Rg * 0.12, gcy + Rg * 0.3, gz + fz + Rg * 0.33], r1: Rg * 0.045, r2: 0, sides: 7, caps: true, color: P.orangeHi, color2: P.orange });
+    // tiny aurora pine
+    addCylinder(mb, { a: [gx + Rg * 0.24, gcy - Rg * 0.3, gz + Rg * 0.7], b: [gx + Rg * 0.24, gcy + Rg * 0.02, gz + Rg * 0.7], r1: Rg * 0.055, r2: Rg * 0.045, sides: 7, caps: true, color: P.woodDark });
+    addCylinder(mb, { a: [gx + Rg * 0.24, gcy - Rg * 0.24, gz + Rg * 0.7], b: [gx + Rg * 0.24, gcy + Rg * 0.34, gz + Rg * 0.7], r1: Rg * 0.3, r2: Rg * 0.02, sides: 12, caps: true, color: '#1f8a5c', color2: '#5be0a8', emissive: 0.08 });
+    addOctahedron(mb, { cx: gx + Rg * 0.24, cy: gcy + Rg * 0.42, cz: gz + Rg * 0.7, r: Rg * 0.075, sy: 1.4, color: P.goldHi, emissive: 0.9 });
+    // swirl of snowflakes on the dome front
+    const flakes = [[-0.42, 0.52, 0.74], [0.32, 0.55, 0.77], [0.64, 0.02, 0.75], [-0.7, 0.1, 0.69], [0.06, -0.08, 0.99], [-0.26, -0.4, 0.87], [0.5, -0.34, 0.79], [-0.04, 0.8, 0.59]];
+    for (let i = 0; i < flakes.length; i++) {
+      const [dx, dy, dz] = flakes[i];
+      addOctahedron(mb, { cx: gx + dx * Rg * 0.86, cy: gcy + dy * Rg * 0.86, cz: gz + dz * Rg * 0.78, r: Rg * (i % 3 === 0 ? 0.055 : 0.04), sy: 1.3, sz: 0.8, rotationZ: i * 0.7, color: '#ffffff', emissive: 1 });
+    }
+  }));
+  return out;
+}
+
+/* Ribbon: lucky red rosette bow with gold star and two flowing tails pinned to the right chest. */
+function buildRibbon(cfg, L) {
+  const mr = L.mid[3], my = L.mid[1], mz = L.mid[2];
+  const s = mr * 0.42;
+  const nx = 0.6, ny = 0.42, nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+  const bzAt = (x, y, off) => {
+    const q = mr * mr - x * x - (y - my) * (y - my);
+    return mz + (q > 0 ? Math.sqrt(q) : 0) + off;
+  };
+  const px = nx * mr, py = my + ny * mr, pz = bzAt(px, py, s * 0.1);
+  const red = '#e02a44', redHi = '#ff5d70', redDark = '#8f1328';
+  const out = [];
+  out.push(part('extra-ribbon-bow', 0.862, mb => {
+    for (const sd of [-1, 1]) {
+      addTorus(mb, { cx: px + sd * s * 0.62, cy: py + s * 0.14, cz: pz, R: s * 0.42, r: s * 0.16, arc: 5.0, start: sd < 0 ? 0.65 : Math.PI + 0.65, tubular: 10, radial: 24, color: sd < 0 ? red : redHi });
+      addTorus(mb, { cx: px + sd * s * 0.62, cy: py + s * 0.14, cz: pz + s * 0.11, R: s * 0.3, r: s * 0.045, arc: 4.4, start: sd < 0 ? 0.95 : Math.PI + 0.95, tubular: 8, radial: 22, color: P.goldHi, emissive: 0.25 });
+      addTorus(mb, { cx: px + sd * s * 0.48, cy: py - s * 0.38, cz: pz + s * 0.02, R: s * 0.27, r: s * 0.11, arc: 3.9, start: sd < 0 ? 0.95 : Math.PI + 0.95, tubular: 8, radial: 22, color: red });
+      addSphere(mb, { cx: px + sd * s * 0.5, cy: py - s * 0.37, cz: pz + s * 0.08, r: s * 0.09, sx: 1.1, sy: 0.75, sz: 0.5, rings: 8, sectors: 12, color: redHi, shade: redDark });
+    }
+    addSphere(mb, { cx: px, cy: py, cz: pz + s * 0.22, r: s * 0.24, rings: 14, sectors: 18, color: redHi, shade: redDark });
+    addTorus(mb, { cx: px, cy: py, cz: pz + s * 0.25, R: s * 0.265, r: s * 0.05, axis: 'z', tubular: 8, radial: 22, color: P.gold, emissive: 0.22 });
+    addOctahedron(mb, { cx: px, cy: py, cz: pz + s * 0.48, r: s * 0.15, sy: 1.25, sz: 0.42, color: P.goldHi, emissive: 0.55 });
+    addSphere(mb, { cx: px - s * 0.05, cy: py + s * 0.05, cz: pz + s * 0.55, r: s * 0.035, rings: 6, sectors: 8, color: '#ffffff', emissive: 1 });
+  }));
+  out.push(part('extra-ribbon-tails', 0.864, mb => {
+    const seg = (a, b, w, col) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+      addBox(mb, { cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, cz: (a[2] + b[2]) / 2, w, h: len * 1.08, d: s * 0.07, rotationZ: Math.atan2(-dx, dy), color: col });
+    };
+    for (const sd of [-1, 1]) {
+      const A = [px + sd * s * 0.1, py - s * 0.2, bzAt(px + sd * s * 0.1, py - s * 0.2, s * 0.1) + s * 0.18];
+      const B = [px + sd * s * 0.55, py - s * 0.9, bzAt(px + sd * s * 0.55, py - s * 0.9, s * 0.1) + s * 0.18];
+      const C = [px + sd * s * 0.98, py - s * 1.5, bzAt(px + sd * s * 0.98, py - s * 1.5, s * 0.1) + s * 0.2];
+      const D = [C[0] + sd * s * 0.14, C[1] - s * 0.24, C[2] + s * 0.02];
+      seg(A, B, s * 0.32, sd < 0 ? red : redHi);
+      seg(B, C, s * 0.34, red);
+      seg(C, D, s * 0.36, P.goldHi);
+      addOctahedron(mb, { cx: D[0], cy: D[1] - s * 0.08, cz: D[2] + s * 0.03, r: s * 0.14, sy: 1.2, sz: 0.4, color: P.gold, emissive: 0.42 });
+    }
+  }));
+  return out;
+}
+
+/* Candle: trio of warm pillar candles with dripping wax and glowing flames on a brass dish. */
+function buildCandle(cfg, L) {
+  const br = L.body[3], bx = br * 1.7, bz = br * 0.88, gy = groundAt(bx, bz);
+  const dishR = br * 0.32, dishTop = gy + br * 0.07;
+  const list = [
+    [0, 0, 0.105, 0.56, '#f7ead2', '#c9b58f'],
+    [-0.15, 0.13, 0.078, 0.34, '#e8576b', '#9c2a3f'],
+    [0.16, 0.1, 0.082, 0.42, '#9fe0cf', '#4f9c8a'],
+    [-0.02, -0.17, 0.07, 0.26, '#f5d27a', '#b98d35'],
+  ];
+  const out = [];
+  out.push(part('extra-candle-dish', 0.938, mb => {
+    addSphere(mb, { cx: bx, cy: gy + br * 0.012, cz: bz, r: dishR * 1.25, sx: 1.12, sy: 0.18, sz: 1.12, rings: 8, sectors: 16, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 671 });
+    addCylinder(mb, { a: [bx, gy + br * 0.005, bz], b: [bx, dishTop, bz], r1: dishR * 1.02, r2: dishR, sides: 28, caps: true, color: '#b98532', color2: '#e6b654' });
+    addTorus(mb, { cx: bx, cy: dishTop, cz: bz, R: dishR * 0.96, r: br * 0.032, tubular: 8, radial: 30, color: P.goldHi, emissive: 0.22 });
+    addTorus(mb, { cx: bx, cy: gy + br * 0.02, cz: bz, R: dishR * 1.0, r: br * 0.024, tubular: 8, radial: 30, color: P.goldDark });
+    addBox(mb, { cx: bx, cy: gy + br * 0.04, cz: bz + dishR * 1.0, w: br * 0.15, h: br * 0.05, d: br * 0.03, color: P.goldHi, emissive: 0.18 });
+    addSphere(mb, { cx: bx, cy: dishTop + br * 0.03, cz: bz, r: dishR * 0.9, sx: 1, sy: 0.2, sz: 1, rings: 8, sectors: 18, color: '#f9ead0', shade: '#d6c19c', noise: 0.05, seed: 672 });
+  }));
+  out.push(part('extra-candle-wax', 0.941, mb => {
+    for (let i = 0; i < list.length; i++) {
+      const [dx, dz, r, h, col, shade] = list[i];
+      const cx = bx + dx * br, cz = bz + dz * br, top = dishTop + h * br, rr = r * br;
+      addSphere(mb, { cx, cy: dishTop + rr * 0.3, cz, r: rr * 1.35, sx: 1, sy: 0.45, sz: 1, rings: 8, sectors: 14, color: col, shade });
+      addCylinder(mb, { a: [cx, dishTop, cz], b: [cx, top, cz], r1: rr, r2: rr * (0.92 + 0.04 * (i % 2)), sides: 18, caps: true, color: col, color2: col });
+      addTorus(mb, { cx, cy: top, cz, R: rr * 0.72, r: rr * 0.28, tubular: 8, radial: 20, color: col, emissive: i === 0 ? 0.05 : 0 });
+      addSphere(mb, { cx, cy: top - rr * 0.02, cz, r: rr * 0.64, sy: 0.22, rings: 8, sectors: 14, color: '#fff8e8', shade: col });
+      addSphere(mb, { cx: cx + rr * 0.78, cy: top - rr * 0.55, cz: cz + rr * 0.3, r: rr * 0.3, sx: 0.62, sy: 1.75, sz: 0.72, rings: 8, sectors: 10, color: col, shade });
+      addSphere(mb, { cx: cx - rr * 0.5, cy: top - rr * 0.2, cz: cz + rr * 0.72, r: rr * 0.26, sx: 0.7, sy: 1.2, sz: 0.6, rings: 6, sectors: 10, color: '#fff8e8', shade: col });
+      addCylinder(mb, { a: [cx, top, cz], b: [cx, top + br * 0.055, cz], r1: rr * 0.1, r2: rr * 0.07, sides: 6, caps: true, color: '#2b2420' });
+    }
+  }));
+  out.push(part('extra-candle-flames', 0.944, mb => {
+    for (let i = 0; i < list.length; i++) {
+      const [dx, dz, r, h] = list[i];
+      const cx = bx + dx * br, cz = bz + dz * br, fy = dishTop + h * br + br * 0.055;
+      const fw = br * (0.06 + r * 0.16), fh = br * (0.115 + r * 0.24);
+      addSphere(mb, { cx, cy: fy + fh * 0.62, cz, r: fw * 1.65, sx: 1, sy: 1.25, sz: 1, rings: 8, sectors: 12, color: '#ff9a2e', emissive: 0.3 });
+      addSphere(mb, { cx, cy: fy + fh * 0.58, cz, r: fw, sx: 1, sy: 1.75, sz: 0.86, rings: 10, sectors: 14, color: '#ffb52e', emissive: 0.95 });
+      addSphere(mb, { cx, cy: fy + fh * 0.38, cz: cz + fw * 0.35, r: fw * 0.55, sx: 0.9, sy: 1.5, sz: 0.8, rings: 8, sectors: 12, color: '#fff3b0', emissive: 1 });
+      addOctahedron(mb, { cx: cx + fw * 1.6, cy: fy + fh * (1.1 + 0.3 * (i % 2)), cz, r: fw * 0.34, sy: 1.5, sz: 0.7, color: '#ffe9a0', emissive: 1 });
+    }
+  }));
+  return out;
+}
+
+/* Bell: golden jingle bell with embossed star, ribbon bow and cord hanging at the right side. */
+function buildBell(cfg, L) {
+  const mr = L.mid[3], my = L.mid[1], mz = L.mid[2];
+  const A = [mr * 0.95, my + mr * 0.12, mz + mr * 0.2];
+  const B = [mr * 1.22, my - mr * 0.02, mz + mr * 0.3];
+  const gold = '#e3a92e', goldHi = '#ffd56a', goldDark = '#8a5c14';
+  const out = [];
+  out.push(part('extra-bell-bow', 0.856, mb => {
+    addTorus(mb, { cx: A[0], cy: A[1], cz: A[2] + mr * 0.05, R: mr * 0.06, r: mr * 0.022, axis: 'z', tubular: 8, radial: 20, color: P.gold, emissive: 0.18 });
+    for (const sd of [-1, 1]) {
+      addSphere(mb, { cx: A[0] + sd * mr * 0.12, cy: A[1] + mr * 0.06, cz: A[2] + mr * 0.07, r: mr * 0.105, sx: 1.45, sy: 0.72, sz: 0.42, rings: 8, sectors: 14, color: sd < 0 ? P.red : P.redHi, shade: P.redDark });
+    }
+    addSphere(mb, { cx: A[0], cy: A[1] + mr * 0.06, cz: A[2] + mr * 0.1, r: mr * 0.06, rings: 10, sectors: 14, color: P.goldHi, shade: P.gold, emissive: 0.25 });
+    addCylinder(mb, { a: [A[0], A[1], A[2] + mr * 0.04], b: [B[0], B[1] + mr * 0.05, B[2] + mr * 0.02], r1: mr * 0.024, r2: mr * 0.024, sides: 8, caps: true, color: gold, color2: goldHi });
+    addCylinder(mb, { a: [B[0], B[1] + mr * 0.05, B[2] + mr * 0.02], b: [B[0], B[1] - mr * 0.02, B[2]], r1: mr * 0.022, r2: mr * 0.022, sides: 8, caps: true, color: gold, color2: goldHi });
+    addTorus(mb, { cx: B[0], cy: B[1] - mr * 0.03, cz: B[2], R: mr * 0.06, r: mr * 0.02, axis: 'z', tubular: 8, radial: 18, color: P.goldHi, emissive: 0.25 });
+  }));
+  out.push(part('extra-bell-body', 0.86, mb => {
+    addSphere(mb, { cx: B[0], cy: B[1] - mr * 0.1, cz: B[2], r: mr * 0.12, rings: 12, sectors: 16, color: gold, shade: goldDark, emissive: 0.18 });
+    addCylinder(mb, { a: [B[0], B[1] - mr * 0.12, B[2]], b: [B[0], B[1] - mr * 0.44, B[2]], r1: mr * 0.105, r2: mr * 0.31, sides: 24, caps: true, color: gold, color2: goldHi, emissive: 0.18 });
+    addTorus(mb, { cx: B[0], cy: B[1] - mr * 0.15, cz: B[2], R: mr * 0.165, r: mr * 0.04, tubular: 8, radial: 24, color: goldHi, emissive: 0.3 });
+    addTorus(mb, { cx: B[0], cy: B[1] - mr * 0.44, cz: B[2], R: mr * 0.31, r: mr * 0.055, tubular: 10, radial: 28, color: goldHi, emissive: 0.35 });
+    addCylinder(mb, { a: [B[0], B[1] - mr * 0.44, B[2]], b: [B[0], B[1] - mr * 0.46, B[2]], r1: mr * 0.25, r2: mr * 0.24, sides: 22, caps: true, color: goldDark, color2: '#5c3c0c' });
+    addSphere(mb, { cx: B[0], cy: B[1] - mr * 0.51, cz: B[2] + mr * 0.02, r: mr * 0.085, rings: 10, sectors: 14, color: '#b9842a', shade: '#5c3c0c' });
+    addSphere(mb, { cx: B[0], cy: B[1] - mr * 0.53, cz: B[2] + mr * 0.085, r: mr * 0.028, rings: 6, sectors: 8, color: '#fff4cf', emissive: 0.8 });
+  }));
+  out.push(part('extra-bell-charm', 0.863, mb => {
+    const ey = B[1] - mr * 0.29, ez = B[2] + mr * 0.245;
+    addOctahedron(mb, { cx: B[0], cy: ey, cz: ez, r: mr * 0.105, sy: 1.3, sz: 0.36, color: P.goldHi, emissive: 0.68 });
+    for (const [dx, dy] of [[-0.14, 0.07], [0.14, 0.07], [-0.1, -0.09], [0.1, -0.09]]) {
+      addSphere(mb, { cx: B[0] + dx * mr, cy: ey + dy * mr, cz: ez - mr * 0.005, r: mr * 0.03, rings: 6, sectors: 10, color: '#fff2c2', emissive: 1 });
+    }
+    for (const [dx, dy, dz, rr] of [[-0.48, 0.14, 0.12, 0.055], [0.44, 0.2, 0.1, 0.045], [-0.38, -0.26, 0.16, 0.04], [0.5, -0.14, 0.12, 0.05]]) {
+      addOctahedron(mb, { cx: B[0] + dx * mr, cy: B[1] + dy * mr, cz: B[2] + dz * mr, r: mr * rr, sy: 1.5, sz: 0.7, color: '#fff4c8', emissive: 1 });
+    }
+  }));
+  return out;
+}
+
+/* Snow umbrella: open red-and-cream striped umbrella planted in the snow behind the left shoulder. */
+function buildUmbrella(cfg, L) {
+  const br = L.body[3];
+  const fx = -br * 1.58, fz = -br * 1.02, gy = groundAt(fx, fz);
+  const rrx = -0.2, rrz = 0.3;
+  const dir = [-Math.sin(rrz) * Math.cos(rrx), Math.cos(rrz) * Math.cos(rrx), Math.sin(rrx)];
+  const foot = [fx, gy - br * 0.01, fz], Lp = br * 1.8;
+  const apex = [foot[0] + dir[0] * Lp, foot[1] + dir[1] * Lp, foot[2] + dir[2] * Lp];
+  const exl = Math.hypot(-dir[1], dir[0]), ex = [-dir[1] / exl, dir[0] / exl, 0];
+  const ey = [dir[1] * ex[2] - dir[2] * ex[1], dir[2] * ex[0] - dir[0] * ex[2], dir[0] * ex[1] - dir[1] * ex[0]];
+  const Rc = br * 0.82, Hc = br * 0.36, G = [apex[0] + dir[0] * br * 0.05, apex[1] + dir[1] * br * 0.05, apex[2] + dir[2] * br * 0.05];
+  const P = (s, th) => {
+    const rr = Rc * s, ct = Math.cos(th), st = Math.sin(th), drop = br * 0.04 - Hc * Math.pow(s, 1.7);
+    return [
+      G[0] + dir[0] * drop + (ex[0] * ct + ey[0] * st) * rr,
+      G[1] + dir[1] * drop + (ex[1] * ct + ey[1] * st) * rr,
+      G[2] + dir[2] * drop + (ex[2] * ct + ey[2] * st) * rr,
+    ];
+  };
+  const C = (hex, em) => { const c = color(hex); return [c[0], c[1], c[2], em || 0]; };
+  const red = '#d3263f', cream = '#f7efdd', wood = '#8a5a34', woodDark = '#553018';
+  const out = [];
+  out.push(part('extra-umbrella-pole', 0.919, mb => {
+    addSphere(mb, { cx: fx, cy: gy + br * 0.02, cz: fz, r: br * 0.28, sx: 1.15, sy: 0.24, sz: 1.1, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 681 });
+    addCylinder(mb, { a: [fx, gy, fz], b: [foot[0] + dir[0] * br * 0.04, foot[1] + dir[1] * br * 0.04, foot[2] + dir[2] * br * 0.04], r1: br * 0.055, r2: br * 0.048, sides: 12, caps: true, color: '#6d6f7c', color2: '#a8acb8' });
+    addCylinder(mb, { a: [foot[0] + dir[0] * br * 0.03, foot[1] + dir[1] * br * 0.03, foot[2] + dir[2] * br * 0.03], b: [apex[0] + dir[0] * br * 0.2, apex[1] + dir[1] * br * 0.2, apex[2] + dir[2] * br * 0.2], r1: br * 0.044, r2: br * 0.036, sides: 12, caps: true, color: woodDark, color2: wood });
+    addCylinder(mb, { a: [apex[0] - dir[0] * br * 0.68, apex[1] - dir[1] * br * 0.68, apex[2] - dir[2] * br * 0.68], b: [apex[0] - dir[0] * br * 0.6, apex[1] - dir[1] * br * 0.6, apex[2] - dir[2] * br * 0.6], r1: br * 0.07, r2: br * 0.06, sides: 12, caps: true, color: '#b98532', color2: P.goldHi, emissive: 0.12 });
+    addSphere(mb, { cx: apex[0] + dir[0] * br * 0.18, cy: apex[1] + dir[1] * br * 0.18, cz: apex[2] + dir[2] * br * 0.18, r: br * 0.065, rings: 10, sectors: 14, color: P.goldHi, shade: P.gold, emissive: 0.32 });
+    addCylinder(mb, { a: [apex[0] + dir[0] * br * 0.2, apex[1] + dir[1] * br * 0.2, apex[2] + dir[2] * br * 0.2], b: [apex[0] + dir[0] * br * 0.32, apex[1] + dir[1] * br * 0.32, apex[2] + dir[2] * br * 0.32], r1: br * 0.03, r2: 0, sides: 8, caps: true, color: P.gold, color2: P.goldHi, emissive: 0.25 });
+  }));
+  out.push(part('extra-umbrella-canopy', 0.923, mb => {
+    const gores = 8, seg = 4;
+    for (let k = 0; k < gores; k++) {
+      const a0 = (k / gores) * Math.PI * 2, a1 = ((k + 1) / gores) * Math.PI * 2;
+      const col = C(k % 2 ? cream : red, 0), v0 = mb.positions.length / 3;
+      for (let i = 0; i <= seg; i++) {
+        const s = i / seg;
+        for (let j = 0; j < 2; j++) {
+          const th = j ? a1 : a0, ct = Math.cos(th), st = Math.sin(th), p = P(s, th);
+          const nx = ex[0] * ct + ey[0] * st + dir[0] * (0.85 + 0.55 * s);
+          const ny = ex[1] * ct + ey[1] * st + dir[1] * (0.85 + 0.55 * s);
+          const nz = ex[2] * ct + ey[2] * st + dir[2] * (0.85 + 0.55 * s);
+          mb.add(p, [nx, ny, nz], col);
+        }
+      }
+      for (let i = 0; i < seg; i++) {
+        const r0 = v0 + i * 2, r1 = r0 + 2;
+        if (i === 0) mb.tri(r0, r1, r1 + 1);
+        else mb.quad(r0, r0 + 1, r1 + 1, r1);
+      }
+    }
+    // snow dusting resting on the top of the dome
+    addSphere(mb, { cx: G[0] + dir[0] * br * 0.05, cy: G[1] + dir[1] * br * 0.05, cz: G[2] + dir[2] * br * 0.05, r: Rc * 0.4, sx: 1.2, sy: 0.26, sz: 1.2, rings: 10, sectors: 18, color: P.snow, shade: P.snowShade, noise: 0.08, seed: 684 });
+    const patch = P(0.62, 0.7);
+    addSphere(mb, { cx: patch[0] + dir[0] * br * 0.035, cy: patch[1] + dir[1] * br * 0.035, cz: patch[2] + dir[2] * br * 0.035, r: Rc * 0.2, sx: 1.15, sy: 0.24, sz: 1.1, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 685 });
+  }));
+  out.push(part('extra-umbrella-ribs', 0.926, mb => {
+    const gores = 8;
+    for (let k = 0; k < gores; k++) {
+      const a = (k / gores) * Math.PI * 2;
+      const chain = [P(0.06, a), P(0.36, a), P(0.68, a), P(0.96, a)];
+      for (let i = 0; i < chain.length - 1; i++) {
+        addCylinder(mb, {
+          a: [chain[i][0] - dir[0] * br * 0.014, chain[i][1] - dir[1] * br * 0.014, chain[i][2] - dir[2] * br * 0.014],
+          b: [chain[i + 1][0] - dir[0] * br * 0.014, chain[i + 1][1] - dir[1] * br * 0.014, chain[i + 1][2] - dir[2] * br * 0.014],
+          r1: br * 0.02, r2: br * 0.018, sides: 6, caps: true, color: '#6b4428', color2: P.gold,
+        });
+      }
+      const tip = P(1, a);
+      addSphere(mb, { cx: tip[0], cy: tip[1], cz: tip[2], r: br * 0.05, rings: 8, sectors: 12, color: P.goldHi, shade: P.gold, emissive: 0.26 });
+      addSphere(mb, { cx: tip[0] - dir[0] * br * 0.075, cy: tip[1] - dir[1] * br * 0.075, cz: tip[2] - dir[2] * br * 0.075, r: br * 0.04, rings: 8, sectors: 12, color: P.gold, shade: P.goldDark, emissive: 0.16 });
+      const mid = P(1, a + Math.PI / gores);
+      addSphere(mb, { cx: mid[0], cy: mid[1], cz: mid[2], r: br * 0.036, rings: 8, sectors: 12, color: k % 2 ? cream : red, shade: P.goldDark });
+      // stretcher from the runner to the rib
+      addCylinder(mb, { a: [apex[0] - dir[0] * br * 0.72, apex[1] - dir[1] * br * 0.72, apex[2] - dir[2] * br * 0.72], b: [chain[2][0] - dir[0] * br * 0.03, chain[2][1] - dir[1] * br * 0.03, chain[2][2] - dir[2] * br * 0.03], r1: br * 0.015, r2: br * 0.014, sides: 6, caps: true, color: '#8a8f9c', color2: '#c3c8d4' });
+    }
+  }));
+  return out;
+}
+
+/* Skates: pair of white ice skates with silver blades, laces and coloured trim at front-left. */
+function buildSkates(cfg, L) {
+  const br = L.body[3], ox = -br * 1.5, oz = br * 1.3, gy = groundAt(ox, oz), k = br * 0.56;
+  const white = '#f7f2e8', whiteShade = '#c9c2d4', metal = '#c7cedd', metalDark = '#7b8496', sole = '#3b2a22', soleDark = '#241813';
+  const side = sd => ({ x: ox + sd * k * 0.27, z: oz + sd * k * 0.06, accent: sd < 0 ? '#d3263f' : '#1f8f8a', accentHi: sd < 0 ? '#f0526b' : '#49d4c8', accentDark: sd < 0 ? '#8f1328' : '#11605c' });
+  const out = [];
+  out.push(part('extra-skates-blades', 0.931, mb => {
+    for (const sd of [-1, 1]) {
+      const sk = side(sd), x = sk.x, z = sk.z;
+      addSphere(mb, { cx: x, cy: gy + k * 0.005, cz: z, r: k * 0.54, sx: 1.05, sy: 0.2, sz: 1.3, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 731 + sd });
+      addCylinder(mb, { a: [x, gy + k * 0.025, z - k * 0.48], b: [x, gy + k * 0.025, z + k * 0.36], r1: k * 0.036, r2: k * 0.036, sides: 8, caps: true, color: metalDark, color2: metal });
+      addCylinder(mb, { a: [x, gy + k * 0.025, z + k * 0.36], b: [x, gy + k * 0.115, z + k * 0.67], r1: k * 0.036, r2: k * 0.032, sides: 8, caps: true, color: metal, color2: '#eef3ff' });
+      addSphere(mb, { cx: x, cy: gy + k * 0.12, cz: z + k * 0.68, r: k * 0.04, rings: 8, sectors: 10, color: '#f4f8ff', emissive: 0.15 });
+      for (const zz of [-0.25, 0.27]) {
+        addCylinder(mb, { a: [x, gy + k * 0.03, z + k * zz], b: [x, gy + k * 0.22, z + k * zz], r1: k * 0.038, r2: k * 0.042, sides: 8, caps: true, color: metalDark, color2: '#5c6475' });
+      }
+    }
+  }));
+  out.push(part('extra-skates-boots', 0.934, mb => {
+    for (const sd of [-1, 1]) {
+      const sk = side(sd), x = sk.x, z = sk.z;
+      addBox(mb, { cx: x, cy: gy + k * 0.225, cz: z + k * 0.06, w: k * 0.46, h: k * 0.075, d: k * 1.08, color: sole });
+      addBox(mb, { cx: x, cy: gy + k * 0.145, cz: z - k * 0.35, w: k * 0.4, h: k * 0.17, d: k * 0.24, color: soleDark });
+      addSphere(mb, { cx: x, cy: gy + k * 0.36, cz: z + k * 0.14, r: k * 0.31, sx: 0.84, sy: 0.74, sz: 1.5, rings: 14, sectors: 20, color: white, shade: whiteShade, noise: 0.012, seed: 741 + sd });
+      addSphere(mb, { cx: x, cy: gy + k * 0.355, cz: z + k * 0.61, r: k * 0.2, sx: 0.92, sy: 0.82, sz: 0.86, rings: 12, sectors: 16, color: '#fffaf2', shade: whiteShade });
+      addCylinder(mb, { a: [x, gy + k * 0.4, z - k * 0.14], b: [x, gy + k * 0.78, z - k * 0.19], r1: k * 0.25, r2: k * 0.27, sides: 18, caps: true, color: white, color2: '#fffaf2' });
+      addTorus(mb, { cx: x, cy: gy + k * 0.78, cz: z - k * 0.19, R: k * 0.25, r: k * 0.065, tubular: 10, radial: 26, color: sk.accent });
+      addTorus(mb, { cx: x, cy: gy + k * 0.84, cz: z - k * 0.195, R: k * 0.245, r: k * 0.04, tubular: 8, radial: 24, color: '#ffffff' });
+      addCylinder(mb, { a: [x, gy + k * 0.55, z - k * 0.167], b: [x, gy + k * 0.62, z - k * 0.175], r1: k * 0.262, r2: k * 0.268, sides: 18, caps: true, color: sk.accent, color2: sk.accentHi });
+      addSphere(mb, { cx: x, cy: gy + k * 0.38, cz: z - k * 0.31, r: k * 0.22, sx: 0.82, sy: 0.95, sz: 0.62, rings: 12, sectors: 16, color: sk.accent, shade: sk.accentDark });
+    }
+  }));
+  out.push(part('extra-skates-detail', 0.937, mb => {
+    for (const sd of [-1, 1]) {
+      const sk = side(sd), x = sk.x, z = sk.z;
+      addBox(mb, { cx: x, cy: gy + k * 0.61, cz: z - k * 0.02, w: k * 0.22, h: k * 0.36, d: k * 0.07, rotationX: -0.18, color: '#fff6e6' });
+      for (let i = 0; i < 3; i++) {
+        const yy = gy + k * (0.48 + i * 0.095), zz = z - k * (0.055 - i * 0.01);
+        addCylinder(mb, { a: [x - k * 0.14, yy, zz], b: [x + k * 0.14, yy + k * 0.03, zz], r1: k * 0.022, r2: k * 0.022, sides: 6, caps: true, color: sk.accentHi, color2: sk.accent });
+        for (const ex of [-0.14, 0.14]) addSphere(mb, { cx: x + ex * k, cy: yy + (ex > 0 ? k * 0.03 : 0), cz: zz + k * 0.01, r: k * 0.032, rings: 6, sectors: 8, color: P.goldHi, emissive: 0.3 });
+      }
+      addSphere(mb, { cx: x, cy: gy + k * 0.77, cz: z - k * 0.02, r: k * 0.06, rings: 8, sectors: 12, color: sk.accentHi, shade: sk.accentDark });
+      for (const es of [-1, 1]) addSphere(mb, { cx: x + es * k * 0.1, cy: gy + k * 0.77, cz: z - k * 0.02, r: k * 0.075, sx: 1.35, sy: 0.62, sz: 0.42, rings: 8, sectors: 12, color: sk.accentHi, shade: sk.accentDark });
+      addBox(mb, { cx: x + sd * k * 0.285, cy: gy + k * 0.585, cz: z - k * 0.13, w: k * 0.05, h: k * 0.1, d: k * 0.13, color: P.gold, emissive: 0.22 });
+      addOctahedron(mb, { cx: x + sd * k * 0.24, cy: gy + k * 0.39, cz: z + k * 0.22, r: k * 0.055, sy: 1.2, sz: 0.5, color: '#fff6dd', emissive: 0.7 });
+    }
+  }));
+  return out;
+}
+
+/* Aurora fox: little white arctic fox with luminous aurora-gradient tail sitting at front-right. */
+function buildAuroraFox(cfg, L) {
+  const br = L.body[3], px = br * 0.12, pz = br * 2.02, gy = groundAt(px, pz), s = br * 0.26;
+  const white = '#f4f8ff', whiteShade = '#c4d6ef';
+  const aur = ['#3af2d0', '#4fd2ff', '#8f7dff', '#d07bff', '#ff7ad9'];
+  const out = [];
+  out.push(part('extra-aurora-fox-body', 0.902, mb => {
+    addSphere(mb, { cx: px, cy: gy + s * 1.02, cz: pz - s * 0.1, r: s * 1.02, sx: 0.94, sy: 1.16, sz: 0.95, rings: 18, sectors: 24, color: white, shade: whiteShade, noise: 0.02, seed: 701 });
+    addSphere(mb, { cx: px, cy: gy + s * 1.62, cz: pz + s * 0.2, r: s * 0.68, sx: 0.86, sy: 1.22, sz: 0.8, rings: 14, sectors: 18, color: '#ffffff', shade: whiteShade, noise: 0.02, seed: 702 });
+    for (const sd of [-1, 1]) {
+      addSphere(mb, { cx: px + sd * s * 0.42, cy: gy + s * 0.78, cz: pz + s * 0.18, r: s * 0.46, sx: 0.7, sy: 0.98, sz: 0.88, rings: 12, sectors: 16, color: white, shade: whiteShade, noise: 0.02, seed: 703 + sd });
+      addCylinder(mb, { a: [px + sd * s * 0.32, gy + s * 1.25, pz + s * 0.42], b: [px + sd * s * 0.3, gy + s * 0.15, pz + s * 0.58], r1: s * 0.17, r2: s * 0.14, sides: 10, caps: true, color: white, color2: whiteShade });
+      addSphere(mb, { cx: px + sd * s * 0.3, cy: gy + s * 0.11, cz: pz + s * 0.66, r: s * 0.18, sx: 1.02, sy: 0.68, sz: 1.25, rings: 10, sectors: 14, color: '#fffdf8', shade: whiteShade });
+    }
+    const tail = [[0.55, 0.55, -0.3, 0.45], [1.05, 0.95, -0.44, 0.54], [1.4, 1.5, -0.32, 0.52], [1.44, 2.05, -0.12, 0.45], [1.24, 2.46, 0.04, 0.36], [0.97, 2.62, 0.12, 0.25]];
+    for (let i = 0; i < tail.length; i++) {
+      const [dx, dy, dz, r] = tail[i];
+      addSphere(mb, { cx: px + dx * s, cy: gy + dy * s, cz: pz + dz * s, r: r * s, sx: 1.0, sy: 1.12, sz: 0.88, rings: 14, sectors: 18, color: i < 5 ? aur[i] : '#fff4ff', shade: i < 5 ? aur[Math.max(0, i - 1)] : '#ffb8f0', noise: 0.05, seed: 710 + i, emissive: i < 5 ? 0.5 : 0.85 });
+    }
+    addOctahedron(mb, { cx: px + s * 1.7, cy: gy + s * 1.2, cz: pz - s * 0.32, r: s * 0.13, sy: 1.4, sz: 0.7, color: '#9ffff0', emissive: 1 });
+    addOctahedron(mb, { cx: px + s * 1.65, cy: gy + s * 2.3, cz: pz + s * 0.06, r: s * 0.1, sy: 1.4, sz: 0.7, color: '#ffb0e8', emissive: 1 });
+  }));
+  out.push(part('extra-aurora-fox-head', 0.905, mb => {
+    const hy = gy + s * 2.42, hz = pz + s * 0.28;
+    addSphere(mb, { cx: px, cy: hy, cz: hz, r: s * 0.72, sx: 1.0, sy: 0.98, sz: 0.96, rings: 18, sectors: 24, color: white, shade: whiteShade, noise: 0.02, seed: 721 });
+    for (const sd of [-1, 1]) {
+      addSphere(mb, { cx: px + sd * s * 0.44, cy: hy - s * 0.16, cz: hz + s * 0.2, r: s * 0.37, sx: 1.14, sy: 0.84, sz: 0.74, rings: 12, sectors: 16, color: '#ffffff', shade: whiteShade, noise: 0.03, seed: 722 + sd });
+      addCylinder(mb, { a: [px + sd * s * 0.36, hy + s * 0.48, hz - s * 0.05], b: [px + sd * s * 0.5, hy + s * 1.24, hz - s * 0.16], r1: s * 0.24, r2: 0, sides: 12, caps: true, color: white, color2: '#e6eeff' });
+      addCylinder(mb, { a: [px + sd * s * 0.36, hy + s * 0.52, hz + s * 0.05], b: [px + sd * s * 0.46, hy + s * 1.02, hz], r1: s * 0.13, r2: 0, sides: 10, caps: true, color: '#ff9ad8', color2: '#b58cff' });
+      addSphere(mb, { cx: px + sd * s * 0.5, cy: hy + s * 1.25, cz: hz - s * 0.16, r: s * 0.07, rings: 8, sectors: 10, color: '#9f8cff', emissive: 0.8 });
+      addSphere(mb, { cx: px + sd * s * 0.3, cy: hy + s * 0.1, cz: hz + s * 0.52, r: s * 0.095, rings: 10, sectors: 14, color: '#12151f', shade: '#000000' });
+      addSphere(mb, { cx: px + sd * s * 0.28, cy: hy + s * 0.13, cz: hz + s * 0.6, r: s * 0.032, rings: 6, sectors: 8, color: '#ffffff', emissive: 1 });
+      addSphere(mb, { cx: px + sd * s * 0.34, cy: hy - s * 0.16, cz: hz + s * 0.54, r: s * 0.05, sx: 1.3, sy: 0.7, sz: 0.4, rings: 6, sectors: 8, color: '#ffd0ec', emissive: 0.25 });
+    }
+    addCylinder(mb, { a: [px, hy - s * 0.14, hz + s * 0.55], b: [px, hy - s * 0.27, hz + s * 1.2], r1: s * 0.25, r2: s * 0.085, sides: 12, caps: true, color: '#fffaf2', color2: '#d9e4f6' });
+    addSphere(mb, { cx: px, cy: hy - s * 0.285, cz: hz + s * 1.22, r: s * 0.105, rings: 10, sectors: 14, color: '#141722', shade: '#000000' });
+    addSphere(mb, { cx: px - s * 0.035, cy: hy - s * 0.25, cz: hz + s * 1.3, r: s * 0.032, rings: 6, sectors: 8, color: '#ffffff', emissive: 1 });
+    addOctahedron(mb, { cx: px, cy: hy + s * 0.34, cz: hz + s * 0.57, r: s * 0.12, sy: 1.4, sz: 0.4, color: '#7df7ff', emissive: 0.85 });
+  }));
+  return out;
+}
+
+/* Letter: leaning cream envelope with airmail border, stamp, red wax seal and Tiny's address lines. */
+function buildLetter(cfg, L) {
+  const br = L.body[3], gx = br * 1.82, gz = br * 1.62, gy = groundAt(gx, gz), k = br * 0.46;
+  const rx = -0.14, cr = Math.cos(rx), sr = Math.sin(rx), bx0 = gx, by0 = gy + k * 0.04, bz0 = gz;
+  const T = (lx, ly, lz) => [bx0 + lx * k, by0 + ly * k * cr - lz * k * sr, bz0 + ly * k * sr + lz * k * cr];
+  const paper = '#fbf3e2', flapCol = '#efdfc0', shadow = '#d8c39c', red = '#d6394f', blue = '#2f5fb8';
+  const out = [];
+  out.push(part('extra-letter-envelope', 0.942, mb => {
+    addSphere(mb, { cx: gx, cy: gy + br * 0.01, cz: gz, r: k * 0.95, sx: 1.15, sy: 0.2, sz: 0.85, rings: 8, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 751 });
+    const lump = T(0, 0.36, -0.16);
+    addSphere(mb, { cx: lump[0], cy: lump[1], cz: lump[2], r: k * 0.5, sx: 1.05, sy: 0.85, sz: 0.6, rings: 10, sectors: 14, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 752 });
+    const c = T(0, 0.62, 0);
+    addBox(mb, { cx: c[0], cy: c[1], cz: c[2], w: k * 1.15, h: k * 0.78, d: k * 0.075, rotationX: rx, color: paper });
+    addBox(mb, { cx: T(0, 0.62, -0.05)[0], cy: T(0, 0.62, -0.05)[1], cz: T(0, 0.62, -0.05)[2], w: k * 1.17, h: k * 0.8, d: k * 0.02, rotationX: rx, color: shadow });
+    // airmail border stripes
+    for (let i = 0; i < 5; i++) {
+      const xx = -0.46 + i * 0.23, col = i % 2 ? blue : red;
+      for (const yy of [0.965, 0.275]) {
+        const p = T(xx, yy, 0.05);
+        addBox(mb, { cx: p[0], cy: p[1], cz: p[2], w: k * 0.19, h: k * 0.07, d: k * 0.02, rotationX: rx, color: col });
+      }
+    }
+    for (const xx of [-0.532, 0.532]) {
+      for (const yy of [0.465, 0.62, 0.775]) {
+        const p = T(xx, yy, 0.05);
+        addBox(mb, { cx: p[0], cy: p[1], cz: p[2], w: k * 0.07, h: k * 0.13, d: k * 0.02, rotationX: rx, color: yy === 0.62 ? blue : red });
+      }
+    }
+  }));
+  out.push(part('extra-letter-detail', 0.945, mb => {
+    // triangular flap drawn as two shaded diagonals
+    for (const sd of [-1, 1]) {
+      const sh = T(sd * 0.2875, 0.757, 0.042), p = T(sd * 0.2875, 0.785, 0.06);
+      addBox(mb, { cx: sh[0], cy: sh[1], cz: sh[2], w: k * 0.76, h: k * 0.045, d: k * 0.02, rotationX: rx, rotationZ: sd * 0.664, color: shadow });
+      addBox(mb, { cx: p[0], cy: p[1], cz: p[2], w: k * 0.76, h: k * 0.052, d: k * 0.026, rotationX: rx, rotationZ: sd * 0.664, color: flapCol });
+    }
+    // stamp with a tiny festive tree
+    const st = T(0.39, 0.85, 0.066);
+    addBox(mb, { cx: st[0], cy: st[1], cz: st[2], w: k * 0.19, h: k * 0.22, d: k * 0.024, rotationX: rx, color: '#d6f0ff' });
+    const tr = T(0.39, 0.85, 0.09);
+    addOctahedron(mb, { cx: tr[0], cy: tr[1], cz: tr[2], r: k * 0.068, sy: 1.35, sz: 0.22, rotationX: rx, color: '#1f8a5c', emissive: 0.15 });
+    const ts = T(0.39, 0.945, 0.08);
+    addOctahedron(mb, { cx: ts[0], cy: ts[1], cz: ts[2], r: k * 0.028, sy: 1.3, sz: 0.3, rotationX: rx, color: P.goldHi, emissive: 0.6 });
+    // address lines
+    for (const [lx, ly, lw] of [[-0.28, 0.35, 0.36], [-0.31, 0.28, 0.3], [-0.29, 0.21, 0.34]]) {
+      const p = T(lx, ly, 0.053);
+      addBox(mb, { cx: p[0], cy: p[1], cz: p[2], w: k * lw, h: k * 0.03, d: k * 0.016, rotationX: rx, color: '#3a547a' });
+    }
+    // red wax seal with golden heart star
+    const ws = T(0, 0.59, 0.08);
+    addSphere(mb, { cx: ws[0], cy: ws[1], cz: ws[2], r: k * 0.135, sx: 1.05, sy: 0.95, sz: 0.5, rings: 10, sectors: 16, color: '#d3263f', shade: '#8f1328', emissive: 0.1 });
+    addTorus(mb, { cx: ws[0], cy: ws[1], cz: ws[2] + k * 0.05, R: k * 0.085, r: k * 0.028, axis: 'z', tubular: 8, radial: 20, color: '#ff6b7f', emissive: 0.2 });
+    const hs = T(0, 0.59, 0.13);
+    addOctahedron(mb, { cx: hs[0], cy: hs[1], cz: hs[2], r: k * 0.06, sy: 1.2, sz: 0.4, color: P.goldHi, emissive: 0.55 });
+    for (const [dx, dy] of [[-0.14, -0.1], [0.13, -0.12]]) {
+      const dp = T(dx, 0.59 + dy, 0.085);
+      addSphere(mb, { cx: dp[0], cy: dp[1], cz: dp[2], r: k * 0.045, sx: 0.9, sy: 1.2, sz: 0.5, rings: 6, sectors: 10, color: '#c7243c', shade: '#8f1328' });
+    }
+  }));
+  return out;
+}
+
+/* Gift tower: four stacked wrapped presents with contrasting ribbons and a bow at right-rear. */
+function buildGiftTower(cfg, L) {
+  const br = L.body[3], gx = br * 1.98, gz = -br * 0.78, gy = groundAt(gx, gz);
+  const tiers = [
+    { y: 0.34, w: 0.68, h: 0.68, ry: 0.22, col: '#b3263d', col2: '#8a1a2e', rib: '#ffd166', order: 0.947 },
+    { y: 0.94, w: 0.54, h: 0.52, ry: -0.34, col: '#1f8f6a', col2: '#14674c', rib: '#fff0d0', order: 0.95 },
+    { y: 1.41, w: 0.44, h: 0.42, ry: 0.5, col: '#7a4bd0', col2: '#57319e', rib: '#ffd6e6', order: 0.953 },
+    { y: 1.77, w: 0.32, h: 0.3, ry: -0.18, col: '#2f6fd0', col2: '#1d4d99', rib: '#ffd166', order: 0.956 },
+  ];
+  const out = [];
+  out.push(part('extra-gift-tower-base', 0.944, mb => {
+    addSphere(mb, { cx: gx, cy: gy + br * 0.012, cz: gz, r: br * 0.48, sx: 1.02, sy: 0.18, sz: 0.98, rings: 8, sectors: 16, color: P.snow, shade: P.snowShade, noise: 0.07, seed: 771 });
+  }));
+  for (let i = 0; i < tiers.length; i++) {
+    const t = tiers[i], cy = gy + t.y * br, w = t.w * br, h = t.h * br, d = t.w * br, ry = t.ry;
+    out.push(part('extra-gift-tower-' + (i + 1), t.order, mb => {
+      addBox(mb, { cx: gx, cy, cz: gz, w, h, d, rotationY: ry, color: t.col });
+      addBox(mb, { cx: gx, cy, cz: gz, w: w * 0.22, h: h + br * 0.012, d: d + br * 0.014, rotationY: ry, color: t.rib });
+      addBox(mb, { cx: gx, cy, cz: gz, w: w + br * 0.014, h: h + br * 0.012, d: d * 0.22, rotationY: ry, color: t.rib });
+      addBox(mb, { cx: gx, cy: cy + h * 0.5 - br * 0.02, cz: gz, w: w + br * 0.008, h: br * 0.035, d: d + br * 0.008, rotationY: ry, color: t.col2 });
+      // gold polka dots on the lid edge
+      for (let k = 0; k < 4; k++) {
+        const a = ry + k * Math.PI * 0.5 + Math.PI * 0.25, rr = w * 0.62;
+        addSphere(mb, { cx: gx + Math.sin(a) * rr, cy: cy + h * 0.12, cz: gz + Math.cos(a) * rr, r: br * 0.026, rings: 6, sectors: 8, color: P.goldHi, emissive: 0.28 });
+      }
+      if (i === tiers.length - 1) {
+        const top = cy + h * 0.5;
+        for (const sd of [-1, 1]) {
+          addSphere(mb, { cx: gx + sd * w * 0.42, cy: top + br * 0.085, cz: gz + br * 0.01, r: br * 0.115, sx: 1.45, sy: 0.72, sz: 0.46, rings: 10, sectors: 14, color: sd < 0 ? P.red : P.redHi, shade: P.redDark });
+          addBox(mb, { cx: gx + sd * w * 0.3, cy: top + br * 0.02, cz: gz + br * 0.15, w: br * 0.075, h: br * 0.26, d: br * 0.05, rotationZ: sd * 0.45, color: P.red });
+        }
+        addSphere(mb, { cx: gx, cy: top + br * 0.085, cz: gz + br * 0.015, r: br * 0.07, rings: 10, sectors: 14, color: P.gold, shade: P.goldDark, emissive: 0.3 });
+        addOctahedron(mb, { cx: gx, cy: top + br * 0.085, cz: gz + br * 0.1, r: br * 0.085, sy: 1.3, sz: 0.45, color: P.goldHi, emissive: 0.65 });
+        for (const sd of [-1, 1]) addSphere(mb, { cx: gx + sd * w * 0.4, cy: top + br * 0.01, cz: gz - sd * br * 0.12, r: br * 0.075, sx: 1.2, sy: 0.3, sz: 1.05, rings: 8, sectors: 12, color: P.snow, shade: P.snowShade, noise: 0.06, seed: 780 + sd });
+        // little gift tag
+        addCylinder(mb, { a: [gx + w * 0.34, top - br * 0.1, gz + br * 0.24], b: [gx + w * 0.42, top - br * 0.25, gz + br * 0.32], r1: br * 0.014, r2: br * 0.014, sides: 6, caps: true, color: '#f6e7c8' });
+        addBox(mb, { cx: gx + w * 0.44, cy: top - br * 0.3, cz: gz + br * 0.33, w: br * 0.16, h: br * 0.11, d: br * 0.025, rotationZ: -0.2, color: '#fbf0d8' });
+      }
+    }));
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- assembly
-const HAT_BUILDERS = { top: buildTopHat, beanie: buildBeanie, bucket: buildBucket, crown: buildCrown, earmuffs: buildEarmuffs, santa: buildSanta };
+const HAT_BUILDERS = {
+  top: buildTopHat, beanie: buildBeanie, bucket: buildBucket, crown: buildCrown, earmuffs: buildEarmuffs, santa: buildSanta,
+  reindeer: buildReindeer, nightcap: buildNightcap, halo: buildHalo, trapper: buildTrapper,
+};
 const EXTRA_BUILDERS = {
   holly: buildHolly, bird: buildBird, lantern: buildLantern, broom: buildBroom, cocoa: buildCocoa,
   'gift-sack': buildGiftSack, 'candy-cane': buildCandyCane, 'star-friend': buildStarFriend, wings: buildWings,
   penguin: buildPenguin, sled: buildSled, crystal: buildCrystal,
+  camera: buildCamera, book: buildBook, mistletoe: buildMistletoe, 'snow-globe': buildSnowGlobe,
+  ribbon: buildRibbon, candle: buildCandle, bell: buildBell, umbrella: buildUmbrella,
+  skates: buildSkates, 'aurora-fox': buildAuroraFox, letter: buildLetter, 'gift-tower': buildGiftTower,
 };
-const EXTRA_ORDER = ['holly', 'bird', 'lantern', 'broom', 'cocoa', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal'];
+const EXTRA_ORDER = [
+  'holly', 'bird', 'lantern', 'broom', 'cocoa', 'gift-sack', 'candy-cane', 'star-friend', 'wings', 'penguin', 'sled', 'crystal',
+  'camera', 'book', 'mistletoe', 'snow-globe', 'ribbon', 'candle', 'bell', 'umbrella', 'skates', 'aurora-fox', 'letter', 'gift-tower',
+];
 export function buildOutfitParts(config = {}) {
   const cfg = config || {};
   const L = BODY_LAYOUT[cfg.body] || BODY_LAYOUT.classic;

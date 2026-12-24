@@ -23,6 +23,7 @@ import {
   DEFAULT_CARD_PREFS,
   normalizeCardPrefs,
   renderSnowmanCard,
+  scoreSnowmanCard,
 } from './snowman-card.js';
 
 const TAG_NAME = 'snowman-studio';
@@ -67,6 +68,10 @@ const OPTION_GROUPS = [
       { value: 'crown', label: 'Vương miện' },
       { value: 'earmuffs', label: 'Chụp tai' },
       { value: 'santa', label: 'Mũ ông già Noel' },
+      { value: 'reindeer', label: 'Sừng tuần lộc' },
+      { value: 'nightcap', label: 'Mũ ngủ len' },
+      { value: 'halo', label: 'Vòng thiên thần' },
+      { value: 'trapper', label: 'Mũ tai bèo' },
     ],
   },
   {
@@ -79,6 +84,10 @@ const OPTION_GROUPS = [
       { value: 'violet', label: 'Tím mơ' },
       { value: 'ice', label: 'Xanh băng' },
       { value: 'rainbow', label: 'Khăn cầu vồng' },
+      { value: 'plaid', label: 'Khăn caro' },
+      { value: 'snow-dots', label: 'Khăn chấm tuyết' },
+      { value: 'candy-stripe', label: 'Khăn sọc kẹo' },
+      { value: 'aurora', label: 'Khăn cực quang' },
     ],
   },
   {
@@ -105,6 +114,18 @@ const EXTRAS = [
   { value: 'penguin', label: 'Chim cánh cụt' },
   { value: 'sled', label: 'Xe trượt tuyết' },
   { value: 'crystal', label: 'Bông tuyết pha lê' },
+  { value: 'camera', label: 'Máy ảnh' },
+  { value: 'book', label: 'Cuốn sách' },
+  { value: 'mistletoe', label: 'Nhánh tầm gửi' },
+  { value: 'snow-globe', label: 'Quả cầu tuyết' },
+  { value: 'ribbon', label: 'Nơ đỏ may mắn' },
+  { value: 'candle', label: 'Nến ấm' },
+  { value: 'bell', label: 'Chuông vàng' },
+  { value: 'umbrella', label: 'Ô tuyết' },
+  { value: 'skates', label: 'Giày trượt băng' },
+  { value: 'aurora-fox', label: 'Cáo cực quang' },
+  { value: 'letter', label: 'Lá thư gửi Tiny' },
+  { value: 'gift-tower', label: 'Tháp quà' },
 ];
 
 const GROUP_LEGENDS = Object.fromEntries(OPTION_GROUPS.map(group => [group.key, group.legend]));
@@ -189,8 +210,8 @@ function pickRandomExtras(poolValues = EXTRA_VALUES) {
     [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
   }
   if (pool.length === 0) return [];
-  const count = pool.length > 1 && Math.random() < 0.5 ? 1 : Math.min(2, pool.length);
-  return pool.slice(0, count);
+  const count = pool.length > 3 ? 2 + Math.floor(Math.random() * Math.min(3, pool.length - 1)) : Math.min(2, pool.length);
+  return pool.slice(0, Math.min(count, pool.length));
 }
 
 function escapeHtml(value) {
@@ -242,7 +263,7 @@ function renderExtrasGroup() {
   }).join('');
   return `<fieldset class="snowman-group snowman-group--extras" data-group="extras">
               <legend class="snowman-group-title">Phụ kiện</legend>
-              <p class="snowman-group-note">Có thể bật nhiều phụ kiện cùng lúc. Đồ có ổ khoá sẽ mở khi bạn chơi trong phòng và khu vườn.</p>
+              <p class="snowman-group-note">${EXTRAS.length} món — có thể bật nhiều phụ kiện cùng lúc. Đồ có ổ khoá sẽ mở khi bạn chơi trong phòng, khu vườn và minigame.</p>
               <div class="snowman-options snowman-options--extras">${buttons}</div>
             </fieldset>`;
 }
@@ -278,6 +299,17 @@ function renderCardDialog() {
             <legend>Màu card</legend>
             <div class="snowman-card-theme-list">${themes}</div>
           </fieldset>
+          <section class="snowman-card-score" id="snowman-card-score" aria-label="Điểm thẻ kỉ niệm">
+            <div class="snowman-card-score-head">
+              <div class="snowman-card-score-total">
+                <span class="snowman-card-score-kicker">Điểm kỉ niệm</span>
+                <strong id="snowman-card-score-total">0</strong><span class="snowman-card-score-max">/100</span>
+              </div>
+              <span class="snowman-card-score-rank" id="snowman-card-score-rank">Hạng A</span>
+            </div>
+            <p class="snowman-card-score-caption" id="snowman-card-score-caption"></p>
+            <ul class="snowman-card-score-list" id="snowman-card-score-breakdown"></ul>
+          </section>
           <p class="snowman-card-note">Card được vẽ ngay trên máy, không gửi đi đâu: 1080 × 1350, sẵn sàng để lưu và gửi tặng.</p>
           <div class="snowman-card-actions">
             <button type="button" id="snowman-card-download" class="snowman-action snowman-action--primary" aria-busy="false">Lưu card PNG</button>
@@ -466,6 +498,10 @@ class SnowmanStudio extends HTMLElement {
       cardClose: this.querySelector('#snowman-card-close'),
       cardStatus: this.querySelector('#snowman-card-status'),
       cardOpen: this.querySelector('#snowman-card'),
+      cardScoreTotal: this.querySelector('#snowman-card-score-total'),
+      cardScoreRank: this.querySelector('#snowman-card-score-rank'),
+      cardScoreCaption: this.querySelector('#snowman-card-score-caption'),
+      cardScoreBreakdown: this.querySelector('#snowman-card-score-breakdown'),
     };
   }
 
@@ -797,24 +833,69 @@ class SnowmanStudio extends HTMLElement {
     });
   }
 
+  _syncCardScore(score) {
+    const total = this._els?.cardScoreTotal || this.querySelector?.('#snowman-card-score-total');
+    const rank = this._els?.cardScoreRank || this.querySelector?.('#snowman-card-score-rank');
+    const caption = this._els?.cardScoreCaption || this.querySelector?.('#snowman-card-score-caption');
+    const list = this._els?.cardScoreBreakdown || this.querySelector?.('#snowman-card-score-breakdown');
+    const canvas = this._els?.cardCanvas || this.querySelector?.('#snowman-card-canvas');
+    if (!score || !Number.isFinite(Number(score.total))) {
+      if (total) total.textContent = '—';
+      if (rank) rank.textContent = 'Chưa chấm';
+      if (caption) caption.textContent = '';
+      if (list) list.innerHTML = '';
+      return;
+    }
+    const value = Math.max(0, Math.min(100, Math.round(Number(score.total))));
+    if (total) total.textContent = String(value);
+    if (rank) rank.textContent = `Hạng ${score.rank || '—'}`;
+    if (caption) {
+      const stars = '★'.repeat(Math.max(1, Math.min(5, Number(score.stars) || 1)));
+      const label = score.label ? ` · ${score.label}` : '';
+      const serial = score.serial ? ` · Mã ${score.serial}` : '';
+      caption.textContent = `${stars}${label}${serial}`;
+    }
+    if (list) {
+      const items = Array.isArray(score.breakdown) ? score.breakdown : [];
+      list.innerHTML = items.map(item => {
+        const label = escapeHtml(item && item.label ? item.label : '');
+        const points = item && Number.isFinite(Number(item.points)) ? Math.round(Number(item.points)) : 0;
+        const max = item && Number.isFinite(Number(item.max)) ? Math.round(Number(item.max)) : 0;
+        return `<li><span>${label}</span><span>${points}/${max}</span></li>`;
+      }).join('');
+    }
+    if (canvas) {
+      canvas.dataset.score = String(value);
+      canvas.dataset.rank = String(score.rank || '');
+      canvas.dataset.serial = String(score.serial || '');
+    }
+  }
+
   _renderCardPreview() {
     const canvas = this._els?.cardCanvas || this.querySelector?.('#snowman-card-canvas');
     if (!canvas) return false;
     const prefs = this._cardPrefs || normalizeCardPrefs(DEFAULT_CARD_PREFS);
     const config = this.config || defaultConfig();
-    const unlocked = this._unlocked || unlockedSet(this._progress || EMPTY_PROGRESS);
+    const progress = this._progress || EMPTY_PROGRESS;
+    const unlocked = this._unlocked || unlockedSet(progress);
+    const input = {
+      snowman: this._cardImage || null,
+      config,
+      progress,
+      title: prefs.title,
+      note: prefs.note,
+      theme: prefs.theme,
+      subtitle: summarizeConfig(config),
+      dateText: `Noël ${new Date().getFullYear()}`,
+      unlockedCount: unlocked.size,
+      unlockedTotal: UNLOCKABLES.length,
+    };
     try {
-      renderSnowmanCard(canvas, {
-        snowman: this._cardImage || null,
-        title: prefs.title,
-        note: prefs.note,
-        theme: prefs.theme,
-        subtitle: summarizeConfig(config),
-        dateText: `Noël ${new Date().getFullYear()}`,
-        unlockedCount: unlocked.size,
-        unlockedTotal: UNLOCKABLES.length,
-      });
-      return true;
+      const rendered = renderSnowmanCard(canvas, input);
+      let score = null;
+      try { score = scoreSnowmanCard(input); } catch { score = null; }
+      this._syncCardScore(score);
+      return rendered !== false;
     } catch (error) {
       this._setCardStatus(`Không thể vẽ card: ${errorText(error)}.`);
       return false;
