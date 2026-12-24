@@ -8,6 +8,7 @@ mod gift_layout;
 mod intro;
 mod lyrics;
 mod model;
+mod outdoor;
 mod player;
 mod radio;
 mod room;
@@ -23,6 +24,13 @@ use gloo_timers::callback::Timeout;
 use std::rc::Rc;
 use web_sys::HtmlAudioElement;
 use yew::prelude::*;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scene {
+    Intro,
+    Room,
+    Outdoor,
+}
 
 fn initial_content() -> (Content, Option<String>) {
     let hash = util::window()
@@ -62,7 +70,7 @@ fn App() -> Html {
     let studio_open = use_state_eq(|| false);
     let studio_editing = use_state_eq(|| false);
     let studio_was_open = use_mut_ref(|| false);
-    let is_room = use_state_eq(|| false);
+    let scene = use_state_eq(|| Scene::Intro);
     let entering = use_state_eq(|| false);
     let leaving = use_state_eq(|| false);
     let busy = use_mut_ref(|| false);
@@ -116,9 +124,13 @@ fn App() -> Html {
     };
     {
         let was_open = studio_was_open.clone();
-        use_effect_with((*studio_open, *is_room), move |(open, room)| {
+        use_effect_with((*studio_open, *scene), move |(open, scene)| {
             if !*open && *was_open.borrow() {
-                util::focus_id(if *room { "decor-open" } else { "intro" });
+                util::focus_id(match scene {
+                    Scene::Room => "decor-open",
+                    Scene::Outdoor => "outdoor-title",
+                    Scene::Intro => "intro",
+                });
             }
             *was_open.borrow_mut() = *open;
         });
@@ -178,7 +190,7 @@ fn App() -> Html {
         })
     };
     let open = {
-        let is_room = is_room.clone();
+        let scene = scene.clone();
         let entering = entering.clone();
         let leaving = leaving.clone();
         let busy = busy.clone();
@@ -186,13 +198,13 @@ fn App() -> Html {
         let burst = burst.clone();
         let event = burst_event.clone();
         Callback::from(move |_: ()| {
-            if *busy.borrow() {
+            if *busy.borrow() || *scene != Scene::Intro {
                 return;
             }
             *busy.borrow_mut() = true;
             timers.borrow_mut().clear();
             leaving.set(true);
-            let scene = is_room.clone();
+            let scene = scene.clone();
             let leaving = leaving.clone();
             let entering = entering.clone();
             let lock = busy.clone();
@@ -201,7 +213,8 @@ fn App() -> Html {
             let finish_entering = entering.clone();
             let duration = if util::reduced_motion() { 0 } else { 450 };
             timers.borrow_mut().push(Timeout::new(duration, move || {
-                scene.set(true);
+                scene.set(Scene::Room);
+                util::scroll_top();
                 leaving.set(false);
                 entering.set(true);
                 *lock.borrow_mut() = false;
@@ -219,8 +232,87 @@ fn App() -> Html {
                 }));
         })
     };
+    let go_outdoor = {
+        let scene = scene.clone();
+        let entering = entering.clone();
+        let leaving = leaving.clone();
+        let busy = busy.clone();
+        let timers = timers.clone();
+        let burst = burst.clone();
+        let event = burst_event.clone();
+        Callback::from(move |_: ()| {
+            if *busy.borrow() || *scene != Scene::Room {
+                return;
+            }
+            *busy.borrow_mut() = true;
+            timers.borrow_mut().clear();
+            leaving.set(true);
+            let scene = scene.clone();
+            let leaving = leaving.clone();
+            let entering = entering.clone();
+            let lock = busy.clone();
+            let burst = burst.clone();
+            let event = event.clone();
+            let entering_on = entering.clone();
+            let entering_off = entering.clone();
+            let duration = if util::reduced_motion() { 0 } else { 450 };
+            timers.borrow_mut().push(Timeout::new(duration, move || {
+                scene.set(Scene::Outdoor);
+                util::scroll_top();
+                leaving.set(false);
+                entering_on.set(true);
+                *lock.borrow_mut() = false;
+                event.set(Some(snow::Burst {
+                    x: 600.0,
+                    y: 320.0,
+                    strength: 1,
+                }));
+                burst.set(*burst + 1);
+            }));
+            timers
+                .borrow_mut()
+                .push(Timeout::new(duration + 650, move || {
+                    entering_off.set(false);
+                }));
+        })
+    };
+    let room_from_outdoor = {
+        let scene = scene.clone();
+        let entering = entering.clone();
+        let leaving = leaving.clone();
+        let busy = busy.clone();
+        let timers = timers.clone();
+        Callback::from(move |_: ()| {
+            if *busy.borrow() || *scene != Scene::Outdoor {
+                return;
+            }
+            *busy.borrow_mut() = true;
+            timers.borrow_mut().clear();
+            leaving.set(true);
+            let scene = scene.clone();
+            let leaving = leaving.clone();
+            let entering = entering.clone();
+            let lock = busy.clone();
+            let entering_on = entering.clone();
+            let finish_entering = entering.clone();
+            let duration = if util::reduced_motion() { 0 } else { 280 };
+            timers.borrow_mut().push(Timeout::new(duration, move || {
+                scene.set(Scene::Room);
+                util::scroll_top();
+                leaving.set(false);
+                entering_on.set(true);
+                *lock.borrow_mut() = false;
+                util::focus_id("room-title");
+            }));
+            timers
+                .borrow_mut()
+                .push(Timeout::new(duration + 350, move || {
+                    finish_entering.set(false);
+                }));
+        })
+    };
     let back = {
-        let is_room = is_room.clone();
+        let scene = scene.clone();
         let leaving = leaving.clone();
         let busy = busy.clone();
         let timers = timers.clone();
@@ -229,7 +321,7 @@ fn App() -> Html {
         let started = started.clone();
         let playing = playing.clone();
         Callback::from(move |_: ()| {
-            if *busy.borrow() {
+            if *busy.borrow() || *scene != Scene::Room {
                 return;
             }
             *busy.borrow_mut() = true;
@@ -242,13 +334,14 @@ fn App() -> Html {
             }
             playing.set(false);
             leaving.set(true);
-            let scene = is_room.clone();
+            let scene = scene.clone();
             let leaving = leaving.clone();
             let lock = busy.clone();
             timers.borrow_mut().push(Timeout::new(
                 if util::reduced_motion() { 0 } else { 300 },
                 move || {
-                    scene.set(false);
+                    scene.set(Scene::Intro);
+                    util::scroll_top();
                     leaving.set(false);
                     *lock.borrow_mut() = false;
                     util::focus_id("intro");
@@ -284,9 +377,14 @@ fn App() -> Html {
     html! {
         <>
         <audio id="audio" ref={audio_ref.clone()} src={content.music_src.clone()} preload="metadata" loop={model::MUSIC_CONFIG.loop_track} hidden={true}></audio>
-        <snow::Atmosphere is_room={*is_room} burst={*burst} burst_event={*burst_event}/>
-        if *is_room {<room::Room audio_ref={audio_ref.clone()} playing={playing.clone()} audio_blocked={blocked.clone()} onback={back} toast={show_toast.clone()} entering={*entering} leaving={*leaving} onburst={onburst} content={(*content).clone()} opened={opened.clone()} design={(*tree_design).clone()} ondecorate={decorate_room}>{tools}</room::Room>}
-        else {<intro::Intro onopen={open} onmusicstart={start_music} leaving={*leaving} content={(*content).clone()} ondecorate={decorate_intro} decorating={*studio_open}/>}
+        <snow::Atmosphere is_room={*scene == Scene::Room} burst={*burst} burst_event={*burst_event}/>
+        if *scene == Scene::Room {
+            <room::Room audio_ref={audio_ref.clone()} playing={playing.clone()} audio_blocked={blocked.clone()} onback={back} onoutside={go_outdoor} toast={show_toast.clone()} entering={*entering} leaving={*leaving} onburst={onburst} content={(*content).clone()} opened={opened.clone()} design={(*tree_design).clone()} ondecorate={decorate_room}>{tools}</room::Room>
+        } else if *scene == Scene::Outdoor {
+            <outdoor::Outdoor onback={room_from_outdoor} entering={*entering} leaving={*leaving} content={(*content).clone()}/>
+        } else {
+            <intro::Intro onopen={open} onmusicstart={start_music} leaving={*leaving} content={(*content).clone()} ondecorate={decorate_intro} decorating={*studio_open}/>
+        }
         if *studio_open {<decor::TreeStudio design={(*tree_design).clone()} content={(*content).clone()} onapply={apply_tree} onclose={close_studio} editing={*studio_editing}/>}
         <div id="toast" popover="manual" class={classes!("toast",if toast.is_some(){"is-visible"}else{""})} role="status" aria-live="polite">{toast.as_deref().map(str::to_owned).unwrap_or_default()}</div>
         </>

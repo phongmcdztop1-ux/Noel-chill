@@ -1,0 +1,425 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 340" width="180" height="340" role="img" aria-label="Cozy Christmas cottage door in dark oak with a glowing round window, wreath, red bow, brass hardware, fairy lights and drifting snow">
+  <defs>
+    <!-- Wood, paint and metal -->
+    <linearGradient id="door-frame" x1="30" y1="26" x2="150" y2="322" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B87A49"/><stop offset=".3" stop-color="#8C5632"/><stop offset=".68" stop-color="#603B25"/><stop offset="1" stop-color="#382015"/>
+    </linearGradient>
+    <linearGradient id="door-wood" x1="48" y1="36" x2="132" y2="312" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7D4C2D"/><stop offset=".38" stop-color="#5E3722"/><stop offset=".72" stop-color="#43261A"/><stop offset="1" stop-color="#2C1711"/>
+    </linearGradient>
+    <linearGradient id="door-teal-upper" x1="52" y1="46" x2="128" y2="171" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#257367"/><stop offset=".32" stop-color="#1A574E"/><stop offset=".7" stop-color="#113F3A"/><stop offset="1" stop-color="#0A2B28"/>
+    </linearGradient>
+    <linearGradient id="door-teal-lower" x1="60" y1="235" x2="120" y2="302" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1E6258"/><stop offset=".45" stop-color="#13453F"/><stop offset="1" stop-color="#082825"/>
+    </linearGradient>
+    <radialGradient id="door-warm-wash" cx="90" cy="82" r="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD88F" stop-opacity=".5"/><stop offset=".42" stop-color="#FFB85C" stop-opacity=".2"/><stop offset="1" stop-color="#FFB85C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="door-brass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFF0C2"/><stop offset=".35" stop-color="#E2B461"/><stop offset=".7" stop-color="#B17A3C"/><stop offset="1" stop-color="#7A4E25"/>
+    </linearGradient>
+    <linearGradient id="door-ring" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFE8B2"/><stop offset=".35" stop-color="#E0AA5E"/><stop offset=".7" stop-color="#A06C34"/><stop offset="1" stop-color="#6B4121"/>
+    </linearGradient>
+    <linearGradient id="door-plate-inner" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#1F6156"/><stop offset=".5" stop-color="#10423B"/><stop offset="1" stop-color="#082724"/>
+    </linearGradient>
+    <linearGradient id="door-carved" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#EFCB8A"/><stop offset=".5" stop-color="#B88048"/><stop offset="1" stop-color="#76502E"/>
+    </linearGradient>
+
+    <!-- Window glass -->
+    <radialGradient id="door-window-halo" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#FFF0C0" stop-opacity=".8"/><stop offset=".36" stop-color="#FFD072" stop-opacity=".4"/><stop offset=".7" stop-color="#FFB44F" stop-opacity=".12"/><stop offset="1" stop-color="#FFB44F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="door-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#0B2D49"/><stop offset=".28" stop-color="#1F5470"/><stop offset=".52" stop-color="#4B8B92"/><stop offset=".7" stop-color="#EFBC72"/><stop offset=".88" stop-color="#FFDE99"/><stop offset="1" stop-color="#FFF0C6"/>
+    </linearGradient>
+    <radialGradient id="door-frost" cx=".35" cy=".28" r=".85">
+      <stop stop-color="#FFFFFF" stop-opacity=".28"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity=".02"/><stop offset=".7" stop-color="#FFD794" stop-opacity=".06"/><stop offset=".9" stop-color="#C8EAF4" stop-opacity=".28"/><stop offset="1" stop-color="#F5FCFF" stop-opacity=".62"/>
+    </radialGradient>
+
+    <!-- Snow and light spill -->
+    <linearGradient id="door-snow" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F0F9FE"/><stop offset="1" stop-color="#C5DFED"/>
+    </linearGradient>
+    <linearGradient id="door-step" x1="20" y1="313" x2="160" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6B4A38"/><stop offset=".5" stop-color="#3F2A20"/><stop offset="1" stop-color="#20130F"/>
+    </linearGradient>
+    <radialGradient id="door-spill" cx=".5" cy=".12" r=".62">
+      <stop stop-color="#FFF1C2" stop-opacity="1"/><stop offset=".3" stop-color="#FFD27B" stop-opacity=".78"/><stop offset=".62" stop-color="#FFB24E" stop-opacity=".28"/><stop offset="1" stop-color="#FFAE4A" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Red velvet bow -->
+    <linearGradient id="door-bow" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#F07674"/><stop offset=".35" stop-color="#CF4751"/><stop offset=".75" stop-color="#A32E3F"/><stop offset="1" stop-color="#761F30"/>
+    </linearGradient>
+    <linearGradient id="door-bow-tail" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#C74452"/><stop offset=".6" stop-color="#9A2A3A"/><stop offset="1" stop-color="#701C2C"/>
+    </linearGradient>
+
+    <!-- Fairy lights -->
+    <radialGradient id="door-bulb-halo" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#FFE3A1" stop-opacity=".72"/><stop offset=".35" stop-color="#FFC765" stop-opacity=".34"/><stop offset="1" stop-color="#FFB54D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="door-bulb-core" cx=".4" cy=".32" r=".72">
+      <stop stop-color="#FFFEF5"/><stop offset=".45" stop-color="#FFE7A8"/><stop offset="1" stop-color="#F3AD50"/>
+    </radialGradient>
+
+    <filter id="door-glow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <filter id="door-soft" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="1.4"/>
+    </filter>
+    <clipPath id="door-window-clip"><circle cx="90" cy="82" r="19.2"/></clipPath>
+
+    <!-- Reusable ornaments -->
+    <path id="door-star4" d="M0-4C.55-1.1 1.1-.55 4 0C1.1.55.55 1.1 0 4C-.55 1.1-1.1.55-4 0C-1.1-.55-.55-1.1 0-4Z"/>
+
+    <g id="door-bulb">
+      <circle r="11" fill="url(#door-bulb-halo)"/>
+      <circle r="2.7" fill="url(#door-bulb-core)"/>
+      <circle cx="-.8" cy="-.9" r=".8" fill="#FFFFFF" opacity=".9"/>
+    </g>
+
+    <g id="door-sprig-a" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-13 2 Q-1 -5 13 -2" stroke="#275942" stroke-width="2.3"/>
+      <path d="M-11 1 L-8 -5 M-8 0 L-4 -8 M-4 -1 L0 -9 M0 -2 L4 -10 M4 -3 L9 -9 M8 -3 L13 -6 M-10 3 L-4 8 M-6 1 L2 7 M-1 -1 L7 5 M4 -2 L11 2 M-13 3 L-8 4" stroke="#3F7D5A" stroke-width="2.7"/>
+      <path d="M-9 0 L-7 -4 M-4 -1 L0 -6 M2 -3 L6 -7 M7 -3 L11 -6 M-7 2 L-2 6 M2 -1 L7 3" stroke="#84BC8D" stroke-width="1.2" opacity=".85"/>
+      <path d="M-12 2 L-7 3 M-2 -1 L3 1 M6 -2 L11 -1" stroke="#C9DFC3" stroke-width=".8" opacity=".65"/>
+    </g>
+    <g id="door-sprig-b" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-12 3 Q0 -3 13 0" stroke="#2D6247" stroke-width="2.2"/>
+      <path d="M-10 2 L-7 -4 M-6 1 L-2 -6 M-2 0 L3 -7 M3 -1 L7 -7 M7 -1 L12 -5 M-9 4 L-3 8 M-4 2 L4 7 M2 0 L9 5 M13 0 L8 3" stroke="#4B8961" stroke-width="2.6"/>
+      <path d="M-8 1 L-6 -3 M-3 0 L1 -4 M4 -1 L8 -5 M-6 3 L-1 6 M2 1 L7 4" stroke="#95C99A" stroke-width="1.15" opacity=".9"/>
+      <path d="M-11 3 L-6 4 M-1 0 L4 2" stroke="#D2E5C8" stroke-width=".8" opacity=".65"/>
+    </g>
+
+    <g id="door-wreath-pair">
+      <use href="#door-sprig-a" transform="translate(110.3 125) rotate(90)"/>
+      <use href="#door-sprig-b" transform="rotate(16.36 90 125) translate(110.3 125) rotate(90)"/>
+    </g>
+    <g id="door-wreath-outer-pair">
+      <use href="#door-sprig-b" transform="rotate(12.86 90 125) translate(114.3 125) rotate(90) scale(.66)"/>
+      <use href="#door-sprig-a" transform="rotate(38.57 90 125) translate(114.3 125) rotate(90) scale(.66)"/>
+    </g>
+
+    <g id="door-holly">
+      <path d="M0 0C-4-2-7-6-11-7C-9-4-10-2-12 0C-8 1-7 4-9 6C-5 4-2 4 1 4Z" fill="#2F6E4B" stroke="#143B2D" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M-1 1C-5-4-10-8-12-12C-8-11-6-13-6-16C-2-12-1-9 1-11C3-7 3-4 4-1Z" fill="#3B7E57" stroke="#143B2D" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M0 0C2-5 2-11 5-15C6-11 9-10 12-11C10-7 11-4 13-2C9-1 7 2 6 5C3 3 2 2 0 0Z" fill="#2C6948" stroke="#143B2D" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M-2-1 L-9-9 M2-1 L8-9 M-4 1 L-8 3" fill="none" stroke="#93C89B" stroke-width=".7" opacity=".7" stroke-linecap="round"/>
+      <circle cx="-1.5" cy="1" r="2.6" fill="#D94852"/><circle cx="1.6" cy="2.2" r="2.4" fill="#B8323F"/><circle cx="0" cy="-1.2" r="2.3" fill="#E65A5C"/>
+      <circle cx="-2.2" cy=".2" r=".8" fill="#FFC2B0"/><circle cx=".8" cy="1.2" r=".7" fill="#FFC2B0"/>
+    </g>
+
+    <g id="door-scroll" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M55 91C53 80 58 70 68 65" stroke="#D39B64" stroke-width="1.4" opacity=".75"/>
+      <path d="M57 82C60 74 65 71 71 73C68 77 63 77 61 82C60 85 57 85 57 82Z" fill="#C58B56" opacity=".65" stroke="none"/>
+      <path d="M55 91C54 85 55 81 57 77" stroke="#F3C891" stroke-width=".7" opacity=".65"/>
+    </g>
+  </defs>
+
+  <!-- Warm halo behind the whole doorway -->
+  <path d="M17 322V87C17 49 47 24 90 24C133 24 163 49 163 87V322Z" fill="#FFB65C" opacity=".58" filter="url(#door-glow)"/>
+
+  <!-- Outer oak frame -->
+  <path d="M17 322V87C17 49 47 24 90 24C133 24 163 49 163 87V322Z" fill="url(#door-frame)"/>
+  <path d="M17 322V87C17 49 47 24 90 24C133 24 163 49 163 87V322" fill="none" stroke="#F2BC80" stroke-width="1.4" opacity=".48"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M21 102V307 M24 94V308 M27 93V308" stroke="#2A170F" stroke-width="1.3" opacity=".42"/>
+    <path d="M22.2 103V306 M25.2 96V307 M28 95V307" stroke="#D79B65" stroke-width=".8" opacity=".34"/>
+    <path d="M159 102V307 M156 94V308 M153 93V308" stroke="#2A170F" stroke-width="1.3" opacity=".42"/>
+    <path d="M157.8 103V306 M154.8 96V307 M152 95V307" stroke="#D79B65" stroke-width=".8" opacity=".34"/>
+    <path d="M21 178C23 200 20 224 22 246 M160 134C158 156 161 178 159 200" stroke="#DCA16B" stroke-width="1" opacity=".32"/>
+    <path d="M32 77C39 55 56 39 77 31 M148 77C141 55 124 39 103 31" stroke="#E2A56E" stroke-width="1.1" opacity=".34"/>
+    <path d="M30.5 311V90C30.5 58 56 35.5 90 35.5C124 35.5 149.5 58 149.5 90V311" stroke="#E0A064" stroke-width="1.2" opacity=".42"/>
+  </g>
+
+  <!-- Dark reveal and oak door slab -->
+  <path d="M29.5 313V90C29.5 57.5 55.5 35 90 35C124.5 35 150.5 57.5 150.5 90V313Z" fill="#140A08"/>
+  <path d="M31.5 311V90C31.5 59 57 36.5 90 36.5C123 36.5 148.5 59 148.5 90V311Z" fill="url(#door-wood)"/>
+  <path d="M31.5 311V90C31.5 59 57 36.5 90 36.5C123 36.5 148.5 59 148.5 90V311Z" fill="none" stroke="#0D0605" stroke-width="2.2" opacity=".62"/>
+
+  <!-- Oak grain on stiles, rails and arched shoulders -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#E0A36D" stroke-width=".9" opacity=".3">
+      <path d="M36 92C34 120 38 148 35 176C33 204 37 232 34 260C32 280 36 296 35 307"/>
+      <path d="M143 94C145 118 141 140 144 164 M144 240C146 260 143 280 145 306"/>
+      <path d="M38 84C39 63 58 43 88 40.5 M142 84C141 63 122 43 92 40.5"/>
+      <path d="M46 174C70 173 104 176 136 174 M42 306C64 305 84 307 104 306C122 305 132 307 141 307"/>
+    </g>
+    <g stroke="#1C0D09" stroke-width="1" opacity=".45">
+      <path d="M38 204C36.5 232 39 260 37 290 M146 252C144 270 146 288 144 306"/>
+      <path d="M42 75C47 59 61 47 78 42 M139 80C133 62 120 48 104 42"/>
+      <path d="M75 177C90 176 106 177 122 176.5"/>
+    </g>
+  </g>
+
+  <!-- Upper deep-teal inset panel -->
+  <path d="M38.5 172V90C38.5 63.5 60.5 43.5 90 43.5C119.5 43.5 141.5 63.5 141.5 90V172Z" fill="#190C09" opacity=".82"/>
+  <path d="M40.5 170V90C40.5 65 62.5 46 90 46C117.5 46 139.5 65 139.5 90V170Z" fill="url(#door-teal-upper)"/>
+  <path d="M40.5 170V90C40.5 65 62.5 46 90 46C117.5 46 139.5 65 139.5 90V170Z" fill="url(#door-warm-wash)"/>
+  <path d="M40.5 170V90C40.5 65 62.5 46 90 46C117.5 46 139.5 65 139.5 90V170Z" fill="none" stroke="#061D1B" stroke-width="1.6" opacity=".8"/>
+  <path d="M44.8 162V90C44.8 71.5 65 54.5 90 54.5C115 54.5 135.2 71.5 135.2 90V162" fill="none" stroke="#C79360" stroke-width="1.25" opacity=".55"/>
+  <path d="M47 160V90C47 73.5 66 57 90 57C114 57 133 73.5 133 90V160" fill="none" stroke="#061D1B" stroke-width="1" opacity=".65"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M52 157C56 139 49 121 55 103 M128 153C123 134 131 118 125 101 M62 160C65 152 60 145 64 138" stroke="#5FB1A0" stroke-width="1.2" opacity=".25"/>
+    <path d="M59 158C67 155 76 160 86 155" stroke="#3C897B" stroke-width="1" opacity=".28"/>
+  </g>
+  <use href="#door-scroll"/>
+  <use href="#door-scroll" transform="translate(180 0) scale(-1 1)"/>
+
+  <!-- Round frosted-glass window -->
+  <circle cx="90" cy="82" r="47" fill="url(#door-window-halo)"/>
+  <circle cx="90" cy="82" r="24.4" fill="#1C0E09" opacity=".75"/>
+  <circle cx="90" cy="82" r="23.5" fill="url(#door-ring)"/>
+  <circle cx="90" cy="82" r="23.5" fill="none" stroke="#FFE8B6" stroke-width="1.1" opacity=".58"/>
+  <circle cx="90" cy="82" r="21.4" fill="none" stroke="#6F4621" stroke-width="1.7" stroke-dasharray="1 3" stroke-linecap="round" opacity=".75"/>
+  <path d="M70 94A23.5 23.5 0 0 0 110 94" fill="none" stroke="#4B2A14" stroke-width="1.3" opacity=".4"/>
+  <circle cx="90" cy="82" r="19.2" fill="url(#door-sky)"/>
+  <g clip-path="url(#door-window-clip)">
+    <ellipse cx="90" cy="98" rx="21" ry="11" fill="#FFD381" opacity=".48"/>
+    <!-- Aurora ribbons -->
+    <g fill="none" stroke-linecap="round">
+      <g filter="url(#door-soft)" opacity=".62">
+        <path d="M67 80C74 66 82 74 90 65C96 58 103 67 114 60" stroke="#69F6BC" stroke-width="6"/>
+        <path d="M67 86C75 78 83 83 92 73C99 67 105 75 114 70" stroke="#7FD9FF" stroke-width="4.6"/>
+      </g>
+      <path d="M67 80C74 66 82 74 90 65C96 58 103 67 114 60" stroke="#8CFFD4" stroke-width="1.9" opacity=".88"/>
+      <path d="M67 86C75 78 83 83 92 73C99 67 105 75 114 70" stroke="#B6EEFF" stroke-width="1.5" opacity=".78"/>
+    </g>
+    <!-- Snowy hills and little pines -->
+    <path d="M68 97C76 93 83 96 91 94C99 92 105 95 112 93L112 104L68 104Z" fill="#E9F7FB" opacity=".95"/>
+    <g fill="#123F45" opacity=".92">
+      <path d="M82 89L79.7 93.2H84.3Z M82 91.8L78.8 96.4H85.2Z M81.7 96.2H82.3V98.4H81.7Z"/>
+      <path d="M99 86.5L96 92H102Z M99 90.5L95.5 96.5H102.5Z M98.7 96.3H99.3V98.4H98.7Z"/>
+    </g>
+    <path d="M68 100C78 97 88 100 97 98C103 97 108 99 113 98L113 104L68 104Z" fill="#FFF0C8" opacity=".96"/>
+    <!-- Falling snow -->
+    <g fill="#FFFFFF">
+      <circle cx="78" cy="72" r="1" opacity=".9"/><circle cx="86" cy="69" r=".7" opacity=".8"/><circle cx="99" cy="66.8" r=".9" opacity=".85"/>
+      <circle cx="106" cy="74" r="1.15" opacity=".9"/><circle cx="72" cy="82" r=".8" opacity=".75"/><circle cx="84" cy="80" r=".65" opacity=".7"/>
+      <circle cx="94" cy="76" r="1" opacity=".9"/><circle cx="108" cy="86" r=".85" opacity=".85"/><circle cx="76" cy="90" r=".9" opacity=".85"/>
+      <circle cx="101" cy="82" r=".6" opacity=".7"/><circle cx="93" cy="93" r="1" opacity=".9"/>
+    </g>
+    <!-- Frosted sheen -->
+    <circle cx="90" cy="82" r="19.2" fill="url(#door-frost)"/>
+    <path d="M75.4 74.5A16.5 16.5 0 0 1 91.5 65.6" fill="none" stroke="#FFFFFF" stroke-width="1.7" opacity=".6" stroke-linecap="round"/>
+    <path d="M104.5 91A15 15 0 0 0 108 84" fill="none" stroke="#FFE6B2" stroke-width="1" opacity=".35" stroke-linecap="round"/>
+  </g>
+  <circle cx="90" cy="82" r="19.2" fill="none" stroke="#2B160E" stroke-width="1.4"/>
+  <path d="M69.8 70.5A23.5 23.5 0 0 1 90 58.5" fill="none" stroke="#FFF2CF" stroke-width="1.4" opacity=".72" stroke-linecap="round"/>
+
+  <!-- Wreath base and layered pine sprigs -->
+  <circle cx="90" cy="125" r="20.4" fill="none" stroke="#11372C" stroke-width="13.5"/>
+  <circle cx="90" cy="125" r="20.4" fill="none" stroke="#1B4A39" stroke-width="9" opacity=".8"/>
+  <g>
+    <use href="#door-wreath-pair"/>
+    <use href="#door-wreath-pair" transform="rotate(32.73 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(65.45 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(98.18 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(130.91 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(163.64 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(196.36 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(229.09 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(261.82 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(294.55 90 125)"/>
+    <use href="#door-wreath-pair" transform="rotate(327.27 90 125)"/>
+  </g>
+  <g>
+    <use href="#door-wreath-outer-pair"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(51.43 90 125)"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(102.86 90 125)"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(154.29 90 125)"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(205.71 90 125)"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(257.14 90 125)"/>
+    <use href="#door-wreath-outer-pair" transform="rotate(308.57 90 125)"/>
+  </g>
+
+  <!-- Wreath berries and holly -->
+  <g fill="#D4464E" stroke="#7E1F2D" stroke-width=".5">
+    <circle cx="65.5" cy="120" r="2.1"/><circle cx="61.5" cy="130" r="1.7"/><circle cx="114.8" cy="120.5" r="2"/><circle cx="118.5" cy="131" r="1.7"/>
+    <circle cx="78.5" cy="104.5" r="1.8"/><circle cx="101.5" cy="104.5" r="1.8"/><circle cx="71.5" cy="147" r="1.8"/><circle cx="110" cy="146" r="1.6"/>
+  </g>
+  <g fill="#FFB3A8">
+    <circle cx="64.9" cy="119.4" r=".65"/><circle cx="114.2" cy="119.9" r=".65"/><circle cx="77.9" cy="103.9" r=".55"/><circle cx="100.9" cy="103.9" r=".55"/>
+  </g>
+  <use href="#door-holly" transform="translate(74 112) rotate(-35)"/>
+  <use href="#door-holly" transform="translate(106 112) rotate(35)"/>
+  <use href="#door-holly" transform="translate(73 141) rotate(-115)"/>
+  <use href="#door-holly" transform="translate(107 141) rotate(115)"/>
+
+  <!-- Little golden star in the wreath opening -->
+  <use href="#door-star4" transform="translate(90 125) scale(1.25)" fill="#F9D38B"/>
+  <circle cx="90" cy="125" r="1.2" fill="#FFF5D6"/>
+
+  <!-- Red velvet bow -->
+  <g>
+    <!-- hanging tails -->
+    <path d="M86 153C82 162 77 171 71.5 178L80 176L84 181C87.5 171 89 161 90 153Z" fill="url(#door-bow-tail)" stroke="#641727" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M94 153C98 162 103 171 108.5 178L100 176L96 181C92.5 171 91 161 90 153Z" fill="url(#door-bow-tail)" stroke="#641727" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M84.5 159C82 165 78.5 172 75.5 176.5 M95.5 159C98 165 101.5 172 104.5 176.5" fill="none" stroke="#E5777B" stroke-width=".8" opacity=".5" stroke-linecap="round"/>
+    <!-- loops -->
+    <path d="M88 151C80 141 66 139 63.5 147C61 155 76 160 88 154Z" fill="url(#door-bow)" stroke="#641727" stroke-width=".9" stroke-linejoin="round"/>
+    <path d="M92 151C100 141 114 139 116.5 147C119 155 104 160 92 154Z" fill="url(#door-bow)" stroke="#641727" stroke-width=".9" stroke-linejoin="round"/>
+    <path d="M85.5 151C79 147 72 146 68.5 148.5C67.5 151.5 75.5 154.5 85.5 153.5Z" fill="#7E2031" opacity=".55"/>
+    <path d="M94.5 151C101 147 108 146 111.5 148.5C112.5 151.5 104.5 154.5 94.5 153.5Z" fill="#7E2031" opacity=".55"/>
+    <path d="M67 145C71.5 141.5 80 143 85.5 147.5 M113 145C108.5 141.5 100 143 94.5 147.5" fill="none" stroke="#FFB7AB" stroke-width="1.15" opacity=".55" stroke-linecap="round"/>
+    <path d="M67 152.5C72 156 79 155.5 84 153.5 M113 152.5C108 156 101 155.5 96 153.5" fill="none" stroke="#F08D8B" stroke-width=".8" opacity=".4" stroke-linecap="round"/>
+    <!-- knot -->
+    <rect x="84.3" y="144.5" width="11.4" height="13.5" rx="5.4" fill="url(#door-bow)" stroke="#641727" stroke-width=".9"/>
+    <path d="M87 147C88.5 146 91.5 146 93 147" fill="none" stroke="#FFC0B2" stroke-width="1" opacity=".55" stroke-linecap="round"/>
+    <circle cx="90" cy="158.2" r="1.8" fill="#F6CF86" stroke="#8A5A2C" stroke-width=".6"/>
+    <circle cx="89.5" cy="157.7" r=".6" fill="#FFF4D2"/>
+  </g>
+
+  <!-- Carved mid rail -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 173H60M120 173H146" stroke="#D09460" stroke-width="1" opacity=".38"/>
+    <path d="M35 180H58M35 186H58M35 192H58M35 198H58M35 204H58 M122 180H145M122 186H145M122 192H145M122 198H145M122 204H145" stroke="#D59B65" stroke-width="1.05" opacity=".36"/>
+    <path d="M35 181H58M35 187H58M35 193H58M35 199H58M35 205H58 M122 181H145M122 187H145M122 193H145M122 199H145M122 205H145" stroke="#1A0C08" stroke-width=".8" opacity=".5"/>
+    <path d="M44 192L49 187L54 192L49 197Z M126 192L131 187L136 192L131 197Z" stroke="#E5B47e" stroke-width="1.05" opacity=".55"/>
+    <path d="M35 231H145" stroke="#1A0C08" stroke-width="1" opacity=".5"/>
+    <path d="M35 229.8H145" stroke="#D09460" stroke-width=".9" opacity=".32"/>
+  </g>
+
+  <!-- Brass letter slot -->
+  <g>
+    <rect x="66" y="207" width="48" height="14.5" rx="4" fill="#23110B" opacity=".7"/>
+    <rect x="66" y="206" width="48" height="14" rx="4" fill="url(#door-brass)" stroke="#5E381B" stroke-width=".9"/>
+    <rect x="71.5" y="210.2" width="37" height="5.6" rx="2.8" fill="#150A08"/>
+    <path d="M69.5 208.2H110.5" fill="none" stroke="#FFF3CB" stroke-width=".9" opacity=".65" stroke-linecap="round"/>
+    <path d="M74 213.6H106" fill="none" stroke="#C79354" stroke-width=".6" opacity=".5" stroke-linecap="round"/>
+    <circle cx="69" cy="213" r="1.25" fill="#7C4D24"/><circle cx="68.8" cy="212.7" r=".55" fill="#FFE9B8"/>
+    <circle cx="111" cy="213" r="1.25" fill="#7C4D24"/><circle cx="110.8" cy="212.7" r=".55" fill="#FFE9B8"/>
+  </g>
+
+  <!-- Brass handle and keyhole -->
+  <g>
+    <rect x="135.2" y="187.5" width="10.4" height="39" rx="5" fill="#1B0D09" opacity=".65"/>
+    <rect x="135" y="186" width="10.6" height="39" rx="5.2" fill="url(#door-brass)" stroke="#5A351A" stroke-width=".9"/>
+    <circle cx="140.3" cy="189.5" r="1.15" fill="#8A5A2C"/><circle cx="140.3" cy="221.5" r="1.15" fill="#8A5A2C"/>
+    <circle cx="140.3" cy="196.2" r="4.6" fill="#7B4C25" opacity=".6"/>
+    <circle cx="140.3" cy="195.5" r="4.4" fill="url(#door-brass)" stroke="#5B361A" stroke-width=".8"/>
+    <path d="M140.3 192.4C134.2 190.4 128.2 191.8 125 196.2C123.1 198.9 124.4 202 127.4 201.9C130.2 201.8 131.6 199.3 133.2 197.6C135.2 195.7 137.6 195.5 140.3 197.4Z" fill="url(#door-brass)" stroke="#5B361A" stroke-width=".9" stroke-linejoin="round"/>
+    <path d="M137.6 192.7C133 192.1 129.2 193.5 126.6 196.9" fill="none" stroke="#FFF0C3" stroke-width=".9" opacity=".65" stroke-linecap="round"/>
+    <circle cx="140.3" cy="195.5" r="2" fill="#8B5A2B"/>
+    <circle cx="140.3" cy="195.5" r="1.1" fill="#FFE9B5"/>
+    <circle cx="140.3" cy="217.4" r="4.3" fill="#7B4C25" opacity=".55"/>
+    <circle cx="140.3" cy="216.7" r="4.1" fill="url(#door-brass)" stroke="#5B361A" stroke-width=".8"/>
+    <circle cx="140.3" cy="215.7" r="1.45" fill="#190B08"/>
+    <path d="M139.2 216.5H141.4L142.3 221.2H138.3Z" fill="#190B08"/>
+  </g>
+
+  <!-- noel nameplate -->
+  <g>
+    <rect x="63" y="183.5" width="54" height="19.5" rx="7" fill="#190C08" opacity=".65"/>
+    <rect x="63" y="182.5" width="54" height="19.5" rx="7" fill="url(#door-brass)" stroke="#5A3519" stroke-width=".9"/>
+    <rect x="66.2" y="185.4" width="47.6" height="13.7" rx="4.2" fill="url(#door-plate-inner)"/>
+    <rect x="66.2" y="185.4" width="47.6" height="13.7" rx="4.2" fill="none" stroke="#0A2A27" stroke-width=".8"/>
+    <path d="M70 187H110" fill="none" stroke="#7CC0AD" stroke-width=".7" opacity=".45" stroke-linecap="round"/>
+    <circle cx="68.6" cy="192.3" r="1.25" fill="#7A4C25"/><circle cx="68.4" cy="192" r=".5" fill="#FFF0C4"/>
+    <circle cx="111.4" cy="192.3" r="1.25" fill="#7A4C25"/><circle cx="111.2" cy="192" r=".5" fill="#FFF0C4"/>
+    <text x="90.6" y="196.7" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.8" font-style="italic" font-weight="700" letter-spacing=".2" fill="#061917" opacity=".75">no&#235;l</text>
+    <text x="90" y="195.9" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12.8" font-style="italic" font-weight="700" letter-spacing=".2" fill="#FFE7AE">no&#235;l</text>
+  </g>
+
+  <!-- Lower deep-teal inset panel with carved star medallion -->
+  <rect x="38.5" y="233.5" width="103" height="70" rx="3.5" fill="#190C09" opacity=".82"/>
+  <rect x="40.5" y="235.5" width="99" height="66" rx="2.5" fill="url(#door-teal-lower)"/>
+  <rect x="40.5" y="301" width="99" height="8" rx="2" fill="#FFB65C" opacity=".14"/>
+  <rect x="40.5" y="235.5" width="99" height="66" rx="2.5" fill="none" stroke="#061C1A" stroke-width="1.5" opacity=".8"/>
+  <rect x="44.5" y="239.5" width="91" height="58" rx="1.5" fill="none" stroke="#C79360" stroke-width="1.15" opacity=".55"/>
+  <rect x="46.5" y="241.5" width="87" height="54" rx="1" fill="none" stroke="#061C1A" stroke-width=".9" opacity=".7"/>
+  <g fill="none" stroke="#65B6A4" stroke-width="1.2" opacity=".26" stroke-linecap="round">
+    <path d="M51 289C58 280 69 283 76 289 M117 246C111 252 112 260 107 267 M53 247C60 255 58 262 64 267 M124 286C118 281 118 275 114 272"/>
+  </g>
+  <g>
+    <circle cx="90" cy="268" r="18.7" fill="none" stroke="#7AB8A8" stroke-width="1" stroke-dasharray="1 3" stroke-linecap="round" opacity=".5"/>
+    <circle cx="90" cy="268" r="16.8" fill="none" stroke="#C18B56" stroke-width="1" opacity=".55"/>
+    <path d="M90 252L94.2 263.8L105 268L94.2 272.2L90 284L85.8 272.2L75 268L85.8 263.8Z" fill="url(#door-carved)" stroke="#4C2C18" stroke-width=".8" stroke-linejoin="round"/>
+    <g fill="#D9A665" stroke="#4C2C18" stroke-width=".6" stroke-linejoin="round">
+      <path d="M99 256L103 261L99 266L95 261Z"/><path d="M99 270L103 275L99 280L95 275Z"/>
+      <path d="M81 270L85 275L81 280L77 275Z"/><path d="M81 256L85 261L81 266L77 261Z"/>
+    </g>
+    <circle cx="90" cy="268" r="3.5" fill="#123F3A" stroke="#E2B874" stroke-width="1"/>
+    <circle cx="90" cy="268" r="1.2" fill="#FFE6AB"/>
+  </g>
+  <use href="#door-star4" transform="translate(50.5 246) scale(.55)" fill="#F5CF8D" opacity=".8"/>
+  <use href="#door-star4" transform="translate(129.5 246) scale(.55)" fill="#F5CF8D" opacity=".8"/>
+  <use href="#door-star4" transform="translate(50.5 292) scale(.55)" fill="#F5CF8D" opacity=".8"/>
+  <use href="#door-star4" transform="translate(129.5 292) scale(.55)" fill="#F5CF8D" opacity=".8"/>
+
+  <!-- Snow cap on the arch and shoulders -->
+  <path d="M41 47C43 38 51 32 59 29C67 22 78 16 90 16C102 16 113 22 121 29C129 32 137 38 139 47C141 52 137 55 134 51C131 46 127 42 121 39C114 34 108 31 102 28C98 25 94 24 90 24C86 24 82 25 78 28C72 31 66 34 59 39C53 42 49 46 46 51C43 55 39 52 41 47Z" fill="#7FAFC7" opacity=".55" transform="translate(0 2.2)"/>
+  <path d="M41 47C43 38 51 32 59 29C67 22 78 16 90 16C102 16 113 22 121 29C129 32 137 38 139 47C141 52 137 55 134 51C131 46 127 42 121 39C114 34 108 31 102 28C98 25 94 24 90 24C86 24 82 25 78 28C72 31 66 34 59 39C53 42 49 46 46 51C43 55 39 52 41 47Z" fill="url(#door-snow)"/>
+  <path d="M24 65C23 58 30 51 41 47C44 48 42 52 38 54C33 57 31 61 30 66C28 70 24 70 24 65Z" fill="#8CB8CE" opacity=".5" transform="translate(0 1.5)"/>
+  <path d="M24 65C23 58 30 51 41 47C44 48 42 52 38 54C33 57 31 61 30 66C28 70 24 70 24 65Z" fill="url(#door-snow)"/>
+  <path d="M156 65C157 58 150 51 139 47C136 48 138 52 142 54C147 57 149 61 150 66C152 70 156 70 156 65Z" fill="#8CB8CE" opacity=".5" transform="translate(0 1.5)"/>
+  <path d="M156 65C157 58 150 51 139 47C136 48 138 52 142 54C147 57 149 61 150 66C152 70 156 70 156 65Z" fill="url(#door-snow)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M53 34C62 27 74 21 86 19.5 M97 19.5C107 21 116 25 123 31" stroke="#FFFFFF" stroke-width="1.7" opacity=".85"/>
+    <path d="M45 43C47 40 49 37 52 35 M131 36C134 38 136 41 137 44" stroke="#B9D8E9" stroke-width="1" opacity=".7"/>
+    <path d="M28 63C29 59 32 56 36 54 M149 56C152 57 153 60 153 63" stroke="#FFFFFF" stroke-width="1.1" opacity=".8"/>
+  </g>
+
+  <!-- Fairy light wire around the frame -->
+  <path d="M25 308C20 303 19 283 20 272C22 263 21 254 21 245C20 236 18 228 19 219C20 210 23 201 22 192C22 183 19 174 20 165C21 156 23 148 22 139C21 130 20 121 21 112C23 102 24 95 27 89C31 80 35 73 39 69C44 62 50 55 56 51C66 44 78 36 90 33C102 36 114 44 124 51C130 55 136 62 141 69C145 73 150 81 153 89C156 95 158 102 159 112C160 121 159 130 158 139C157 148 159 156 160 165C161 174 158 183 158 192C157 201 160 210 161 219C162 228 160 236 159 245C158 254 158 263 160 272C161 283 160 303 155 308" fill="none" stroke="#143026" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M25 308C20 303 19 283 20 272C22 263 21 254 21 245C20 236 18 228 19 219C20 210 23 201 22 192C22 183 19 174 20 165C21 156 23 148 22 139C21 130 20 121 21 112C23 102 24 95 27 89C31 80 35 73 39 69C44 62 50 55 56 51C66 44 78 36 90 33C102 36 114 44 124 51C130 55 136 62 141 69C145 73 150 81 153 89C156 95 158 102 159 112C160 121 159 130 158 139C157 148 159 156 160 165C161 174 158 183 158 192C157 201 160 210 161 219C162 228 160 236 159 245C158 254 158 263 160 272C161 283 160 303 155 308" fill="none" stroke="#6E8C67" stroke-width=".55" stroke-dasharray="2 5" stroke-linecap="round" opacity=".65"/>
+
+  <!-- Warm fairy light bulbs -->
+  <use href="#door-bulb" x="25" y="299"/><use href="#door-bulb" x="20" y="272"/><use href="#door-bulb" x="21" y="245"/>
+  <use href="#door-bulb" x="19" y="219"/><use href="#door-bulb" x="22" y="192"/><use href="#door-bulb" x="20" y="165"/>
+  <use href="#door-bulb" x="22" y="139"/><use href="#door-bulb" x="21" y="112"/><use href="#door-bulb" x="27" y="89"/>
+  <use href="#door-bulb" x="39" y="69"/><use href="#door-bulb" x="56" y="51"/>
+  <use href="#door-bulb" x="124" y="51"/><use href="#door-bulb" x="141" y="69"/><use href="#door-bulb" x="153" y="89"/>
+  <use href="#door-bulb" x="159" y="112"/><use href="#door-bulb" x="158" y="139"/><use href="#door-bulb" x="160" y="165"/>
+  <use href="#door-bulb" x="158" y="192"/><use href="#door-bulb" x="161" y="219"/><use href="#door-bulb" x="159" y="245"/>
+  <use href="#door-bulb" x="160" y="272"/><use href="#door-bulb" x="155" y="299"/>
+
+  <!-- Star light at the crown -->
+  <circle cx="90" cy="33" r="12" fill="url(#door-bulb-halo)"/>
+  <use href="#door-star4" transform="translate(90 33) scale(1.45)" fill="#FFE6A6"/>
+  <circle cx="90" cy="33" r="1.4" fill="#FFFBE8"/>
+
+  <!-- Threshold, amber light spill and soft snow drift -->
+  <ellipse cx="90" cy="331" rx="82" ry="8" fill="#06161A" opacity=".42" filter="url(#door-glow)"/>
+  <rect x="18" y="313" width="144" height="15" rx="4" fill="url(#door-step)"/>
+  <path d="M24 314.5H156" fill="none" stroke="#B1815C" stroke-width=".9" opacity=".45" stroke-linecap="round"/>
+  <ellipse cx="90" cy="316" rx="64" ry="9" fill="#FFC35F" opacity=".82" filter="url(#door-glow)"/>
+  <path d="M34 311.8H146" fill="none" stroke="#FFBF5E" stroke-width="4.5" stroke-linecap="round" filter="url(#door-glow)"/>
+  <path d="M36 311.5H144" fill="none" stroke="#FFF3C8" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M8 324C10 318 17 314 28 312C38 310 48 312 56 315C66 318 78 317 90 317C102 317 114 318 124 315C132 312 142 310 152 312C163 314 170 318 172 324C173 329 168 333 160 334C132 337 48 337 20 334C12 333 7 329 8 324Z" fill="url(#door-snow)"/>
+  <path d="M8 324C10 318 17 314 28 312C38 310 48 312 56 315C66 318 78 317 90 317C102 317 114 318 124 315C132 312 142 310 152 312C163 314 170 318 172 324C173 329 168 333 160 334C132 337 48 337 20 334C12 333 7 329 8 324Z" fill="url(#door-spill)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M16 322C23 318 33 315 44 315 M136 315C147 315 157 318 164 322" stroke="#FFFFFF" stroke-width="1.5" opacity=".8"/>
+    <path d="M22 328C36 324 48 327 62 325 M124 325C136 327 148 324 159 327" stroke="#9EC6DD" stroke-width="1.1" opacity=".6"/>
+    <path d="M68 321C76 319 84 320 92 320C100 320 107 319 114 321" stroke="#FFF6D8" stroke-width="1.3" opacity=".8"/>
+    <path d="M32 332C52 334 74 333 92 334C112 334 132 333 150 331" stroke="#A9CCDF" stroke-width="1.1" opacity=".55"/>
+  </g>
+  <g fill="#FFFFFF" opacity=".85">
+    <circle cx="34" cy="318" r="1.1"/><circle cx="150" cy="317.5" r="1.1"/><circle cx="27" cy="325" r=".8"/><circle cx="157" cy="324" r=".8"/>
+  </g>
+
+  <!-- Tiny sparkles -->
+  <use href="#door-star4" transform="translate(90 8.5) scale(.7)" fill="#FFE9B0" opacity=".85"/>
+  <use href="#door-star4" transform="translate(32 29) scale(.75)" fill="#FFF4D2" opacity=".85"/>
+  <use href="#door-star4" transform="translate(147 31) scale(.6)" fill="#FFF4D2" opacity=".8"/>
+  <use href="#door-star4" transform="translate(11.5 101) scale(.55)" fill="#FFE0A0" opacity=".8"/>
+  <use href="#door-star4" transform="translate(168.5 103) scale(.55)" fill="#FFE0A0" opacity=".75"/>
+  <use href="#door-star4" transform="translate(12 147) scale(.85)" fill="#FFF1C8" opacity=".85"/>
+  <use href="#door-star4" transform="translate(168 150) scale(.7)" fill="#FFF1C8" opacity=".8"/>
+  <use href="#door-star4" transform="translate(13 203) scale(.5)" fill="#FFE0A0" opacity=".7"/>
+  <use href="#door-star4" transform="translate(168 206) scale(.55)" fill="#FFE0A0" opacity=".7"/>
+  <use href="#door-star4" transform="translate(61 59) scale(.55)" fill="#FFF2C8" opacity=".8"/>
+  <use href="#door-star4" transform="translate(118 59) scale(.55)" fill="#FFF2C8" opacity=".8"/>
+  <use href="#door-star4" transform="translate(52 136) scale(.6)" fill="#FFE5AA" opacity=".7"/>
+  <use href="#door-star4" transform="translate(128 136) scale(.55)" fill="#FFE5AA" opacity=".7"/>
+  <g fill="#FFE9B5" opacity=".7">
+    <circle cx="21" cy="37" r="1"/><circle cx="160" cy="42" r=".9"/><circle cx="9" cy="124" r=".9"/><circle cx="171" cy="128" r=".8"/>
+    <circle cx="169" cy="239" r=".9"/><circle cx="10" cy="263" r=".8"/><circle cx="48" cy="18" r=".8"/><circle cx="133" cy="19" r=".9"/>
+  </g>
+</svg>

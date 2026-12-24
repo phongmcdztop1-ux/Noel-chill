@@ -5,6 +5,7 @@ use crate::{
     util,
 };
 use gloo_timers::callback::Interval;
+use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::{prelude::*, JsCast};
 use wasm_bindgen_futures::JsFuture;
@@ -509,6 +510,10 @@ pub struct PlayerProps {
     pub blocked: UseStateHandle<bool>,
     pub content: Rc<Content>,
     pub toast: Callback<String>,
+    /// Shared with Room: set while stepping outside so the garden keeps the
+    /// music playing instead of the player cleanup pausing it on unmount.
+    #[prop_or_default]
+    pub keep_audio: Rc<RefCell<bool>>,
 }
 
 #[function_component]
@@ -550,6 +555,7 @@ pub fn Player(props: &PlayerProps) -> Html {
     let cover_failed = use_state_eq(|| false);
     let cover_attempt = use_state_eq(|| 0_u32);
     let configured_source = use_mut_ref(|| props.content.music_src.clone());
+    let first_content_effect = use_mut_ref(|| true);
     *configured_source.borrow_mut() = props.content.music_src.clone();
 
     {
@@ -565,6 +571,7 @@ pub fn Player(props: &PlayerProps) -> Html {
         let configured_source = configured_source.clone();
         let settings_ref = settings_ref.clone();
         let playlist_ref = playlist_ref.clone();
+        let keep_audio = props.keep_audio.clone();
         use_effect_with((), move |_| {
             *alive.borrow_mut() = true;
             let audio = audio_ref.cast::<HtmlAudioElement>();
@@ -686,6 +693,7 @@ pub fn Player(props: &PlayerProps) -> Html {
                         }
                     }
                 }
+                let keep = *keep_audio.borrow();
                 if let Some(a) = audio {
                     for (event, listener) in listeners {
                         let _ = a.remove_event_listener_with_callback(
@@ -693,13 +701,17 @@ pub fn Player(props: &PlayerProps) -> Html {
                             listener.as_ref().unchecked_ref(),
                         );
                     }
-                    let _ = a.pause();
-                    // Release local media before revoking its URL; the next visit starts from configured music.
-                    a.set_src(&configured_source.borrow());
-                    a.load();
+                    if !keep {
+                        let _ = a.pause();
+                        // Release local media before revoking its URL; the next visit starts from configured music.
+                        a.set_src(&configured_source.borrow());
+                        a.load();
+                    }
                 }
-                if let Some(url) = object_url.borrow_mut().take() {
-                    let _ = Url::revoke_object_url(&url);
+                if !keep {
+                    if let Some(url) = object_url.borrow_mut().take() {
+                        let _ = Url::revoke_object_url(&url);
+                    }
                 }
             }
         });
@@ -717,6 +729,7 @@ pub fn Player(props: &PlayerProps) -> Html {
         let object_url = object_url.clone();
         let generation = generation.clone();
         let content = props.content.clone();
+        let first_content_effect = first_content_effect.clone();
         use_effect_with(
             (
                 content.music_src.clone(),
@@ -727,6 +740,28 @@ pub fn Player(props: &PlayerProps) -> Html {
             move |_| {
                 custom.set(false);
                 if let Some(audio) = audio_ref.cast::<HtmlAudioElement>() {
+                    // Returning from the garden remounts the player: a local file may
+                    // still be playing from its blob URL. Keep it going on that first
+                    // run only; later content edits (settings, another file) replace it.
+                    let first = *first_content_effect.borrow();
+                    *first_content_effect.borrow_mut() = false;
+                    let current_src = audio.get_attribute("src").unwrap_or_default();
+                    if first
+                        && current_src.starts_with("blob:")
+                        && !audio.paused()
+                        && audio.error().is_none()
+                    {
+                        custom.set(true);
+                        name.set(
+                            audio
+                                .get_attribute("data-local-name")
+                                .unwrap_or_else(|| "Bài hát từ máy bạn".into()),
+                        );
+                        artist.set("Bài hát từ máy bạn".into());
+                        lines.set(Rc::new(vec![]));
+                        offset.set(0.0);
+                        return;
+                    }
                     if audio.get_attribute("src").as_deref() != Some(content.music_src.as_str()) {
                         let _ = audio.pause();
                         audio.set_src(&content.music_src);
@@ -819,13 +854,14 @@ pub fn Player(props: &PlayerProps) -> Html {
                 let _ = Url::revoke_object_url(&old);
             }
             *generation.borrow_mut() += 1;
-            name.set(
-                file.name()
-                    .rsplit_once('.')
-                    .map(|p| p.0)
-                    .unwrap_or(&file.name())
-                    .replace(['_', '-'], " "),
-            );
+            let local_name = file
+                .name()
+                .rsplit_once('.')
+                .map(|p| p.0)
+                .unwrap_or(&file.name())
+                .replace(['_', '-'], " ");
+            let _ = audio.set_attribute("data-local-name", &local_name);
+            name.set(local_name);
             artist.set("Bài hát từ máy bạn".into());
             custom.set(true);
             current.set(0.0);

@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { launch, delay } from './cdp.mjs';
+import { finishStory } from './story.mjs';
+
+const out = './artifacts';
+mkdirSync(out, { recursive: true });
+const api = await launch();
+const checks = [];
+const KEY = 'noel-room-decor-v1';
+const dec = expr => `(() => { const d = document.querySelector('room-decorator'); return ${expr}; })()`;
+
+async function enterRoom() {
+  await finishStory(api);
+  const gift = await api.center('#open-gift');
+  await api.mouse('mousePressed', gift.x, gift.y, { button: 'left', clickCount: 1 });
+  await delay(1750);
+  await api.mouse('mouseReleased', gift.x, gift.y, { button: 'left', clickCount: 1 });
+  await api.until('!!document.querySelector("#room") && !!document.querySelector("#decor-room-open")', 12000);
+  await delay(220);
+}
+
+async function reloadRoom() {
+  await api.reload();
+  await api.until('document.documentElement.dataset.appReady === "true"', 20000);
+  await enterRoom();
+}
+
+async function openEditor() {
+  await api.click('#decor-room-open');
+  await api.until('document.getElementById("room-decor-dialog")?.open === true', 6000);
+  await delay(140);
+}
+
+async function check(name, expression, timeout = 8000) {
+  const started = Date.now();
+  let ok = false;
+  while (Date.now() - started < timeout) {
+    try { if (await api.eval(expression)) { ok = true; break; } } catch { /* still settling */ }
+    await delay(90);
+  }
+  assert.ok(ok, name);
+  checks.push(name);
+  console.log('PASS', name);
+}
+
+try {
+  await api.viewport(1440, 900);
+  await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8081/');
+  await api.until('document.documentElement.dataset.appReady === "true"', 20000);
+  await api.eval(`localStorage.removeItem(${JSON.stringify(KEY)})`);
+  await reloadRoom();
+
+  await check('Room keeps the tree button and adds a 44px decorator door button', `(() => { const d = document.getElementById('decor-room-open'), t = document.getElementById('decor-open'), live = document.getElementById('room-decor-live'); if (!d || !t || !live) return false; const r = d.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && !document.querySelector('#room-decor-live .room-decor-live-item') && live.dataset.count === '0' && !!document.querySelector('room-decorator'); })()`);
+  await check('Live decor layer stays behind room content and ignores pointers', `(() => { const live = document.getElementById('room-decor-live'); if (!live) return false; const s = getComputedStyle(live); const z = Number(s.zIndex); const content = document.querySelector('.room-content') || document.querySelector('.room-heading'); const cz = content ? Number(getComputedStyle(content).zIndex) : NaN; return (s.pointerEvents === 'none' || Number(s.opacity) === 0) && (s.zIndex === 'auto' || Number.isNaN(z) || Number.isNaN(cz) || z <= cz); })()`);
+
+  await openEditor();
+  await check('Decorator opens as a modal dialog with 220 models and 5 category filters', dec(`d.dialog.open && d.dialog.dataset.ready === '1' && d.querySelectorAll('.room-decor-model').length === 220 && d.querySelectorAll('.room-decor-cat').length === 6 && document.getElementById('room-decor-model-count').textContent.includes('220') && document.getElementById('room-decor-catalog-grid').querySelectorAll('svg').length === 220`));
+  await check('Catalog model cards are real 44px+ buttons with names and inline SVG art', dec(`(() => { const b = [...d.querySelectorAll('.room-decor-model')]; const sizes = b.map(x => x.getBoundingClientRect()); return b.every((x, i) => x.tagName === 'BUTTON' && x.querySelector('svg') && x.querySelector('.room-decor-model-name').textContent.trim().length >= 2 && sizes[i].width >= 44 && sizes[i].height >= 44) && new Set(b.map(x => x.dataset.modelId)).size === 220; })()`));
+  await check('Catalog has no interactive or external content inside its SVG art', dec(`(() => { const svgs = [...d.querySelectorAll('.room-decor-model svg')]; return svgs.every(s => !s.querySelector('script,foreignObject,image,a[href],use[href^="http"]') && ![...s.querySelectorAll('*')].some(n => [...n.attributes].some(a => /^on/i.test(a.name) || /^https?:/i.test(a.value) && a.name !== 'xmlns'))); })()`));
+  await api.shot(`${out}/room-decor-desktop.png`);
+
+  // Filtering and search
+  await api.click('.room-decor-cat[data-category="festive"]');
+  await check('Category chip filters to 44 festive models', dec(`(() => { const vis = [...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden); return vis.length === 44 && vis.every(x => d.byId.get(x.dataset.modelId).category === 'festive') && d.querySelector('.room-decor-cat[data-category="festive"]').getAttribute('aria-pressed') === 'true' && document.getElementById('room-decor-model-count').textContent.includes('44 / 220'); })()`));
+  await api.eval(`(() => { const s = document.getElementById('room-decor-search'); s.value = 'thông'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  const searchCount = await api.eval(dec(`[...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden).length`));
+  assert.ok(searchCount > 0 && searchCount < 44, `search narrowed to ${searchCount}`);
+  await check('Search narrows the catalog and reports the matching count', dec(`(() => { const vis = [...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden); return vis.length === ${searchCount} && vis.every(x => x.querySelector('.room-decor-model-name')) && document.getElementById('room-decor-model-count').textContent === '${searchCount} / 220 mẫu'; })()`));
+  checks.push(`Search for “thông” inside festive returns ${searchCount} models`);
+  console.log('PASS', checks.at(-1));
+  await api.eval(`(() => { const s = document.getElementById('room-decor-search'); s.value = 'zzzz không có'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await check('Empty search result explains itself without hiding the dialog', dec(`(() => { const vis = [...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden); const empty = document.getElementById('room-decor-catalog-empty'); return vis.length === 0 && !empty.hidden && empty.offsetParent !== null && d.dialog.open; })()`));
+  await api.eval(`(() => { const s = document.getElementById('room-decor-search'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.room-decor-cat[data-category="all"]').click(); })()`);
+  await check('Clearing search and category restores all 220 models', dec(`[...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden).length === 220 && d.querySelector('.room-decor-cat[data-category="all"]').getAttribute('aria-pressed') === 'true'`));
+
+  // Add, select, tools
+  await api.click('.room-decor-model[data-model-id]');
+  await check('Clicking a model places it in the draft stage and selects it', dec(`d.draft.length === 1 && d.dialog.dataset.items === '1' && document.getElementById('room-decor-placed').textContent.includes('1 món') && !!d.querySelector('.room-decor-placed-item.is-selected') && document.getElementById('room-decor-selected-name').textContent === d.byId.get(d.draft[0].id).name && !document.getElementById('room-decor-scale-up').disabled`));
+  await check('Placed item is a 44px+ button showing the model art inside the room canvas', dec(`(() => { const el = d.querySelector('.room-decor-placed-item.is-selected'); const r = el.getBoundingClientRect(), c = d.canvasEl.getBoundingClientRect(); return el.tagName === 'BUTTON' && el.querySelector('svg') && r.width >= 44 && r.height >= 44 && r.left >= c.left - 2 && r.right <= c.right + 2 && r.top >= c.top - 2 && r.bottom <= c.bottom + 2; })()`));
+  const itemSize = await api.eval(dec(`(() => { const el = d.querySelector('.room-decor-placed-item.is-selected'); const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; })()`));
+
+  await api.click('#room-decor-scale-up');
+  await check('Scale tool grows the selected item', dec(`Math.abs(d.draft[0].scale - 1.12) < 0.001 && d.querySelector('.room-decor-placed-item.is-selected').getBoundingClientRect().width > ${itemSize.w + 1}`));
+  await api.click('#room-decor-rotate-right');
+  await check('Rotate tool turns the selected item by 15°', dec(`d.draft[0].rotation === 15 && d.querySelector('.room-decor-placed-item.is-selected').style.transform.includes('rotate(15deg)')`));
+  await api.click('#room-decor-flip');
+  await check('Flip tool mirrors the item', dec(`d.draft[0].flip === true && d.querySelector('.room-decor-placed-item.is-selected').style.transform.includes('scaleX(-1)')`));
+  const layerBefore = await api.eval(dec(`d.draft[0].layer`));
+  await api.click('#room-decor-layer');
+  await check('Layer tool switches the item between back and front', dec(`d.draft[0].layer === '${layerBefore === 'front' ? 'back' : 'front'}' && d.querySelector('.room-decor-placed-item.is-selected').style.zIndex === '${layerBefore === 'front' ? 10 : 30}'`));
+
+  // Drag
+  const before = await api.eval(dec(`({ x: d.draft[0].x, y: d.draft[0].y })`));
+  const box = await api.eval(dec(`(() => { const r = d.querySelector('.room-decor-placed-item.is-selected').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`));
+  await api.mouse('mouseMoved', box.x, box.y);
+  await api.mouse('mousePressed', box.x, box.y, { button: 'left', clickCount: 1, buttons: 1 });
+  await api.mouse('mouseMoved', box.x + 46, box.y + 24, { buttons: 1 });
+  await delay(60);
+  await api.mouse('mouseMoved', box.x + 92, box.y + 48, { buttons: 1 });
+  await delay(60);
+  await api.mouse('mouseReleased', box.x + 92, box.y + 48, { button: 'left', clickCount: 1 });
+  await delay(80);
+  const after = await api.eval(dec(`({ x: d.draft[0].x, y: d.draft[0].y, drag: d.drag })`));
+  assert.ok(Math.abs(after.x - before.x) > 3 && Math.abs(after.y - before.y) > 1.5 && after.drag === null, `drag ${JSON.stringify({ before, after })}`);
+  checks.push(`Pointer drag moves the placed item and releases cleanly (${before.x},${before.y} → ${after.x},${after.y})`);
+  console.log('PASS', checks.at(-1));
+
+  // Keyboard on stage
+  const kbBefore = await api.eval(dec(`({ x: d.draft[0].x, y: d.draft[0].y, s: d.draft[0].scale, r: d.draft[0].rotation })`));
+  await api.eval(dec(`(() => { const b = d.querySelector('.room-decor-placed-item.is-selected'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true, cancelable: true })); })()`));
+  await check('Keyboard arrows, Shift+arrow, + and [ nudge, resize and rotate the selection', dec(`(() => { const i = d.draft[0]; return Math.abs(i.x - (${kbBefore.x} - 1)) < 0.001 && Math.abs(i.y - (${kbBefore.y} - 3)) < 0.001 && Math.abs(i.scale - (${kbBefore.s} + 0.12)) < 0.001 && i.rotation === ${kbBefore.r} - 15; })()`));
+
+  // Duplicate, delete
+  await api.click('#room-decor-duplicate');
+  await check('Duplicate adds a selected copy and Delete removes it', dec(`d.draft.length === 2 && d.selectedUid === d.draft[1].uid && d.querySelectorAll('.room-decor-placed-item').length === 2`));
+  await api.click('#room-decor-delete');
+  await check('Delete tool removes the selected item and disables selection tools', dec(`d.draft.length === 1 && d.selectedUid === null && document.getElementById('room-decor-scale-up').disabled && document.getElementById('room-decor-delete').disabled && d.querySelectorAll('.room-decor-placed-item.is-selected').length === 0`));
+
+  // Presets and clear
+  await api.click('.room-decor-preset[data-preset="cozy"]');
+  await check('Cozy preset lays out 12 distinct models on the stage', dec(`d.draft.length === 12 && new Set(d.draft.map(i => i.id)).size === 12 && d.dialog.dataset.items === '12' && d.querySelectorAll('.room-decor-placed-item').length === 12 && document.getElementById('room-decor-status').textContent.includes('Ấm cúng')`));
+  await check('Preset items remain inside the stage bounds and do not overlap completely', dec(`(() => { const items = [...d.querySelectorAll('.room-decor-placed-item')]; const c = d.canvasEl.getBoundingClientRect(); return items.every(el => { const r = el.getBoundingClientRect(); return r.left >= c.left - 4 && r.right <= c.right + 4 && r.top >= c.top - 4 && r.bottom <= c.bottom + 4; }) && new Set(items.map(el => el.style.left + '|' + el.style.top)).size === 12; })()`));
+  await api.shot(`${out}/room-decor-preset.png`);
+
+  // Save cozy preset → live layer
+  await api.click('#room-decor-save');
+  await check('Save closes the dialog and applies the 12 saved items to the room behind it', `(() => { const d = document.querySelector('room-decorator'); const saved = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})); const live = [...document.querySelectorAll('#room-decor-live .room-decor-live-item')]; return d.dialog.open === false && saved.version === 1 && saved.items.length === 12 && live.length === 12 && document.getElementById('room-decor-live').dataset.count === '12' && live.every(el => el.dataset.itemId && el.querySelector('svg') && getComputedStyle(el).position === 'absolute'); })()`);
+  await check('Saved live items are decorative only and never block the room controls', `(() => { const live = document.getElementById('room-decor-live'); return getComputedStyle(live).pointerEvents === 'none' && [...live.children].every(el => el.getAttribute('aria-hidden') === 'true' && getComputedStyle(el).pointerEvents === 'none') && !!document.getElementById('decor-room-open') && !!document.getElementById('open-outdoor'); })()`);
+  await api.shot(`${out}/room-decor-live.png`);
+
+  // Reopen: draft starts from saved; clear + minimal preset + blocked storage
+  await openEditor();
+  await check('Reopening the editor loads the saved 12 items as the draft', dec(`d.draft.length === 12 && d.selectedUid === null && d.dialog.dataset.items === '12' && d.querySelectorAll('.room-decor-placed-item').length === 12`));
+  await api.click('#room-decor-clear');
+  await check('Clear removes every draft item and disables Clear', dec(`d.draft.length === 0 && document.getElementById('room-decor-clear').disabled && d.querySelectorAll('.room-decor-placed-item').length === 0 && d.dialog.dataset.items === '0'`));
+  await api.click('.room-decor-preset[data-preset="minimal"]');
+  await check('Minimal preset lays out 7 models', dec(`d.draft.length === 7 && new Set(d.draft.map(i => i.id)).size === 7 && document.getElementById('room-decor-status').textContent.includes('Tối giản')`));
+
+  // Close without saving discards draft
+  await api.click('#room-decor-close');
+  await check('Closing without saving discards the draft and keeps the saved room', dec(`!d.dialog.open && d.draft.length === 12 && document.querySelectorAll('#room-decor-live .room-decor-live-item').length === 12 && JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})).items.length === 12`));
+
+  // Persistence across reload
+  await reloadRoom();
+  await check('Saved layout survives a full page reload', `document.querySelectorAll('#room-decor-live .room-decor-live-item').length === 12 && document.getElementById('room-decor-live').dataset.count === '12'`);
+
+  // Blocked storage honesty
+  await openEditor();
+  await api.eval(`window.__decorSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === ${JSON.stringify(KEY)}) throw new DOMException('blocked', 'SecurityError'); return window.__decorSetItem.call(this, k, v); };`);
+  await api.click('.room-decor-preset[data-preset="festive"]');
+  await api.click('#room-decor-save');
+  await check('Blocked storage still applies the 14-item festive layout for this visit and says so', `(() => { const d = document.querySelector('room-decorator'); return !d.dialog.open && d.dialog.dataset.stored === '0' && d.saved.length === 14 && document.querySelectorAll('#room-decor-live .room-decor-live-item').length === 14 && JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})).items.length === 12 && document.getElementById('room-decor-storage-note').textContent.includes('chặn lưu') && document.getElementById('room-decor-storage-note').textContent.includes('chỉ giữ trong lần xem này'); })()`);
+  await openEditor();
+  await check('Editor reopens on the session-only draft after blocked storage', dec(`d.dialog.open && d.draft.length === 14 && document.getElementById('room-decor-placed').textContent.includes('14 món')`));
+  await api.click('#room-decor-close');
+  await api.eval(`Storage.prototype.setItem = window.__decorSetItem; delete window.__decorSetItem;`);
+
+  // Corrupt and hostile stored data
+  await api.eval(`localStorage.setItem(${JSON.stringify(KEY)}, '{not json')`);
+  await reloadRoom();
+  await check('Corrupt saved layout falls back to an empty room decor layer', `document.querySelectorAll('#room-decor-live .room-decor-live-item').length === 0 && document.getElementById('room-decor-live').dataset.count === '0'`);
+  await openEditor();
+  await check('Editor opens cleanly after corrupt data', dec(`d.dialog.open && d.draft.length === 0`));
+  await api.click('#room-decor-close');
+
+  const firstModel = await api.eval(dec(`d.byId.keys().next().value`));
+  const hostile = JSON.stringify({ version: 1, items: [
+    { id: 'not-a-real-model', x: 10, y: 10 },
+    null, 42, { id: '../../etc', x: 1 },
+    { uid: 'ok-1', id: firstModel, x: 999, y: -50, scale: 99, rotation: 725, flip: true, layer: 'front' },
+    { uid: 'ok-1', id: firstModel, x: 'abc', y: 50, scale: 'x', rotation: 'x', layer: 'weird' },
+  ] });
+  await api.eval(`localStorage.setItem(${JSON.stringify(KEY)}, ${JSON.stringify(hostile)})`);
+  await reloadRoom();
+  const sanitized = await api.eval(`(() => { const items = [...document.querySelectorAll('#room-decor-live .room-decor-live-item')]; const styles = items.map(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, zIndex: el.style.zIndex, transform: el.style.transform, id: el.dataset.itemId })); const d = document.querySelector('room-decorator'); return { count: items.length, styles, saved: d.saved, draft: d.draft }; })()`);
+  assert.equal(sanitized.count, 2, JSON.stringify(sanitized));
+  assert.deepEqual(sanitized.styles[0], { left: '100%', top: '0%', width: '15.36%', zIndex: '30', transform: 'translate(-50%, -50%) rotate(5deg) scaleX(-1)', id: firstModel });
+  assert.equal(sanitized.styles[1].left, '50%');
+  assert.equal(sanitized.styles[1].top, '50%');
+  assert.ok(sanitized.saved.every(i => i.id === firstModel));
+  assert.ok(sanitized.styles.every(s => !/url\(|javascript:/i.test(s.transform + s.id)));
+  checks.push('Hostile/corrupt stored layouts are sanitized: unknown ids dropped, coordinates and scale clamped, duplicate uids fixed');
+  console.log('PASS', checks.at(-1));
+
+  // Remove the hostile layout for responsive passes
+  await api.eval(`localStorage.removeItem(${JSON.stringify(KEY)})`);
+  await reloadRoom();
+
+  // Responsive dialog
+  for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390]]) {
+    await api.viewport(width, height, width < 600);
+    await delay(180);
+    await openEditor();
+    const metrics = await api.eval(`(() => { const dlg = document.getElementById('room-decor-dialog'); const r = dlg.getBoundingClientRect(); const save = document.getElementById('room-decor-save').getBoundingClientRect(); const close = document.getElementById('room-decor-close').getBoundingClientRect(); const stage = document.querySelector('.room-decor-canvas').getBoundingClientRect(); const hint = document.querySelector('.room-decor-hint'); const model = document.querySelector('.room-decor-model:not([hidden])'); const m = model ? model.getBoundingClientRect() : null; dlg.querySelector('#room-decor-search').scrollIntoView({ block: 'nearest' }); const search = dlg.querySelector('#room-decor-search').getBoundingClientRect(); const cat = dlg.querySelector('.room-decor-cat').getBoundingClientRect(); const inside = box => box.left >= r.left - 1 && box.right <= r.right + 1 && box.top >= r.top - 1 && box.bottom <= r.bottom + 1; const scroller = [...dlg.querySelectorAll('*')].some(el => { const s = getComputedStyle(el); return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 2; }); return { open: dlg.open, r: { l: r.left, t: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom }, vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth, inViewport: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, save: inside(save), close: inside(close), stageW: stage.width, stageH: stage.height, model: m ? { w: m.width, h: m.height, inside: inside(m) } : null, search: inside(search), cat: inside(cat), scroller }; })()`);
+    assert.ok(metrics.open && metrics.inViewport, `dialog fits ${width}×${height}: ${JSON.stringify(metrics)}`);
+    assert.ok(metrics.docW <= width + 1, `no page overflow at ${width}×${height}: ${metrics.docW}`);
+    assert.ok(metrics.save && metrics.close && metrics.search && metrics.cat, `key controls inside dialog at ${width}×${height}: ${JSON.stringify(metrics)}`);
+    assert.ok(metrics.stageW >= 200 && metrics.stageH >= 120, `stage has usable size at ${width}×${height}: ${metrics.stageW}×${metrics.stageH}`);
+    assert.ok(metrics.model && metrics.model.w >= 44 && metrics.model.h >= 44 && metrics.model.inside, `catalog card fits and is 44px+ at ${width}×${height}: ${JSON.stringify(metrics.model)}`);
+    assert.ok(metrics.scroller, `dialog has a scrollable area at ${width}×${height}`);
+    checks.push(`Decorator dialog fits ${width}×${height} with accessible controls and a ${Math.round(metrics.stageW)}×${Math.round(metrics.stageH)} stage`);
+    console.log('PASS', checks.at(-1));
+    if (width <= 390 || height <= 390) await api.shot(`${out}/room-decor-${width}x${height}.png`);
+    // Ensure adding by tap works on this viewport.
+    await api.eval(`document.querySelector('.room-decor-cat[data-category="all"]').click()`);
+    await api.click('.room-decor-model:not([hidden])');
+    assert.ok(await api.eval(dec(`d.draft.length === 1 && !!d.querySelector('.room-decor-placed-item.is-selected')`)), `add model at ${width}×${height}`);
+    await api.click('#room-decor-close');
+    await api.until('!document.getElementById("room-decor-dialog").open');
+  }
+  await api.viewport(1440, 900);
+
+  assert.deepEqual(api.errors, [], `browser errors: ${JSON.stringify(api.errors)}`);
+  writeFileSync(`${out}/room-decor-report.json`, JSON.stringify({ complete: true, checks }, null, 2));
+  console.log(`PASS ${checks.length} room decorator checks; no runtime exceptions`);
+} finally {
+  await api.close();
+}

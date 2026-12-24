@@ -27,6 +27,14 @@ pub fn now() -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Scene changes (room, snowy garden, intro) always start at the top so the
+/// mobile flow never lands mid-page with its header and back button off screen.
+pub fn scroll_top() {
+    if let Some(w) = window() {
+        w.scroll_to_with_x_and_y(0.0, 0.0);
+    }
+}
+
 /// Full motion is the default so the story always feels alive. Only the explicit
 /// in-app toggle (`noel-motion-v1=reduce`, mirrored on `<html data-motion="reduce">`)
 /// slows animations down.

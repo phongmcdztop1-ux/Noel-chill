@@ -62,11 +62,18 @@ try{
   const signatures=layouts.map(s=>s.gifts.map(g=>g.hanger.map(v=>v.toFixed(1)).join(',')).join('|'));
   ok('All twelve tree forms have their own stable gift placements',new Set(signatures).size===12);
 
-  await api.viewport(1440,900);await delay(180);const large=await sample();
-  const aligned=large.gifts.every(g=>Math.abs(g.art[0]+g.art[2]/2-(large.layer[0]+g.hanger[0]))<.1
-    &&Math.abs(g.art[1]-(large.layer[1]+g.hanger[1]))<.1
-    &&Math.abs(g.line[0]-g.hanger[0])<.02&&Math.abs(g.line[1]-(g.hanger[1]+g.art[3]-6))<.02
-    &&Math.abs(g.line[2]-g.target[0])<.02&&Math.abs(g.line[3]-g.target[1])<.02);
+  await api.viewport(1440,900);
+  // The projected gift overlay follows the canvas's ResizeObserver; under load
+  // that can land a frame after the viewport change, so wait for alignment.
+  let large=null, aligned=false;
+  for(let attempt=0;attempt<30&&!aligned;attempt++){
+    await delay(100);
+    large=await sample();
+    aligned=large.gifts.length===6&&large.gifts.every(g=>Math.abs(g.art[0]+g.art[2]/2-(large.layer[0]+g.hanger[0]))<.1
+      &&Math.abs(g.art[1]-(large.layer[1]+g.hanger[1]))<.1
+      &&Math.abs(g.line[0]-g.hanger[0])<.02&&Math.abs(g.line[1]-(g.hanger[1]+g.art[3]-6))<.02
+      &&Math.abs(g.line[2]-g.target[0])<.02&&Math.abs(g.line[3]-g.target[1])<.02);
+  }
   ok('Large tree keeps each dangling gift on its projected branch and links its touch locator',aligned);
   await api.click('#tree-gift-0');await api.until('document.getElementById("wish-dialog").open');
   ok('Hanging room gift remains a working wish button',true);await api.key('Escape','Escape',27);

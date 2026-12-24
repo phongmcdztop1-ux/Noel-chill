@@ -34,12 +34,13 @@ try {
   await api.mouse('mouseReleased',gift.x,gift.y,{button:'left',clickCount:1});
   await api.until('!!document.querySelector("#room")');
   await check('Six accessible journey stars are available',`document.querySelectorAll('.journey-stars button').length===6`);
+  await check('Tiny note bar was removed while Tiny still talks',`!document.querySelector('.tiny-room-note') && !!document.querySelector('#tiny-room-message.sr-only') && document.querySelector('.room-footer .journey-stars')`);
   await api.click('.room-companion');
   await check('Tiny responds to a real click in the room',`document.querySelector('#tiny-room-message').textContent.includes('Nút trang trí')`);
   for(const [width,height] of [[320,568],[390,844],[844,390],[1440,900]]){
     await api.viewport(width,height,width<500);
-    const result=await api.eval(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,stars:[...document.querySelectorAll('.journey-stars button')].every(e=>e.getBoundingClientRect().width>=44),treeHeight:document.querySelector('#room .tree-canvas').getBoundingClientRect().height,treeClear:document.querySelector('.tiny-room-note').getBoundingClientRect().top>=document.querySelector('.room-composition').getBoundingClientRect().bottom})`);
-    assert.ok(result.scrollWidth<=width && result.stars && result.treeHeight>=130 && result.treeClear,JSON.stringify(result));layouts.push({width,height,...result});
+    const result=await api.eval(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,stars:[...document.querySelectorAll('.journey-stars button')].every(e=>e.getBoundingClientRect().width>=44),treeHeight:document.querySelector('#room .tree-canvas').getBoundingClientRect().height,footerClear:document.querySelector('.room-footer').getBoundingClientRect().top>=document.querySelector('.room-composition').getBoundingClientRect().bottom-1})`);
+    assert.ok(result.scrollWidth<=width && result.stars && result.treeHeight>=130 && result.footerClear,JSON.stringify(result));layouts.push({width,height,...result});
   }
   await api.viewport(390,844,true);
   for(let i=0;i<6;i++){

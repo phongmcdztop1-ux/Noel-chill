@@ -1,0 +1,1099 @@
+﻿/* ==========================================================================
+   Noël · Xưởng người tuyết (Snowman studio)
+   Scoped under `snowman-studio` / `.snowman-*` only — loaded after outdoor.css.
+   Everything lives inside the dark glass `.snowman-card`; no external assets.
+   ========================================================================== */
+
+snowman-studio {
+  --snowman-gold: #ffd98f;
+  --snowman-gold-light: #ffe9bd;
+  --snowman-mint: #8ce9d5;
+  --snowman-rose: #ffb3c7;
+  --snowman-ink: #eff7f8;
+  --snowman-muted: #a6c0c9;
+  --snowman-line: #cfe6ff33;
+  --snowman-ease: cubic-bezier(.2, .7, .25, 1);
+  display: block;
+  min-width: 0;
+  color: var(--snowman-ink);
+  font-family: var(--font, "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+snowman-studio .snowman-panel {
+  display: block;
+  min-width: 0;
+}
+
+/* The Rust card already renders the eyebrow, heading and helper copy. */
+snowman-studio .snowman-header {
+  display: none;
+}
+
+/* ---------- Layout --------------------------------------------------------- */
+
+snowman-studio .snowman-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(270px, .8fr);
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+
+snowman-studio .snowman-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* ---------- Stage: midnight → aurora toy theatre --------------------------- */
+
+snowman-studio .snowman-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  border-radius: 22px;
+  overflow: hidden;
+  background-color: #06182b;
+  background-image:
+    radial-gradient(ellipse 84% 64% at 14% 4%, #63f1d140 0%, transparent 58%),
+    radial-gradient(ellipse 68% 58% at 88% 10%, #9d86ff3b 0%, transparent 62%),
+    radial-gradient(ellipse 88% 54% at 50% 106%, #ffd08f30 0%, transparent 64%),
+    radial-gradient(ellipse 42% 36% at 72% 58%, #6fd8ff1f 0%, transparent 72%),
+    linear-gradient(163deg, #03101f 0%, #071e38 34%, #0c2c4f 62%, #12495d 88%, #0d3245 100%);
+  box-shadow:
+    0 0 0 1px #061422b3,
+    inset 0 0 0 1px #d9eeff2e,
+    inset 0 1px 0 #ffffff38,
+    0 20px 44px -22px #01060fde,
+    0 0 38px -16px #4bd8c552;
+}
+
+snowman-studio .snowman-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+snowman-studio .snowman-canvas:active,
+snowman-studio .snowman-canvas--dragging {
+  cursor: grabbing;
+}
+
+snowman-studio .snowman-canvas:focus-visible {
+  outline: 3px solid #ffe6b3;
+  outline-offset: -8px;
+}
+
+/* Shimmer/glow veil above the canvas but never interactive. */
+snowman-studio .snowman-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(112deg, transparent 36%, #e9fbff1c 46%, #d9fff561 50%, #e9fbff17 54%, transparent 64%),
+    radial-gradient(ellipse 64% 32% at 50% 100%, #62e6cf1f 0%, transparent 72%);
+  background-repeat: no-repeat;
+  background-size: 220% 100%, 100% 100%;
+  background-position: 130% 0, 0 0;
+  box-shadow:
+    inset 0 0 0 1px #e4f5ff36,
+    inset 0 1px 0 #ffffff4a,
+    inset 0 -24px 40px -22px #020b1894;
+  animation: snowman-sheen 7.5s ease-in-out infinite;
+}
+
+/* ---------- Snowfall ------------------------------------------------------- */
+
+snowman-studio .snowman-snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+snowman-studio .snowman-flake {
+  position: absolute;
+  top: -6%;
+  left: var(--snowman-x, 50%);
+  width: var(--snowman-size, 4px);
+  height: var(--snowman-size, 4px);
+  margin-left: calc(var(--snowman-size, 4px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ffffff 0%, #eefcff 52%, #bfefff 100%);
+  box-shadow: 0 0 6px #f2fdffd9, 0 0 12px #9fe8ff7a;
+  opacity: 0;
+  pointer-events: none;
+  animation: snowman-fall var(--snowman-duration, 9s) linear var(--snowman-delay, 0s) infinite;
+  will-change: top, transform, opacity;
+}
+
+@keyframes snowman-fall {
+  0% { top: -6%; transform: translateX(0); opacity: 0; }
+  9% { opacity: .92; }
+  46% { transform: translateX(12px); opacity: .8; }
+  78% { transform: translateX(-4px); opacity: .58; }
+  100% { top: 106%; transform: translateX(-10px); opacity: 0; }
+}
+
+/* ---------- Backend badge -------------------------------------------------- */
+
+snowman-studio .snowman-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 5px 11px 5px 9px;
+  border: 1px solid #cfe6ff4a;
+  border-radius: 999px;
+  background-color: #071a2ccc;
+  background-image: linear-gradient(112deg, transparent 34%, #ffffff29 49%, transparent 64%);
+  background-repeat: no-repeat;
+  background-size: 230% 100%;
+  background-position: 150% 0;
+  color: #e2f4f4;
+  font-family: inherit;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 #ffffff2b,
+    0 8px 20px -10px #01060fd9;
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  pointer-events: none;
+  animation: snowman-badge-shimmer 6.5s ease-in-out infinite;
+  transition:
+    border-color .25s var(--snowman-ease),
+    color .25s var(--snowman-ease),
+    background-color .25s var(--snowman-ease);
+}
+
+snowman-studio .snowman-badge::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #8ce9d5;
+  box-shadow: 0 0 8px #8ce9d5d9, 0 0 16px #8ce9d580;
+  animation: snowman-badge-pulse 2.6s ease-in-out infinite;
+}
+
+snowman-studio .snowman-badge[data-backend="webgl"] {
+  border-color: #8ce9d580;
+  background-color: #062226d9;
+  color: #e8fff9;
+}
+
+snowman-studio .snowman-badge[data-backend="webgl"]::before {
+  background-color: #7ff7d6;
+  box-shadow: 0 0 9px #7ff7d6e6, 0 0 18px #7ff7d68c;
+}
+
+snowman-studio .snowman-badge[data-backend="canvas2d"] {
+  border-color: #ffd98f73;
+  background-color: #142033d9;
+  color: #fff2d6;
+}
+
+snowman-studio .snowman-badge[data-backend="canvas2d"]::before {
+  background-color: #ffd98f;
+  box-shadow: 0 0 9px #ffd98fe6, 0 0 18px #ffd98f8c;
+}
+
+snowman-studio .snowman-badge[data-backend="none"] {
+  border-color: #ffc2d166;
+  background-color: #23182ad9;
+  color: #ffe4ea;
+}
+
+snowman-studio .snowman-badge[data-backend="none"]::before {
+  background-color: #ffb3c2;
+  box-shadow: 0 0 8px #ffb3c2cc;
+  animation: none;
+}
+
+@keyframes snowman-sheen {
+  0%, 16% { background-position: 130% 0, 0 0; }
+  52% { background-position: -40% 0, 0 0; }
+  84%, 100% { background-position: -130% 0, 0 0; }
+}
+
+@keyframes snowman-badge-shimmer {
+  0%, 32% { background-position: 150% 0; }
+  72%, 100% { background-position: -100% 0; }
+}
+
+@keyframes snowman-badge-pulse {
+  0%, 100% { opacity: .55; transform: scale(.82); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+/* ---------- Build progress & hint ------------------------------------------ */
+
+snowman-studio .snowman-progress-wrap {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px 9px;
+  border: 1px solid #cfe6ff24;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 60% 140% at 0% 0%, #8ce9d50f 0%, transparent 62%),
+    linear-gradient(180deg, #0c243ab8 0%, #071a2c9e 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff17,
+    0 10px 22px -16px #010712d9;
+}
+
+snowman-studio .snowman-progress {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #04111ddb;
+  box-shadow:
+    inset 0 1px 2px #0000008c,
+    0 0 0 1px #cfe6ff1c;
+}
+
+snowman-studio .snowman-progress-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f5c36b 0%, #ffe2a4 32%, #b8f5e0 68%, #7fe7d0 100%);
+  box-shadow: 0 0 12px #8ce9d580, inset 0 1px 0 #ffffff70;
+  transition: width .16s linear;
+}
+
+snowman-studio .snowman-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(100deg, transparent 20%, #ffffffa6 48%, transparent 76%);
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  background-position: 160% 0;
+  animation: snowman-progress-shimmer 1.6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes snowman-progress-shimmer {
+  from { background-position: 160% 0; }
+  to { background-position: -90% 0; }
+}
+
+snowman-studio .snowman-progress-text {
+  margin: 0;
+  color: #c9dee3;
+  font-size: .68rem;
+  line-height: 1.5;
+  letter-spacing: .012em;
+  font-variant-numeric: tabular-nums;
+}
+
+snowman-studio .snowman-hint {
+  margin: 0 2px;
+  padding-left: 9px;
+  border-left: 2px solid #8ce9d559;
+  color: var(--snowman-muted);
+  font-size: .68rem;
+  line-height: 1.6;
+  letter-spacing: .01em;
+}
+
+/* ---------- Controls column ------------------------------------------------ */
+
+snowman-studio .snowman-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  padding-right: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8ce9d566 transparent;
+}
+
+snowman-studio .snowman-controls::-webkit-scrollbar {
+  width: 6px;
+}
+
+snowman-studio .snowman-controls::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+snowman-studio .snowman-controls::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #8ce9d552;
+}
+
+snowman-studio .snowman-group {
+  min-width: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 10px 11px 11px;
+  border: 1px solid #cfe6ff2b;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 72% 96% at 100% 0%, #8ce9d512 0%, transparent 62%),
+    linear-gradient(166deg, #0d2439b8 0%, #081a2da6 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff1a,
+    0 10px 22px -18px #010712e6;
+  transition: border-color .25s var(--snowman-ease), box-shadow .25s var(--snowman-ease);
+}
+
+snowman-studio .snowman-group:focus-within {
+  border-color: #8ce9d55c;
+  box-shadow:
+    inset 0 1px 0 #ffffff1f,
+    0 10px 22px -18px #010712e6,
+    0 0 24px -14px #8ce9d566;
+}
+
+snowman-studio .snowman-group--extras {
+  background:
+    radial-gradient(ellipse 72% 96% at 100% 0%, #ffb3c714 0%, transparent 62%),
+    linear-gradient(166deg, #1b2038b8 0%, #131526a6 100%);
+}
+
+snowman-studio .snowman-group-title {
+  margin: 0;
+  padding: 0 4px;
+  color: #ffe2a8;
+  font-size: .63rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  text-shadow: 0 0 14px #ffd98f4d, 0 1px 0 #02081280;
+}
+
+snowman-studio .snowman-group-title::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background-color: #8ce9d5;
+  box-shadow: 0 0 8px #8ce9d5cc, 0 0 14px #8ce9d580;
+  vertical-align: middle;
+}
+
+snowman-studio .snowman-group--extras .snowman-group-title {
+  color: #ffd0dc;
+  text-shadow: 0 0 14px #ffb3c74d, 0 1px 0 #12081280;
+}
+
+snowman-studio .snowman-group--extras .snowman-group-title::before {
+  background-color: #ffb3c7;
+  box-shadow: 0 0 8px #ffb3c7cc, 0 0 14px #ffb3c780;
+}
+
+snowman-studio .snowman-group-note {
+  margin: 2px 0 8px;
+  color: #93aeb8;
+  font-size: .64rem;
+  line-height: 1.55;
+  letter-spacing: .01em;
+}
+
+/* ---------- Toy-pill options ----------------------------------------------- */
+
+snowman-studio .snowman-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+snowman-studio .snowman-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid #cfe6ff33;
+  border-radius: 999px;
+  background-color: #071a2c99;
+  color: #d8e7ea;
+  font-family: inherit;
+  font-size: .72rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .01em;
+  text-align: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff12,
+    0 4px 10px -8px #010712cc;
+  transition:
+    color .2s var(--snowman-ease),
+    border-color .2s var(--snowman-ease),
+    background-color .2s var(--snowman-ease),
+    box-shadow .2s var(--snowman-ease),
+    transform .18s var(--snowman-ease);
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+snowman-studio .snowman-option:hover {
+  border-color: #cfe6ff66;
+  background-color: #0d2740cc;
+  color: #f4fbfb;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff1f,
+    0 6px 14px -8px #010712e6,
+    0 0 16px -6px #8ce9d54d;
+}
+
+snowman-studio .snowman-option:active {
+  transform: translateY(0) scale(.97);
+}
+
+snowman-studio .snowman-option[aria-pressed="true"] {
+  border-color: #ffd98fd9;
+  background:
+    linear-gradient(140deg, #ffd98f38 0%, #ffe7b724 42%, #8ce9d52e 100%),
+    #0b2536f2;
+  color: #fff7e6;
+  font-weight: 600;
+  text-shadow: 0 0 12px #ffd98f66, 0 1px 1px #02081299;
+  box-shadow:
+    inset 0 0 0 1px #ffd98f4d,
+    inset 0 1px 0 #fff6d94d,
+    0 0 18px -4px #ffd98f66,
+    0 6px 16px -10px #010712e6;
+}
+
+snowman-studio .snowman-option[aria-pressed="true"]:hover {
+  border-color: #ffe6b3;
+  background:
+    linear-gradient(140deg, #ffd98f4d 0%, #ffe7b72e 42%, #8ce9d53d 100%),
+    #0d2b3ff5;
+  color: #fffdf6;
+  box-shadow:
+    inset 0 0 0 1px #ffd98f5c,
+    inset 0 1px 0 #fff6d959,
+    0 0 22px -4px #ffd98f80,
+    0 8px 18px -10px #010712e6;
+}
+
+/* Extras glow rose-gold instead of gold/mint. */
+snowman-studio .snowman-extra[aria-pressed="true"] {
+  border-color: #ffb3c7e6;
+  background:
+    linear-gradient(140deg, #ffc2d13d 0%, #ffd9b82e 46%, #ff9fb82b 100%),
+    #22182df2;
+  color: #fff1f4;
+  text-shadow: 0 0 12px #ff9fb866, 0 1px 1px #1a081399;
+  box-shadow:
+    inset 0 0 0 1px #ffc2d14d,
+    inset 0 1px 0 #fff0f44d,
+    0 0 18px -4px #ff9fb866,
+    0 6px 16px -10px #12040be6;
+}
+
+snowman-studio .snowman-extra[aria-pressed="true"]:hover {
+  border-color: #ffd3df;
+  background:
+    linear-gradient(140deg, #ffc2d152 0%, #ffd9b836 46%, #ff9fb83d 100%),
+    #2a1b33f5;
+  color: #fffafb;
+  box-shadow:
+    inset 0 0 0 1px #ffc2d15c,
+    inset 0 1px 0 #fff0f459,
+    0 0 22px -4px #ffb3c780,
+    0 8px 18px -10px #12040be6;
+}
+
+snowman-studio .snowman-option:focus-visible {
+  outline: 2px solid #ffe6b3;
+  outline-offset: 2px;
+  border-color: #ffe6b3;
+}
+
+/* ---------- Action buttons ------------------------------------------------- */
+
+snowman-studio .snowman-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+  margin-top: 1px;
+}
+
+snowman-studio .snowman-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid #cfe6ff3d;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, #ffffff1a 0%, transparent 46%),
+    linear-gradient(160deg, #0f2b43d9 0%, #0a1c30d9 100%);
+  color: #e4f1f3;
+  font-family: inherit;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .015em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 8px 18px -12px #010712e6;
+  transition:
+    transform .18s var(--snowman-ease),
+    border-color .2s var(--snowman-ease),
+    color .2s var(--snowman-ease),
+    box-shadow .2s var(--snowman-ease),
+    background-color .2s var(--snowman-ease);
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+snowman-studio .snowman-action:hover {
+  border-color: #8ce9d5a6;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff33,
+    0 12px 24px -14px #010712f2,
+    0 0 20px -8px #8ce9d566;
+}
+
+snowman-studio .snowman-action:active {
+  transform: translateY(1px) scale(.99);
+}
+
+snowman-studio .snowman-action--primary {
+  border-color: #ffd98fc7;
+  background:
+    linear-gradient(120deg, #ffb3a84d 0%, transparent 46%),
+    linear-gradient(140deg, #c34a67 0%, #9d3160 52%, #7a2a58 100%);
+  color: #fff8ee;
+  text-shadow: 0 1px 2px #360a1f99;
+  box-shadow:
+    inset 0 1px 0 #ffe8d159,
+    inset 0 0 0 1px #ffd98f38,
+    0 10px 22px -12px #360a1fcc,
+    0 0 22px -8px #ff9fb866;
+}
+
+snowman-studio .snowman-action--primary:hover {
+  border-color: #fff0c9;
+  background:
+    linear-gradient(120deg, #ffc4b859 0%, transparent 46%),
+    linear-gradient(140deg, #d25673 0%, #ab3769 52%, #872e60 100%);
+  color: #fffdf8;
+  box-shadow:
+    inset 0 1px 0 #fff0dd6b,
+    inset 0 0 0 1px #ffe6b34d,
+    0 14px 26px -12px #360a1fdd,
+    0 0 28px -6px #ff9fb880;
+}
+
+snowman-studio .snowman-action--accent {
+  border-color: #ffd98fb3;
+  background:
+    linear-gradient(140deg, #ffd98f24 0%, #8ce9d51c 100%),
+    linear-gradient(160deg, #10283bd9 0%, #081b2dd9 100%);
+  color: #fff1d0;
+  box-shadow:
+    inset 0 1px 0 #fff2d140,
+    inset 0 0 0 1px #8ce9d52e,
+    0 8px 20px -14px #010712f2,
+    0 0 18px -8px #ffd98f59;
+}
+
+snowman-studio .snowman-action--accent:hover {
+  border-color: #ffe9bd;
+  color: #fffaf0;
+  background:
+    linear-gradient(140deg, #ffd98f38 0%, #8ce9d52b 100%),
+    linear-gradient(160deg, #13324ad9 0%, #0a2238d9 100%);
+  box-shadow:
+    inset 0 1px 0 #fff2d159,
+    inset 0 0 0 1px #8ce9d545,
+    0 12px 24px -14px #010712f2,
+    0 0 24px -6px #8ce9d566;
+}
+
+snowman-studio .snowman-action:focus-visible {
+  outline: 2px solid #ffe6b3;
+  outline-offset: 2px;
+  border-color: #ffe6b3;
+}
+
+snowman-studio .snowman-action:disabled,
+snowman-studio .snowman-option:disabled {
+  opacity: .55;
+  cursor: wait;
+  transform: none;
+}
+
+snowman-studio .snowman-action:disabled:hover,
+snowman-studio .snowman-option:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* ---------- Live status ---------------------------------------------------- */
+
+snowman-studio .snowman-status {
+  min-height: 1.5em;
+  margin: 10px 2px 0;
+  color: #ffe2ad;
+  font-size: .72rem;
+  line-height: 1.55;
+  letter-spacing: .005em;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Responsive ----------------------------------------------------- */
+
+@media (max-width: 900px) {
+  snowman-studio .snowman-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  snowman-studio .snowman-controls {
+    overflow-y: visible;
+    padding-right: 0;
+  }
+}
+
+/* Tablet / large phone: two fieldset columns under the stage. */
+@media (min-width: 620px) and (max-width: 900px) {
+  snowman-studio .snowman-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 11px;
+  }
+
+  snowman-studio .snowman-group--extras,
+  snowman-studio .snowman-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  snowman-studio .snowman-layout {
+    gap: 13px;
+  }
+
+  snowman-studio .snowman-stage-wrap {
+    gap: 8px;
+  }
+
+  snowman-studio .snowman-stage {
+    aspect-ratio: 4 / 3;
+    border-radius: 18px;
+  }
+
+  snowman-studio .snowman-badge {
+    top: 9px;
+    left: 9px;
+    max-width: calc(100% - 18px);
+    padding: 4px 9px 4px 8px;
+    font-size: .58rem;
+  }
+
+  snowman-studio .snowman-progress-wrap {
+    gap: 5px;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+
+  snowman-studio .snowman-progress-text {
+    font-size: .64rem;
+  }
+
+  snowman-studio .snowman-hint {
+    padding-left: 8px;
+    font-size: .63rem;
+    line-height: 1.55;
+  }
+
+  snowman-studio .snowman-controls {
+    gap: 9px;
+  }
+
+  snowman-studio .snowman-group {
+    padding: 9px 9px 10px;
+    border-radius: 14px;
+  }
+
+  snowman-studio .snowman-group-title {
+    font-size: .6rem;
+    letter-spacing: .14em;
+  }
+
+  snowman-studio .snowman-group-note {
+    margin: 2px 0 7px;
+    font-size: .62rem;
+  }
+
+  snowman-studio .snowman-options {
+    gap: 5px;
+  }
+
+  snowman-studio .snowman-option {
+    min-height: 44px;
+    padding: 7px 10px;
+    font-size: .7rem;
+  }
+
+  snowman-studio .snowman-actions {
+    gap: 6px;
+  }
+
+  snowman-studio .snowman-action {
+    min-height: 44px;
+    padding: 8px 8px;
+    border-radius: 12px;
+    font-size: .68rem;
+  }
+
+  snowman-studio .snowman-status {
+    margin-top: 8px;
+    font-size: .68rem;
+  }
+}
+
+@media (max-width: 360px) {
+  snowman-studio .snowman-group {
+    padding: 9px 8px 10px;
+  }
+
+  snowman-studio .snowman-option {
+    padding: 7px 9px;
+    font-size: .68rem;
+  }
+
+  snowman-studio .snowman-action {
+    padding: 8px 6px;
+    font-size: .66rem;
+    letter-spacing: 0;
+  }
+}
+
+/* ---------- Short landscape ------------------------------------------------ */
+
+@media (orientation: landscape) and (max-height: 520px) {
+  snowman-studio .snowman-stage {
+    max-height: 46vh;
+    max-height: 46dvh;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 700px) {
+  snowman-studio .snowman-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(270px, .8fr);
+    gap: 16px;
+  }
+
+  snowman-studio .snowman-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(46vh + 96px);
+    max-height: calc(46dvh + 96px);
+    padding-right: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  snowman-studio .snowman-actions {
+    grid-column: auto;
+  }
+}
+
+/* ---------- Reduced motion ------------------------------------------------- */
+
+html[data-motion="reduce"] snowman-studio *,
+html[data-motion="reduce"] snowman-studio *::before,
+html[data-motion="reduce"] snowman-studio *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion="reduce"] snowman-studio .snowman-snowfall {
+  display: none;
+}
+
+html[data-motion="reduce"] snowman-studio .snowman-badge {
+  background-image: none;
+}
+
+html[data-motion="reduce"] snowman-studio .snowman-progress-fill::after {
+  display: none;
+}
+
+html[data-motion="reduce"] snowman-studio .snowman-option:hover,
+html[data-motion="reduce"] snowman-studio .snowman-option:active,
+html[data-motion="reduce"] snowman-studio .snowman-action:hover,
+html[data-motion="reduce"] snowman-studio .snowman-action:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  snowman-studio *,
+  snowman-studio *::before,
+  snowman-studio *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  snowman-studio .snowman-snowfall {
+    display: none;
+  }
+
+  snowman-studio .snowman-badge {
+    background-image: none;
+  }
+
+  snowman-studio .snowman-progress-fill::after {
+    display: none;
+  }
+
+  snowman-studio .snowman-option:hover,
+  snowman-studio .snowman-option:active,
+  snowman-studio .snowman-action:hover,
+  snowman-studio .snowman-action:active {
+    transform: none;
+  }
+}
+
+/* ---------- Higher contrast ------------------------------------------------ */
+
+@media (prefers-contrast: more) {
+  snowman-studio {
+    --snowman-muted: #dbe8ec;
+  }
+
+  snowman-studio .snowman-hint,
+  snowman-studio .snowman-progress-text,
+  snowman-studio .snowman-group-note {
+    color: #e9f2f4;
+  }
+
+  snowman-studio .snowman-group,
+  snowman-studio .snowman-progress-wrap,
+  snowman-studio .snowman-option,
+  snowman-studio .snowman-action,
+  snowman-studio .snowman-badge,
+  snowman-studio .snowman-badge[data-backend] {
+    border-color: #edf6ffba;
+  }
+
+  snowman-studio .snowman-group-title {
+    color: #fff0c9;
+    text-shadow: none;
+  }
+
+  snowman-studio .snowman-group--extras .snowman-group-title {
+    color: #ffe0e8;
+  }
+
+  snowman-studio .snowman-option {
+    background-color: #06131fd9;
+    color: #f2f9fa;
+  }
+
+  snowman-studio .snowman-option[aria-pressed="true"] {
+    border-color: #ffe9bd;
+    color: #ffffff;
+  }
+
+  snowman-studio .snowman-extra[aria-pressed="true"] {
+    border-color: #ffd3df;
+    color: #ffffff;
+  }
+
+  snowman-studio .snowman-action {
+    color: #f3f9fa;
+  }
+
+  snowman-studio .snowman-action--primary {
+    border-color: #ffe9bd;
+    color: #ffffff;
+  }
+
+  snowman-studio .snowman-action--accent {
+    border-color: #ffe9bd;
+    color: #fff8e8;
+  }
+
+  snowman-studio .snowman-progress {
+    box-shadow:
+      inset 0 1px 2px #0000008c,
+      0 0 0 1px #edf6ffba;
+  }
+
+  snowman-studio .snowman-status {
+    color: #fff0cf;
+  }
+
+  snowman-studio .snowman-option:focus-visible,
+  snowman-studio .snowman-action:focus-visible {
+    outline-width: 3px;
+    outline-color: #fff3cf;
+  }
+}
+
+/* ---------- Forced colors (Windows High Contrast) -------------------------- */
+
+@media (forced-colors: active) {
+  snowman-studio .snowman-stage {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-stage::after,
+  snowman-studio .snowman-snowfall,
+  snowman-studio .snowman-badge::before,
+  snowman-studio .snowman-progress-fill::after {
+    display: none;
+  }
+
+  snowman-studio .snowman-progress-wrap,
+  snowman-studio .snowman-group,
+  snowman-studio .snowman-badge,
+  snowman-studio .snowman-badge[data-backend] {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  snowman-studio .snowman-progress {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-progress-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: none;
+  }
+
+  snowman-studio .snowman-group-title,
+  snowman-studio .snowman-group--extras .snowman-group-title,
+  snowman-studio .snowman-group-title::before,
+  snowman-studio .snowman-group--extras .snowman-group-title::before {
+    background: none;
+    color: CanvasText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  snowman-studio .snowman-hint,
+  snowman-studio .snowman-progress-text,
+  snowman-studio .snowman-group-note,
+  snowman-studio .snowman-status {
+    color: CanvasText;
+  }
+
+  snowman-studio .snowman-option,
+  snowman-studio .snowman-option:hover,
+  snowman-studio .snowman-extra:hover,
+  snowman-studio .snowman-action,
+  snowman-studio .snowman-action:hover,
+  snowman-studio .snowman-action--primary,
+  snowman-studio .snowman-action--primary:hover,
+  snowman-studio .snowman-action--accent,
+  snowman-studio .snowman-action--accent:hover {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+    text-shadow: none;
+    transform: none;
+  }
+
+  snowman-studio .snowman-option[aria-pressed="true"],
+  snowman-studio .snowman-option[aria-pressed="true"]:hover,
+  snowman-studio .snowman-extra[aria-pressed="true"],
+  snowman-studio .snowman-extra[aria-pressed="true"]:hover {
+    forced-color-adjust: none;
+    border: 1px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  snowman-studio .snowman-action:disabled,
+  snowman-studio .snowman-option:disabled {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: .55;
+    cursor: wait;
+  }
+
+  /* Beat the later global `:focus-visible` safety net (a11y.css) so the canvas
+     ring stays inside the rounded, overflow-hidden stage. */
+  snowman-studio .snowman-canvas:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: -8px !important;
+  }
+
+  snowman-studio .snowman-option:focus-visible,
+  snowman-studio .snowman-action:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}

@@ -6,12 +6,15 @@
   if (!link) return;
 
   const sceneId = () => (document.getElementById('intro') ? 'intro'
-    : document.getElementById('room') ? 'room' : null);
+    : document.getElementById('room') ? 'room'
+    : document.getElementById('outdoor') ? 'outdoor' : null);
+  const sceneLabel = { intro: 'Bỏ qua lời giới thiệu', room: 'Tới căn phòng', outdoor: 'Tới sân tuyết' };
 
   const sync = () => {
     const id = sceneId();
     const href = id ? `#${id}` : '#root';
     if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+    if (id && link.textContent !== sceneLabel[id]) link.textContent = sceneLabel[id];
   };
 
   sync();

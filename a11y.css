@@ -186,7 +186,7 @@ html[data-motion="reduce"] .skip-link { transition: none; }
   .text-button { text-decoration-thickness: 2px; }
   .room-footer,
   .scene-footer,
-  .tiny-room-note p { color: #f1f0e4; }
+  .room-footer-dedication { color: #f1f0e4; }
 }
 
 /* 6. Forced colors (Windows High Contrast): restore borders and a system focus ring. */

@@ -146,7 +146,7 @@ function syncInstall() {
   if (!installWrap) return;
   // Never sit over the room controls; hidden unless a real install prompt exists.
   const show = Boolean(installEvent) && !isStandalone() && !installDismissed()
-    && !document.getElementById('room');
+    && !document.getElementById('room') && !document.getElementById('outdoor');
   installWrap.hidden = !show;
   syncDock();
 }

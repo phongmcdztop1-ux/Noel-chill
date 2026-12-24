@@ -18,7 +18,7 @@
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-23-modules';
+const VERSION = 'noel-shell-v3-2026-12-24-aurora';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)
@@ -50,8 +50,29 @@ const CORE_ASSETS = [
   './assets/room-garland.svg',
   './assets/room-rug.svg',
   './assets/room-shelf.svg',
-  // Unhashed ES module imported by winter.js (not referenced from index.html).
+  './assets/room-door.svg',
+  './assets/outdoor-landscape.svg',
+  // Unhashed ES modules imported by winter.js / outdoor.js / room-decor.js.
   './assets/winter-audio.js',
+  './assets/aurora.js',
+  './assets/outdoor-fx.js',
+  './assets/outdoor.js',
+  './assets/snowman.js',
+  './assets/snowman-engine.js',
+  './assets/snowman-webgl.js',
+  './assets/snowman-geometry.js',
+  './assets/snowman-parts-body.js',
+  './assets/snowman-parts-outfit.js',
+  './assets/snowman-fallback.js',
+  './assets/snowball.js',
+  './assets/room-decor.js',
+  './assets/room-decor-state.js',
+  './assets/room-models.js',
+  './assets/models-furniture.js',
+  './assets/models-lighting.js',
+  './assets/models-textiles.js',
+  './assets/models-decor.js',
+  './assets/models-festive.js',
 ];
 const MAX_ENTRIES = 90;
 const MAX_ENTRY_BYTES = 6 * 1024 * 1024;

@@ -334,7 +334,7 @@ function auditLayout(options) {
   }
 
   // Critical blocks must stay inside the horizontal viewport (vertical page scroll is fine).
-  const criticalSelectors = ['#room', '.room-content', '.room-heading', '.music-card', '.tiny-room-note', '.room-footer',
+  const criticalSelectors = ['#room', '.room-content', '.room-heading', '.music-card', '.room-quest', '.room-footer',
     '.intro-content', '.winter-launch', '.contest-strip', '#room canvas', '.tree-viewport'];
   const criticalOutOfView = [];
   for (const selector of criticalSelectors) {
@@ -430,7 +430,7 @@ function auditLayout(options) {
 
   // Text clipped inside key regions (warnings only; ellipsis truncation is intentional design).
   const clipped = [];
-  const clipRoots = document.querySelectorAll('.music-card, .tiny-room-note, .room-footer, .winter-launch, .room-heading, .intro-content');
+  const clipRoots = document.querySelectorAll('.music-card, .room-quest, .room-footer, .winter-launch, .room-heading, .intro-content');
   for (const root of clipRoots) {
     for (const el of root.querySelectorAll('*')) {
       if (clipped.length >= 10) break;
@@ -536,7 +536,8 @@ async function roomRegions() {
       giftButtons: '.tree-gift, [id^="tree-gift-"]',
       player: '.music-card, [class*="music-card"], #play-button',
       footer: '.room-footer, #room footer, .scene-footer',
-      note: '.tiny-room-note, #tiny-room-message, .room-note',
+      stars: '.room-quest, .journey-stars, .room-note',
+      door: '#open-outdoor, .room-door',
     };
     const found = {};
     for (const [key, selector] of Object.entries(selectors)) {
@@ -941,16 +942,19 @@ async function run() {
 
   const inRoom = await api.eval('!!document.getElementById("room")');
   if (inRoom) {
-    await check('Room keeps its core regions: tree canvas, six gifts, player, footer, note', async () => {
+    await check('Room keeps its core regions: tree canvas, six gifts, player, footer, stars and garden door', async () => {
       const state = await roomRegions();
       const missing = [];
       if (!state.found.treeCanvas.count) missing.push('tree canvas');
       if (state.giftCount < 6) missing.push(`six gift buttons (found ${state.giftCount})`);
       if (!state.found.player.count) missing.push('player card');
       if (!state.found.footer.count) missing.push('footer');
-      if (!state.found.note.count) missing.push('journey note');
+      if (!state.found.stars.count) missing.push('journey stars');
+      if (!state.found.door.count) missing.push('garden door');
       if (missing.length) return { ok: false, detail: `missing: ${missing.join(', ')}; found ${JSON.stringify(state.found)}` };
-      return { detail: `canvas×${state.found.treeCanvas.count}, gifts×${state.giftCount}, player×${state.found.player.count}, footer×${state.found.footer.count}, note×${state.found.note.count}` };
+      const noNoteBar = await api.eval(`!document.querySelector('.tiny-room-note')`);
+      if (!noNoteBar) return { ok: false, detail: 'the removed Tiny note bar is still mounted' };
+      return { detail: `canvas×${state.found.treeCanvas.count}, gifts×${state.giftCount}, player×${state.found.player.count}, footer×${state.found.footer.count}, stars×${state.found.stars.count}, door×${state.found.door.count}` };
     });
 
     await check('Skip link re-targets #room and moves focus there', async () => {
@@ -978,7 +982,7 @@ async function run() {
     }
     await api.viewport(1440, 900, false);
   } else {
-    record('Room keeps its core regions: tree canvas, six gifts, player, footer, note', 'skip', 'room was not reached');
+    record('Room keeps its core regions: tree canvas, six gifts, player, footer, stars and garden door', 'skip', 'room was not reached');
     for (const viewport of VIEWPORTS) record(`room ${viewport.width}x${viewport.height}: layout audit`, 'skip', 'room was not reached');
   }
 

@@ -13,6 +13,7 @@ pub struct RoomProps {
     pub playing: UseStateHandle<bool>,
     pub audio_blocked: UseStateHandle<bool>,
     pub onback: Callback<()>,
+    pub onoutside: Callback<()>,
     pub toast: Callback<String>,
     pub entering: bool,
     pub leaving: bool,
@@ -32,6 +33,7 @@ pub fn Room(props: &RoomProps) -> Html {
     let opening = use_state_eq(|| None::<usize>);
     let finale = use_state_eq(|| false);
     let busy = use_mut_ref(|| false);
+    let keep_audio = use_mut_ref(|| false);
     let pending_finale = use_mut_ref(|| false);
     let last_gift = use_mut_ref(|| None::<String>);
     let timer = use_mut_ref(|| None::<Timeout>);
@@ -316,6 +318,18 @@ pub fn Room(props: &RoomProps) -> Html {
             onback.emit(());
         })
     };
+    let outside = {
+        let timer = timer.clone();
+        let pending = pending_finale.clone();
+        let onoutside = props.onoutside.clone();
+        let keep_audio = keep_audio.clone();
+        Callback::from(move |_: MouseEvent| {
+            timer.borrow_mut().take();
+            *pending.borrow_mut() = false;
+            *keep_audio.borrow_mut() = true;
+            onoutside.emit(());
+        })
+    };
     let save_card = {
         let selected = selected.clone();
         let content = props.content.clone();
@@ -372,15 +386,20 @@ pub fn Room(props: &RoomProps) -> Html {
             {art::svg_defs()}
             {art::sparkle_field(40, 7)}
             <div class="room-wall" aria-hidden="true"></div>
-            <header class="site-header"><button class="wordmark" onclick={back.clone()} aria-label="Noël — về mở đầu">{"noël"}<span>{"."}</span></button><div class="header-actions"><winter-tools mode="room"></winter-tools><button id="decor-open" class="pill-button decor-open" type="button" aria-haspopup="dialog" onclick={props.ondecorate.reform(|_:MouseEvent|())}><span aria-hidden="true">{"✧"}</span>{"Decor my tree"}</button>{for props.children.iter()}</div></header>
-            <div class="room-heading"><p class="eyebrow">{"MỘT CĂN PHÒNG, SÁU ĐIỀU DỊU DÀNG"}</p><h1 id="room-title" tabindex="-1">{format!("Giáng sinh, có {} là đủ",props.content.recipient)}</h1><p>{"Bật một giai điệu quen, mở một điều ấm áp."}</p></div>
+            <div id="room-decor-live" class="room-decor-live" aria-hidden="true"></div>
+            <header class="site-header"><button class="wordmark" onclick={back.clone()} aria-label="Noël — về mở đầu">{"noël"}<span>{"."}</span></button><div class="header-actions"><winter-tools mode="room"></winter-tools><button id="decor-room-open" class="pill-button decor-room-open" type="button" aria-haspopup="dialog" aria-controls="room-decor-dialog"><span aria-hidden="true">{"❖"}</span>{"Decor phòng"}</button><button id="decor-open" class="pill-button decor-open" type="button" aria-haspopup="dialog" onclick={props.ondecorate.reform(|_:MouseEvent|())}><span aria-hidden="true">{"✧"}</span>{"Decor my tree"}</button>{for props.children.iter()}</div></header>
+            <div class="room-heading"><p class="eyebrow">{"MỘT CĂN PHÒNG, SÁU ĐIỀU DỊU DÀNG"}</p><h1 id="room-title" tabindex="-1">{format!("Giáng sinh, có {} là đủ",props.content.recipient)}</h1><p>{"Bật một giai điệu quen, mở một điều ấm áp — hoặc bước qua cánh cửa ra ngắm cực quang."}</p></div>
             <div class="room-content">
             <div class="room-composition">
-                <Player audio_ref={props.audio_ref.clone()} playing={props.playing.clone()} blocked={props.audio_blocked.clone()} content={props.content.clone()} toast={props.toast.clone()}/>
+                <Player audio_ref={props.audio_ref.clone()} playing={props.playing.clone()} blocked={props.audio_blocked.clone()} content={props.content.clone()} toast={props.toast.clone()} keep_audio={keep_audio.clone()}/>
                 <div class="room-art">
                     <div class="room-scenery">
                         <div class="room-nook">
                             <div class="room-garland" aria-hidden="true"></div>
+                            <button id="open-outdoor" class="room-door" type="button" onclick={outside} aria-label="Mở cửa ra ngoài ngắm bầu trời tuyết và chơi trong sân">
+                                <img src="./assets/room-door.svg" alt="" width="180" height="340" draggable="false" />
+                                <span class="room-door-label"><span aria-hidden="true">{"❄"}</span>{"Ra ngoài tuyết"}</span>
+                            </button>
                             <div class="window-scene" aria-hidden="true"><img src={if *lite {"./assets/santa-window.svg#still"} else {"./assets/santa-window.svg"}} alt=""/></div>
                             <div class="reading-corner" aria-hidden="true"></div>
                             <div class="room-shelf" aria-hidden="true"></div>
@@ -396,21 +415,27 @@ pub fn Room(props: &RoomProps) -> Html {
                         <div class="tree-scene">
                             <div class="tree-rug" aria-hidden="true"></div>
                             <MagicTree content={props.content.clone()} design={props.design.clone()} opened={(*opened).clone()} opening={*opening} onopen={open_gift.reform(|i| (i,false))}/>
-                            <p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p>
                         </div>
                     </div>
                 </div>
             </div>
-            <aside class="tiny-room-note"><span aria-hidden="true">{"✧ TINY"}</span><p id="tiny-room-message" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p>
-                <ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">
-                    {for props.content.wishes.iter().enumerate().map(|(i,w)|html!{
-                        <li><button type="button" id={format!("wish-star-{i}")} class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|(i,true))} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>
-                    })}
-                </ol>
-            </aside>
-            <footer class="scene-footer room-footer"><button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button><span>{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
+            <p id="tiny-room-message" class="sr-only" role="status">{if completed {"Sáu ngôi sao đã sáng. Cậu có thể đọc lại từng lời chúc trong album cuối đêm.".to_string()}else{match *companion_tip {1=>format!("Cây ‘{}’ là của cậu. Nút trang trí luôn ở phía trên nhé.", props.design.name),2=>"Muốn giữ lời chúc? Mở một món quà rồi chọn Lưu ảnh thiệp nhé.".into(),3=>"Cứ ở lại nghe hết một bài nhạc. Những món quà vẫn ở đây chờ cậu.".into(),_=>format!("Chào {}! Tớ đã giấu sáu điều dịu dàng trên cây. Chạm một số để mở nhé.",props.content.recipient)}}}</p>
+            <footer class="scene-footer room-footer">
+                <div class="room-footer-main">
+                    <button id="back-button" class="text-button" onclick={back}>{"← Mở lại món quà"}</button>
+                    <div class="room-quest">
+                        <ol class="journey-stars" aria-label="Tiến trình mở sáu món quà">
+                            {for props.content.wishes.iter().enumerate().map(|(i,w)|html!{
+                                <li><button type="button" id={format!("wish-star-{i}")} class={classes!(opened.contains(&i).then_some("is-lit"))} onclick={open_gift.reform(move |_:MouseEvent|(i,true))} aria-label={format!("{}: {}{}",i+1,w.title,if opened.contains(&i){", đã mở"}else{""})}><span aria-hidden="true">{if opened.contains(&i){"★"}else{"☆"}}</span><small>{i+1}</small></button></li>
+                            })}
+                        </ol>
+                        <p id="gift-counter" class="gift-counter" role="status">{format!("{} / 6 món quà đã mở",opened.len())}</p>
+                    </div>
+                </div>
+                <span class="room-footer-dedication">{format!("Gửi {}, với tất cả dịu dàng · {}",props.content.recipient,props.content.sender)}</span>
                 if completed{<div class="room-replay-controls"><button id="replay-finale" class="pill-button" onclick={replay}>{"✧ Xem lại đoạn kết"}</button><button id="reset-gifts" class="pill-button" onclick={reset.clone()}>{"↺ Gói lại quà"}</button></div>}
             </footer>
+            <room-decorator id="room-decorator"></room-decorator>
             </div>
             <dialog ref={wish_ref} id="wish-dialog" class={classes!("wish-dialog",format!("is-wish-{}",selected.unwrap_or(0)))} aria-labelledby="wish-title" aria-describedby="wish-message" onclose={on_wish_close} onclick={backdrop}>
                 <button id="close-wish" class="dialog-close" aria-label="Đóng lời chúc" onclick={close_wish.clone()}>{"×"}</button>

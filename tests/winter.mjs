@@ -49,7 +49,7 @@ try {
   await openStudio(api);
   await step(0);
   await api.eval(`window.studioTiny0=document.querySelector('.decor-tiny p')?.textContent||'';void 0`);
-  await api.eval(`window.hit=selector=>{const e=document.querySelector(selector),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}`);
+  await api.eval(`window.hit=selector=>{const e=document.querySelector(selector);if(!e)return false;let r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)e.scrollIntoView({block:'center',inline:'center'});r=e.getBoundingClientRect();return r.width>1&&r.height>1&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}`);
   await api.click('label:has(#decor-shape-1)');
   for(let i=0;i<8;i++){
     await api.click(`.decor-preset-${i}`);
