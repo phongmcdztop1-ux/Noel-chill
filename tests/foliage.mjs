@@ -75,7 +75,7 @@ try {
     writeFileSync(resolve(out,`needles-${type}-phone.png`),Buffer.from(mobilePNG,'base64'));
     ok(`Species ${type} keeps solid foliage in a 176×240 phone preview`,mobile.painted>1800&&mobile.meanAlpha>.85&&mobile.spans[1].coverage>.80&&mobile.spans[2].width>mobile.spans[0].width*1.2&&mobile.error===0);
   }
-  ok('All six species change the foliage silhouette, not only the color',new Set(silhouettes).size===6);
+  ok('All six reference species change the foliage silhouette, not only the color',new Set(silhouettes).size===6);
   const low=await render(0,{density:45}),high=await render(0,{density:100});
   ok('Density adds real blades while the sparse setting still forms a recognizable tree',high.stats.needles>low.stats.needles*1.35&&low.spans[1].coverage>.35&&high.painted>low.painted);
   ok('Dragging foliage density reuses its mesh and changes only the GPU selection',high.stats.foliageBuilds===low.stats.foliageBuilds);

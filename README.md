@@ -50,7 +50,7 @@ for suite in decor tiny-collection intro-motion journey rhythm tree-render folia
   node "tests/$suite.mjs" || break
 done
 node tests/species-geometry.mjs
-NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, chỉ để đo lại baseline âm thanh
+NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, đo lại baseline FPS/CPU của phòng
 ```
 
 `tests/cdp.mjs` dùng khóa `artifacts/.chrome-launch.lock` để chạy từng Chrome với hồ sơ riêng. Ảnh chụp và báo cáo nằm trong `artifacts/`. Trình kiểm thử mặc định tắt GPU; `NOEL_GPU=1` bật ANGLE. Chỉ so sánh FPS khi môi trường và chế độ GPU giống nhau.
@@ -77,7 +77,7 @@ node tools/ohmyrust.mjs inspect
 
 | Ưu tiên | Phần rà soát | Cách kiểm tra và giới hạn |
 | --- | --- | --- |
-| P1 | Hành trình, bàn phím, mobile | `journey` kiểm tra trả tiêu điểm về đúng sao trong `src/room.rs`; `ui` kiểm tra quà trên cây, album và cá nhân hóa. `responsive` đo sáu vùng chạm 44 px, xoay, đổi kích thước, chữ 200% và lời dài. `intro-motion` kiểm tra phím điều hướng danh sách nhạc ở năm kích thước màn hình. |
+| P1 | Hành trình, bàn phím, mobile | `journey` kiểm tra trả tiêu điểm về đúng sao trong `src/room.rs`; `ui` kiểm tra quà trên cây, album và cá nhân hóa. `responsive` đo mười vùng chạm chính 44 px (nút quay lại 44 × 32 px) và sáu hộp quà 44 px, xoay, đổi kích thước, chữ 200% và lời dài. `intro-motion` kiểm tra phím điều hướng danh sách nhạc và việc hộp thoại vừa ở năm kích thước màn hình. |
 | P1 | Cập nhật ngoại tuyến | `sw.js` dùng chung yêu cầu tải khi HTML và JS tham chiếu cùng mô-đun. `site-audit` kiểm tra manifest, metadata, tệp JS/WASM, rồi xóa HTTP cache trong hồ sơ thử và mở lại ngoại tuyến. MP3 không nằm trong danh sách tải trước. |
 | P1 | Quyền riêng tư và dữ liệu | `winter` kiểm tra ảnh lỗi, chú thích dạng văn bản, cảm biến và trình duyệt thiếu `createImageBitmap`. `resilience` thử dữ liệu hỏng, lỗi lưu và đo chữ khi xuất PNG. HTTPS chỉ là điều kiện định dạng; máy chủ nhạc bên ngoài có thể nhận yêu cầu từ trình duyệt người xem. Không đưa địa chỉ nhạc riêng tư vào liên kết. |
 | P2 | Chuyển động và tải máy | `story.css` đặt kích thước nút quay lại sau các quy tắc màn thấp. `room.css` và `assets/winter.js` dùng `#still` cho sáu hình động. `tree-render`, `tree-gifts`, `foliage`, `solid-tree` kiểm tra WebGL, Canvas2D, phục hồi và vị trí quà. Các phép đo CPU trong `winter-baseline` cần Linux. |
@@ -269,6 +269,6 @@ Yêu cầu cập nhật: tán cây phải đọc được như cây thông, có 
 
 Đối chiếu bổ sung: [University of Illinois Extension — Tree Species](https://extension.illinois.edu/christmas-trees/tree-species) và [National Christmas Tree Association — Tree Characteristics](https://christmastree.org/dnn/All-About-Trees/Tree-Characteristics).
 
-Đây là mô hình trang trí được cách điệu từ đặc điểm thực vật, không phải bản tái tạo kích thước sinh học. Kim được phóng nhẹ để còn thấy được ở khung điện thoại. Bốn lựa chọn dáng cây điều chỉnh bề rộng, tầng cành và kiểu xoắn; sáu loại tán thay đổi chiều dài, cách mọc kim, hướng cành, độ rủ và màu tự nhiên. Các màu hồng/champagne/cực quang vẫn là phối màu trang trí.
+Đây là mô hình trang trí được cách điệu từ đặc điểm thực vật, không phải bản tái tạo kích thước sinh học. Kim được phóng nhẹ để còn thấy được ở khung điện thoại. Mười hai lựa chọn dáng cây điều chỉnh bề rộng, tầng cành, kiểu xoắn, vòm, chân váy và tháp; 24 loài cây thay đổi chiều dài, cách mọc kim, hướng cành, độ rủ và màu tự nhiên. Các màu hồng/champagne/cực quang vẫn là phối màu trang trí.
 
 Lá dùng các mặt tam giác kín, gân giữa, sắc độ từ gốc tới đầu và ánh bạc nhẹ mặt dưới; thân/cành có thể tích và che khuất theo độ sâu. Ánh đèn là lớp riêng. Canvas2D dự phòng dùng cùng gốc/đầu lá với nét lá thuôn hai mặt; ảnh PNG dùng toàn bộ cành và lá.

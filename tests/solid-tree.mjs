@@ -99,7 +99,7 @@ try {
     window.solidCapture=null;window.solidScene=solidCreate(solidCanvas);
   },`/snippets/${snippet}/src/tree_scene.js`);
 
-  for(let shape=0;shape<4;shape++) {
+  for(let shape=0;shape<12;shape++) {
     const frame=await render({shape}),data=save('shape-'+shape,frame);report.trees.push({shape,...data});
     ok(`Shape ${shape} keeps its entire physical tree when LEDs and snow are disabled`,data.stats.particles===0&&data.kinds.length===0&&data.stats.triangles>40000&&data.error===0);
     ok(`Shape ${shape} draws solid surfaces with depth writes, not additive particles`,data.meshPasses.length===2&&data.meshPasses.every(p=>!p.blend&&p.depth&&p.write)&&data.foliage.alpha>.90);
