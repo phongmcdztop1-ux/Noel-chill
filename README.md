@@ -18,6 +18,7 @@ Thiệp Giáng sinh chạy hoàn toàn trên trình duyệt, viết bằng Rust 
 - **Xưởng căn phòng** (nút *Trang trí phòng*) có **220 mẫu đồ SVG nội tuyến** chia năm nhóm — Nội thất, Ánh sáng, Chăn gối & Rèm, Trang trí, Lễ hội — kèm tìm kiếm, lọc nhóm, ba bộ bày sẵn (Ấm cúng, Lễ hội, Tối giản), kéo thả, phím mũi tên, phóng to/thu nhỏ, xoay, lật, đổi lớp, nhân bản, xóa. Bố cục đã lưu hiện thành lớp trang trí phía sau nội dung phòng và không chặn thao tác. Toàn bộ mẫu là hình tự vẽ, không tải tài nguyên ngoài; nguồn tham khảo ghi ở `docs/room-decor-research.md`.
   - **Hoàn tác** (`Ctrl/⌘ Z`) và **Làm lại** (`Ctrl/⌘ Shift Z` hoặc `Ctrl Y`) giữ tối đa 50 bước trong lần mở xưởng hiện tại. Một lượt kéo, đổi bộ bày sẵn hay xóa tất cả đều tính là một bước. Khi đang nhập từ khóa, phím tắt chỉ sửa ô tìm kiếm. Chọn **Lưu & áp dụng** để giữ bố cục; đóng xưởng sẽ xóa lịch sử chỉnh sửa.
   - Gõ `den mat trang` hoặc `mini cay thong` để tìm theo tên và từ khóa, có dấu hoặc không dấu, theo bất kỳ thứ tự nào. **Đã dùng gần đây** hiện tối đa 8 mẫu vừa thêm hoặc nhân bản, mẫu mới nhất đứng đầu. Danh sách ở trong bộ nhớ; khi tải lại, xưởng lấy từ các món cuối bố cục đã lưu. Đóng xưởng sẽ xóa nội dung ô tìm kiếm. Ứng dụng không lưu truy vấn.
+  - Khi thêm hoặc nhân bản, xưởng chọn chỗ theo tường, sàn và cửa sổ. Thử thêm bàn rồi bộ ấm trà, hoặc sofa rồi gối. Nếu mặt bàn đã có đồ hay bị xoay, món mới có thể được đặt ở chỗ trống khác. Bản sao giữ kích thước, góc xoay, hướng lật và lớp của bản gốc. Các món có sẵn giữ nguyên vị trí. Khi phòng chật, một số món vẫn có thể chồng lên nhau; bạn có thể kéo để chỉnh lại.
 - Giao diện theo hệ thống thiết kế **Aurora & Clay**: `design-system.css` nạp trước `styles.css`, hiến chương ở `docs/DESIGN-SYSTEM.md`, báo cáo soát tĩnh ở `docs/GUI-AUDIT.md` và kiểm tra tự động bằng `node tools/ds-audit.mjs`.
 - Ứng dụng dùng WebGL và có phương án Canvas2D. Service worker lưu giao diện, JS/CSS/WASM, MP3 và LRC mở đầu để mở lại khi mất mạng. Nhạc phòng, radio và liên kết bên ngoài vẫn có thể cần mạng.
 
@@ -64,6 +65,7 @@ node tools/ds-audit.mjs                     # kiểm tĩnh hệ thống thiết 
 node tools/check-models.mjs                 # 220 mẫu phòng, 44 mẫu mỗi nhóm, không trùng id/tên
 node tests/room-history.mjs                 # hoàn tác, làm lại và giới hạn lịch sử bản nháp
 node tests/room-search.mjs                  # tìm kiếm tiếng Việt và danh sách gần đây
+node tests/room-placement.mjs               # cửa sổ, mặt bàn, sàn, bản sao và đồ đã lưu
 node tests/species-geometry.mjs
 NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, đo lại baseline FPS/CPU của phòng
 ```

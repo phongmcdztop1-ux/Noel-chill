@@ -1,8 +1,9 @@
 /* Noël — "Xưởng căn phòng": decorate the room with catalog props and keep the layout on this device. */
 import { ROOM_MODELS, ROOM_CATEGORIES } from './room-models.js';
+import { placeModel } from './room-placement.js';
 import {
   DraftHistory, MAX_ITEMS, SCALE_MIN, SCALE_MAX, clamp, normalizeRotation, cloneItems, sanitizeItems,
-  loadSavedItems, saveItems, createPlacedItem, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
+  loadSavedItems, saveItems, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
 } from './room-decor-state.js';
 
 const STORAGE_OK_NOTE = 'Bố cục được lưu riêng trên trình duyệt này.';
@@ -379,20 +380,24 @@ class RoomDecorator extends HTMLElement {
     }
     this.syncMeta();
   }
-  addModel(model) {
+  addModel(model, source = null) {
     if (!model || this.drag) return;
     if (this.draft.length >= MAX_ITEMS) {
       this.setStatus(`Đã đủ ${MAX_ITEMS} món trong phòng. Xóa bớt một món trước khi thêm món mới nhé.`);
       return;
     }
-    const x = 50 + ((this.draft.length * 7) % 22 - 11), y = 58 + ((this.draft.length * 5) % 16 - 8);
-    const item = createPlacedItem(model, x, y);
-    if (!item) return;
+    const item = placeModel(model, this.draft, source);
+    if (!item) {
+      this.setStatus('Chưa tìm được chỗ vừa khung. Thử thu nhỏ món đồ nhé.');
+      return;
+    }
     this.history.record(this);
-    this.draft.push(item); this.selectedUid = item.uid;
+    if (item.id.startsWith('textiles-rug-') && item.layer === 'back') this.draft.unshift(item);
+    else this.draft.push(item);
+    this.selectedUid = item.uid;
     this.rememberModel(item.id);
     this.renderAll();
-    this.setStatus(`Đã thêm ${model.name}. Kéo để đặt hoặc dùng phím mũi tên.`);
+    this.setStatus(source ? `Đã nhân bản ${model.name}.` : `Đã thêm ${model.name}. Kéo để đặt hoặc dùng phím mũi tên.`);
   }
 
   /* ---------- Tools (operate on the selected draft item) ---------- */
@@ -425,18 +430,7 @@ class RoomDecorator extends HTMLElement {
   }
   duplicateSelected() {
     const item = this.getSelected(); if (!item) return;
-    if (this.draft.length >= MAX_ITEMS) {
-      this.setStatus(`Đã đủ ${MAX_ITEMS} món trong phòng. Xóa bớt một món trước khi nhân bản nhé.`);
-      return;
-    }
-    const model = modelFor(item); if (!model) return;
-    const copy = createPlacedItem(model, item.x + 3, item.y + 3, {
-      scale: item.scale, rotation: item.rotation, flip: item.flip, layer: item.layer });
-    if (!copy || this.drag) return;
-    this.history.record(this);
-    this.draft.push(copy); this.selectedUid = copy.uid; this.renderAll();
-    this.rememberModel(copy.id);
-    this.setStatus(`Đã nhân bản ${model.name}.`);
+    this.addModel(modelFor(item), item);
   }
   deleteSelected(focusCanvas = false) {
     const index = this.draft.findIndex(item => item.uid === this.selectedUid);

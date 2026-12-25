@@ -115,7 +115,7 @@ try {
   const itemSize = await api.eval(dec(`(() => { const el = d.querySelector('.room-decor-placed-item.is-selected'); const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; })()`));
 
   await api.click('#room-decor-scale-up');
-  await check('Scale tool grows the selected item', dec(`Math.abs(d.draft[0].scale - 1.12) < 0.001 && d.querySelector('.room-decor-placed-item.is-selected').getBoundingClientRect().width > ${itemSize.w + 1}`));
+  await check('Scale tool grows the sofa by 0.12 from its initial room scale', dec(`Math.abs(d.draft[0].scale - 2.17) < 0.001 && d.querySelector('.room-decor-placed-item.is-selected').getBoundingClientRect().width > ${itemSize.w + 1}`));
   await api.click('#room-decor-rotate-right');
   await check('Rotate tool turns the selected item by 15°', dec(`d.draft[0].rotation === 15 && d.querySelector('.room-decor-placed-item.is-selected').style.transform.includes('rotate(15deg)')`));
   await api.click('#room-decor-flip');
@@ -153,8 +153,16 @@ try {
   await check('Keyboard arrows, Shift+arrow, + and [ nudge, resize and rotate the selection', dec(`(() => { const i = d.draft[0]; return Math.abs(i.x - (${kbBefore.x} - 1)) < 0.001 && Math.abs(i.y - (${kbBefore.y} - 3)) < 0.001 && Math.abs(i.scale - (${kbBefore.s} + 0.12)) < 0.001 && i.rotation === ${kbBefore.r} - 15; })()`));
 
   // Duplicate, delete
+  const movedSofa = await api.eval(dec('d.getSelected()'));
   await api.click('#room-decor-duplicate');
   await check('Duplicate adds a selected copy and Delete removes it', dec(`d.draft.length === 2 && d.selectedUid === d.draft[1].uid && d.querySelectorAll('.room-decor-placed-item').length === 2`));
+  assert.deepEqual(await api.eval(dec('d.draft[0]')), movedSofa);
+  await check('Duplicate preserves the moved original and keeps its style in a separate spot', dec(`(() => {
+    const [a,b] = d.draft;
+    const [first,copy] = [...d.itemsEl.querySelectorAll('svg')].map(el => el.getBoundingClientRect());
+    return a.uid !== b.uid && ['scale','rotation','layer','flip'].every(key => a[key] === b[key]) &&
+      (copy.right <= first.left || copy.left >= first.right || copy.bottom <= first.top || copy.top >= first.bottom);
+  })()`));
   await api.click('#room-decor-delete');
   await check('Delete tool removes the selected item and disables selection tools', dec(`d.draft.length === 1 && d.selectedUid === null && document.getElementById('room-decor-scale-up').disabled && document.getElementById('room-decor-delete').disabled && d.querySelectorAll('.room-decor-placed-item.is-selected').length === 0`));
 
@@ -272,6 +280,33 @@ try {
       await api.click(recentSelector);
       await check(`Recent cards are reachable at ${width}×${height}`, dec(`d.category === 'recent' && ${visibleIds}[0] === d.draft[0].id && d.gridEl.clientHeight >= 44 && d.gridEl.scrollTop === 0`));
     }
+    await api.click('.room-decor-cat[data-category="all"]');
+    for (const id of ['furniture-coffee-table-oak','decor-floral-tea-set','textiles-cushion-knit-cream',
+      'decor-picture-frame-winter','lighting-pendant-bell','lighting-floor-reading','textiles-rug-braided-round']) {
+      await api.click(`.room-decor-model[data-model-id="${id}"]`);
+    }
+    const geometry = await api.eval(dec(`(() => {
+      const frame = d.itemsEl.getBoundingClientRect();
+      const windowStyle = getComputedStyle(d.canvasEl, '::before');
+      const left = frame.x + parseFloat(windowStyle.left), top = frame.y + parseFloat(windowStyle.top);
+      const right = left + parseFloat(windowStyle.width), bottom = top + parseFloat(windowStyle.height);
+      const floor = frame.y + .67 * frame.height;
+      const shapes = [...d.itemsEl.children].map(el => el.querySelector('svg').getBoundingClientRect());
+      const [rug,seat,table,tea,cushion,art,pendant,light] = shapes;
+      const cx = r => r.x + r.width/2, cy = r => r.y + r.height/2;
+      return {
+        inside: shapes.length === 8 && shapes.every(r => r.width > 0 && r.left >= frame.left && r.right <= frame.right && r.top >= frame.top && r.bottom <= frame.bottom),
+        window: right > left && bottom > top && shapes.every(r => r.right < left || r.left > right || r.bottom < top || r.top > bottom),
+        grounded: [seat,table,light].every(r => r.bottom > floor) && rug.top >= floor && rug.width > seat.width,
+        wall: art.bottom < floor && pendant.top < art.top,
+        table: Math.abs(cx(tea) - cx(table)) < 1 && Math.abs(tea.bottom - cy(table)) < table.height * .14 && tea.width < table.width,
+        cushion: Math.abs(cx(cushion) - cx(seat)) < 1 && Math.abs(cy(cushion) - cy(seat)) < seat.height * .1,
+        selected: d.draft[0].uid === d.selectedUid && d.draft[0].id.startsWith('textiles-rug-') && d.draft[0].layer === 'back',
+      };
+    })()`));
+    assert.ok(Object.values(geometry).every(Boolean), `automatic placement ${width}×${height}: ${JSON.stringify(geometry)}`);
+    checks.push(`Added artwork clears the actual window and frame with layered floor, table and sofa at ${width}×${height}`);
+    console.log('PASS', checks.at(-1));
     for (const name of ['cozy', 'festive', 'minimal']) {
       await api.click(`.room-decor-preset[data-preset="${name}"]`);
       const layout = await api.eval(dec(`(() => {
