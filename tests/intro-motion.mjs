@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { launch, delay } from './cdp.mjs';
-import { finishStory } from './story.mjs';
 
 const api = await launch();
 const checks = [];
@@ -19,12 +18,12 @@ try {
   await api.goto(base);
   await ready();
   await filmReady();
-  await check('First visit respects reduced motion', `document.documentElement.dataset.motion === 'reduce' && window.__kheUoc.snapshot().reduced`);
-  await api.click('#intro-motion-toggle');
+  await check('Opening runs in full motion even with system motion reduction', `document.documentElement.dataset.motion === 'full' && !window.__kheUoc.snapshot().reduced`);
+  await api.eval(`localStorage.setItem('noel-motion-v1','reduce')`);
   await api.reload();
   await ready();
   await filmReady();
-  await check('Explicit in-app choice overrides system motion setting', `document.documentElement.dataset.motion === 'full'`);
+  await check('Saved room preference is preserved without disabling the opening', `document.documentElement.dataset.motion === 'full' && localStorage.getItem('noel-motion-v1') === 'reduce'`);
   assert.ok(await api.eval(`window.__kheUoc.snapshot().state === 'playing' && window.__kheUoc.snapshot().lineCount === 16`));
   checks.push('Kinetic film mounts with 16 original lines'); console.log('PASS Kinetic film mounts with 16 original lines');
   await check('Film title, kicker and skip control are present and skip is at least 44px', `(() => { const t = document.querySelector('.khe-uoc-title'), s = document.querySelector('#khe-uoc-skip'), r = s.getBoundingClientRect(); return t.getAttribute('aria-label') === 'Khế ước' && t.textContent.trim() === 'Khế ước' && document.querySelector('.khe-uoc-kicker b').textContent.includes('PHIM') && r.height >= 44 && r.width >= 44 && document.activeElement === s; })()`);
@@ -50,20 +49,13 @@ try {
   await check('Frozen film stays on the same frame', `window.__kheUoc.snapshot().time === 12.5 && window.__kheUoc.seek(24.8).line === 'Kìa, ô kính đã trong veo.'`);
   await api.shot('./artifacts/intro-film-frozen.png');
 
-  // Motion toggle + persistence.
+  // The opening has a single button, including on repeat visits.
   await api.goto(base);
   await ready();
   await filmReady();
-  await api.click('#intro-motion-toggle');
-  await check('Intro control stops film motion and persists the choice', `document.documentElement.dataset.motion === 'reduce' && localStorage.getItem('noel-motion-v1') === 'reduce' && getComputedStyle(document.querySelector('.khe-uoc-canvas')).display === 'none' && [...document.querySelectorAll('.khe-uoc-char')].every(c => getComputedStyle(c).animationName === 'none') && window.__kheUoc.snapshot().reduced === true`);
-  await api.reload();
-  await ready();
-  await filmReady();
-  await check('Reduced motion survives reload and the film still shows its line statically', `document.documentElement.dataset.motion === 'reduce' && !!document.getElementById('khe-uoc-line').textContent.trim() && document.querySelectorAll('.khe-uoc-char').length > 0 && getComputedStyle(document.querySelector('.khe-uoc-canvas')).display === 'none'`);
-  await api.click('#intro-motion-toggle');
+  await check('Skip is the only opening button', `document.querySelectorAll('#intro button').length === 1 && !!document.querySelector('#intro #khe-uoc-skip')`);
   await delay(120);
-  await check('Motion can be enabled again immediately', `document.documentElement.dataset.motion === 'full' && getComputedStyle(document.querySelector('.khe-uoc-canvas')).display !== 'none' && [...document.querySelectorAll('.khe-uoc-char')].some(c => c.getAnimations().some(a => a.playState === 'running'))`);
-  await api.click('#intro-motion-toggle');
+  await check('Canvas and letters animate immediately on repeat visits', `document.documentElement.dataset.motion === 'full' && getComputedStyle(document.querySelector('.khe-uoc-canvas')).display !== 'none' && [...document.querySelectorAll('.khe-uoc-char')].some(c => c.getAnimations().some(a => a.playState === 'running'))`);
 
   // Mobile and landscape layouts.
   for (const [w, h] of [[390, 844], [844, 390], [320, 568]]) {
@@ -76,7 +68,6 @@ try {
     await api.shot(`./artifacts/intro-film-${w}x${h}.png`);
   }
   await api.viewport(1440, 900, false);
-  await api.eval(`document.documentElement.dataset.motion = 'reduce'`);
 
   // Skip with the skip button, and confirm focus lands on the gift.
   await api.goto(base);
@@ -86,6 +77,7 @@ try {
   await api.until('!!document.getElementById("open-gift") && !document.getElementById("khe-uoc-film")', 6000);
   await delay(120);
   await check('Skip replaces the film with the gift hold and moves focus to the gift', `document.getElementById('open-gift').classList.contains('hero-gift') && document.getElementById('intro').dataset.chapter === 'gift' && document.activeElement.id === 'open-gift'`);
+  await check('Gift keeps full motion with no switches', `document.documentElement.dataset.motion === 'full' && !document.querySelector('#intro-motion-toggle, #khe-uoc-sound')`);
   await check('Legacy story/nav markup and auto-opened studio are gone', `!document.querySelector('.story-layer,.story-copy,.story-character,.decor-story-open') && !document.getElementById('decor-dialog')?.open`);
 
   // Complete hook -> gift stage.
@@ -102,6 +94,7 @@ try {
   await delay(1850);
   await api.keyup(' ', 'Space', 32);
   await api.until(`!!document.querySelector('#play-button')`, 12000);
+  await check('Entering the room restores its own motion setting', `document.documentElement.dataset.motion === 'reduce'`);
   await api.eval(`window.song=document.querySelector('#audio');song.pause();song.currentTime=25`);
   await api.click('#play-button');
   await check('Play after pause restarts at zero', `!song.paused&&song.currentTime<2`);

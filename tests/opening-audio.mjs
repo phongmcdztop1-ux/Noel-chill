@@ -8,6 +8,7 @@ const playing = `window.__kheUoc?.snapshot().source === 'audio' && window.__kheU
 try {
   await api.viewport(390, 844, true);
   await api.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    localStorage.setItem('noel-volume-v1', '0');
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function() {
       if (this.src.startsWith('blob:')) {
@@ -20,17 +21,24 @@ try {
       return play.call(this);
     };
   ` });
-  await api.goto(base + '?blocked');
-  await api.until('window.blocked && window.__kheUoc?.snapshot().track.lrcLoaded', 15000);
-  assert.equal(await api.eval('window.__kheUoc.snapshot().source'), 'clock');
-  await api.eval('window.__kheUoc.seek(8.6)');
-  await api.click('#khe-uoc-sound');
-  await api.until(playing);
-  assert.ok(await api.eval(`opening.currentTime >= 8.5 && Math.abs(opening.duration - 32.4) < .08`));
-  await api.click('#khe-uoc-sound');
-  assert.ok(await api.eval('opening.muted && !opening.paused'));
-  await api.click('#khe-uoc-sound');
-  assert.ok(await api.eval('!opening.muted'));
+  for (const input of ['keyboard', 'mouse', 'touch']) {
+    // Let the first installation finish before navigating to the next case.
+    await api.goto(base + '?blocked=' + input);
+    await api.until('window.blocked && window.__kheUoc?.snapshot().track.lrcLoaded', 15000);
+    await api.until('!!navigator.serviceWorker.controller', 20000);
+    assert.equal(await api.eval('window.__kheUoc.snapshot().source'), 'clock');
+    assert.ok(await api.eval(`opening.volume === 1 && !opening.muted && !document.querySelector('#khe-uoc-sound, #intro-motion-toggle')`));
+    await api.eval('window.__kheUoc.seek(8.6)');
+    if (input === 'keyboard') await api.key('ArrowRight', 'ArrowRight', 39);
+    if (input === 'mouse') await api.click('.khe-uoc-lyrics');
+    if (input === 'touch') {
+      await api.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:195, y:410, id:1}]});
+      await api.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+    }
+    await api.until(playing);
+    assert.ok(await api.eval(`opening.currentTime >= 8.5 && Math.abs(opening.duration - 32.4) < .08 && !opening.muted && opening.volume === 1 && localStorage.getItem('noel-volume-v1') === '0'`));
+    console.log(`PASS ${input} starts blocked audio at the current line at full volume`);
+  }
   const paused = await api.eval(`(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -49,15 +57,16 @@ try {
   }
   await api.eval('window.__kheUoc.seek(32.1)');
   await api.until(`!!document.querySelector('#open-gift') && opening.paused && !opening.hasAttribute('src')`);
-  console.log('PASS autoplay denial, manual start, mute, all 16 lines and natural handoff');
+  console.log('PASS tab pause/resume, all 16 lines and natural handoff');
 
   await api.until('!!navigator.serviceWorker.controller', 20000);
-  // The denial simulation belongs to the first visit only.
+  // Offline playback must start without a gesture.
   await api.eval(`history.replaceState(null, '', location.pathname)`);
   await api.send('Network.clearBrowserCache');
   await api.send('Network.emulateNetworkConditions', {offline:true, latency:0, downloadThroughput:0, uploadThroughput:0});
   await api.reload();
   await api.until(playing, 15000);
+  assert.ok(await api.eval(`opening.volume === 1 && !opening.muted && !opening.paused`));
   const t = await api.eval('opening.currentTime');
   await delay(450);
   assert.ok(await api.eval(`opening.currentTime > ${t + .2}`));
@@ -78,3 +87,20 @@ try {
   assert.deepEqual(api.errors, []);
   console.log('PASS embedded lyrics and clock when both audio files are unavailable');
 } finally { await api.close(); }
+
+// Exercise the actual browser policy with a fresh profile and unmodified play().
+const strict = await launch({ requireGesture: true });
+try {
+  await strict.viewport(390, 844, true);
+  await strict.goto(base);
+  await strict.until(`window.__kheUoc?.snapshot().track.lrcLoaded && performance.getEntriesByType('resource').some(r => r.name.endsWith('/assets/audio/khe-uoc.mp3'))`, 15000);
+  await delay(400);
+  assert.equal(await strict.eval('window.__kheUoc.snapshot().source'), 'clock');
+  await strict.eval('window.__kheUoc.seek(14.5)');
+  await strict.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[{x:195, y:410, id:1}]});
+  await strict.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  await strict.until(playing);
+  assert.ok(await strict.eval(`window.__kheUoc.snapshot().time >= 14.5 && !window.__kheUoc.snapshot().track.muted`));
+  assert.deepEqual(strict.errors, []);
+  console.log('PASS Chrome requires activation and starts audio on a touch anywhere on the film');
+} finally { await strict.close(); }

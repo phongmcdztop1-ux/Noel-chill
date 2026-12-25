@@ -29,6 +29,7 @@ try {
   await api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8080/');
   await api.until('document.documentElement?.dataset.appReady === "true"');
+  await api.eval(`document.documentElement.dataset.motion = 'reduce'`);
   await api.run(async url=>{
     window.solidCreate=(await import(url)).createTreeScene;
     window.solidCanvas=document.createElement('canvas');solidCanvas.className='tree-canvas';
@@ -119,12 +120,15 @@ try {
   const led=await render({lights:0,ornaments:0,garland:0});save('led-on',led);
   ok('Switching on LEDs adds only the 156 LED particles',led.stats.particles===156&&led.stats.ledParticles===156&&led.stats.snowParticles===0&&led.kinds.length===1&&led.kinds[0]===2);
   await api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  // The page reads the system preference on load and the scene observes data-motion.
+  await api.eval(`document.documentElement.dataset.motion = 'full'`);
   await delay(1000);
   const first=await api.eval('({body:solidCapture.bodySignature,all:solidCapture.signature})');await delay(280);
   const second=await api.eval('({body:solidCapture.bodySignature,all:solidCapture.signature})');
   report.animation={first,second};
   ok('Only LED light twinkles while trunk, foliage, vessel and ornaments remain unchanged',first.body===second.body&&first.all!==second.all);
   await api.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await api.eval(`document.documentElement.dataset.motion = 'reduce'`);
   const snowy=await render({lights:0,snow:true});
   ok('Optional snow remains separate from the solid tree and LED light',snowy.stats.particles===286&&snowy.stats.snowParticles===130&&snowy.kinds.length===2&&snowy.kinds.includes(2)&&snowy.kinds.includes(5));
   await api.eval('window.checkWrap=true');

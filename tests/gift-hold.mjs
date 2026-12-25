@@ -43,7 +43,7 @@ async function pressShiftTab() {
 }
 
 async function checkOpeningTrack(tag) {
-  await api.until(`window.__kheUoc.snapshot().track.lrcLoaded && !document.querySelector('#khe-uoc-sound').hidden`, 8000);
+  await api.until(`window.__kheUoc.snapshot().track.lrcLoaded && window.__kheUoc.snapshot().track.active`, 8000);
   const state = await api.eval(`(async () => {
     const { KHE_UOC_TRACK } = await import('./assets/khe-uoc-track.js');
     const snap = window.__kheUoc.snapshot();
@@ -69,8 +69,7 @@ async function checkOpeningTrack(tag) {
 }
 
 // Keyboard path while the film is playing: initial focus on #khe-uoc-skip,
-// unrelated keys ignored, Shift+Tab/Tab traverse the preceding motion switch,
-// and Enter on that switch is not stolen as a film skip.
+// unrelated keys ignored, Shift+Tab/Tab traverse the preceding logo link.
 async function checkFilmKeyboard(tag) {
   await filmReady();
   await api.until('document.activeElement?.id === "khe-uoc-skip"', 3000);
@@ -89,25 +88,12 @@ async function checkFilmKeyboard(tag) {
   assert.ok(afterArrow.film && !afterArrow.gift, `${tag}: ArrowRight must leave the film mounted`);
 
   await pressShiftTab();
-  await api.until('document.activeElement?.id === "intro-motion-toggle"', 2500);
-  const motionBefore = await api.eval('document.documentElement.dataset.motion');
-  await api.key('Enter', 'Enter', 13);
-  await delay(100);
-  const afterToggle = await api.eval(`({ motion: document.documentElement.dataset.motion, state: window.__kheUoc.snapshot().state, film: !!document.getElementById('khe-uoc-film'), gift: !!document.getElementById('open-gift') })`);
-  assert.equal(afterToggle.state, 'playing', `${tag}: Enter on #intro-motion-toggle must not skip the film`);
-  assert.ok(afterToggle.film && !afterToggle.gift, `${tag}: Enter on #intro-motion-toggle must keep the film mounted`);
-  assert.notEqual(afterToggle.motion, motionBefore, `${tag}: Enter on #intro-motion-toggle must still activate the switch`);
-
-  await api.key('Enter', 'Enter', 13);
-  await delay(100);
-  const restored = await api.eval(`({ motion: document.documentElement.dataset.motion, state: window.__kheUoc.snapshot().state, focus: document.activeElement?.id || '' })`);
-  assert.equal(restored.motion, motionBefore, `${tag}: second Enter restores the previous motion mode`);
-  assert.equal(restored.state, 'playing', `${tag}: toggling motion must not skip the film`);
-  assert.equal(restored.focus, 'intro-motion-toggle', `${tag}: motion switch keeps focus`);
+  await api.until(`document.activeElement?.matches('#intro .wordmark')`, 2500);
+  assert.ok(await api.eval(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true })) && window.__kheUoc.snapshot().state === 'playing'`));
 
   await api.key('Tab', 'Tab', 9);
   await api.until('document.activeElement?.id === "khe-uoc-skip"', 2500);
-  ok(`${tag}: Shift+Tab then Tab returns focus from #khe-uoc-skip via #intro-motion-toggle without ending the film`, await api.eval('document.activeElement?.id === "khe-uoc-skip" && window.__kheUoc.snapshot().state === "playing"'));
+  ok(`${tag}: Shift+Tab then Tab returns focus from the logo without ending the film`, await api.eval('document.activeElement?.id === "khe-uoc-skip" && window.__kheUoc.snapshot().state === "playing"'));
 }
 
 // The opening film is required: wait for its real #khe-uoc-skip control (or the

@@ -3,7 +3,6 @@ mod gift;
 mod hold;
 mod input;
 mod lifecycle;
-mod motion;
 
 use std::rc::Rc;
 
@@ -15,7 +14,6 @@ use backdrop::snowflake_row;
 use gift::gift_content;
 use hold::{use_hold_controller, StoryMoment};
 use lifecycle::use_intro_lifecycle;
-use motion::use_motion_toggle;
 
 use crate::art::{sparkle_field, svg_defs, winter_village};
 use crate::config::Content;
@@ -35,7 +33,6 @@ pub struct IntroProps {
 
 #[function_component]
 pub fn Intro(props: &IntroProps) -> Html {
-    let (motion_reduced, toggle_motion) = use_motion_toggle();
     let film_done = use_state_eq(|| false);
 
     // Phim chữ động (assets/khe-uoc.js) phát sự kiện này khi hết phim hoặc khi
@@ -117,7 +114,6 @@ pub fn Intro(props: &IntroProps) -> Html {
             { sparkle_field(40, 3) }
             <header class="site-header intro-header">
                 <a class="wordmark" href="./" aria-label="Noël — về món quà"><svg><use href="#snowflake"/></svg><span>{"noël"}<span class="wordmark-dot">{"."}</span></span></a>
-                <button id="intro-motion-toggle" class="intro-motion-toggle" type="button" onclick={toggle_motion} aria-pressed={(!*motion_reduced).to_string()}>{if *motion_reduced { "Bật hoạt ảnh" } else { "Giảm chuyển động" }}</button>
             </header>
             if finished {
                 <div class="intro-content intro-gift-content">

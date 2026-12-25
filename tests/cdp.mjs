@@ -75,7 +75,7 @@ function killTree(proc) {
   else { try { proc.kill('SIGKILL'); } catch {} }
 }
 
-export async function launch() {
+export async function launch({ requireGesture = false } = {}) {
   const port = Number(process.env.NOEL_CDP_PORT || 9444);
   mkdirSync(root, { recursive: true });
   const releaseLock = await acquireLaunchLock();
@@ -112,7 +112,8 @@ export async function launch() {
       '--disable-component-update', '--disable-background-networking', '--disable-default-apps',
       '--no-first-run', '--disable-breakpad', '--disable-crash-reporter',
       ...(process.env.NOEL_GPU ? ['--use-gl=angle', `--use-angle=${process.env.NOEL_ANGLE || (isWindows ? 'd3d11' : 'gl')}`, '--enable-gpu-rasterization', '--ignore-gpu-blocklist'] : ['--disable-gpu']),
-      '--autoplay-policy=no-user-gesture-required', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, 'about:blank'
+      `--autoplay-policy=${requireGesture ? 'document-user-activation-required' : 'no-user-gesture-required'}`,
+      `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, 'about:blank'
     ], { stdio: 'ignore', windowsHide: true });
     running = true;
     exited = new Promise(r => proc.once('exit', () => { running = false; r(true); }));

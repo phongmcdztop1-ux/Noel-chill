@@ -3,8 +3,8 @@
 **Đợt:** 24/12/2026 · **Nhóm:** A (Design System / UI-UX) · **Chuẩn đối chiếu:**
 [`docs/DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) + `design-system.css` + dữ liệu UI/UX Pro Max.
 
-> **Cập nhật sau đợt nhạc phim:** P1-01 đã được sửa trong `index.html` và kiểm tra bằng
-> `tests/intro-motion.mjs`. Khi chưa lưu lựa chọn, thiệp dùng cài đặt giảm chuyển động của hệ điều hành.
+> **Cập nhật sau đợt nhạc phim:** phim và hộp quà luôn bật hoạt ảnh. Khi vào phòng,
+> thiệp khôi phục lựa chọn đã lưu hoặc cài đặt giảm chuyển động của hệ điều hành.
 >
 > **Ghi chú trạng thái (thêm 25/12/2026 khi rà tài liệu):** đây là **báo cáo lịch sử**
 > của nhóm A (soát tĩnh ngày 24/12, kèm ghi chú cập nhật 25/12 cho nhóm D và H). Báo cáo
@@ -179,7 +179,7 @@ nút `#intro-motion-toggle` (`aria-pressed`, 44px nhờ luật `button` nền); 
 | F-05 | P1 | **Safe area & viewport:** khung phim `min-height: 100dvh` (không `100vh`); padding chữ/điều khiển cộng `--ds-safe-*`; thanh tiến trình hairline cách mép dưới ≥ safe-bottom + 12px. | Mã + CDP |
 | F-06 | P1 | **Split text / trợ năng:** mỗi dòng/cụm có `aria-label` đầy đủ hoặc `sr-only` chứa nguyên câu; mọi mảnh ký tự/từ `aria-hidden="true"`; không thay đổi `aria-label` liên tục; vùng phim không `aria-live`; tiêu đề phim dùng `<h1>` ẩn/đọc được; nút bỏ qua có tên truy cập. | Kiểm accessibility tree bằng CDP |
 | F-07 | P2 | **Hiệu năng máy yếu (2 nhân, Chrome thật đang mở):** không tạo hủy DOM mỗi khung hình (tạo span một lần, đổi class); chỉ animate `transform`/`opacity`; blur tối đa trên 1 dòng; canvas hạt ≤ ~60 hạt hoặc CSS thuần; tạm dừng mọi vòng lặp khi `document.hidden`/`data-page-hidden`/`[data-lite]`; khi phim xong (`noel:film-done`) dừng/hủy canvas, gỡ listener, không để animation nền chạy tiếp trong màn giữ quà. | Đọc mã + FPS test của lead |
-| F-08 | P2 | **Nhạc mở đầu:** có nút bật/tắt, dùng đồng hồ dự phòng nếu trình duyệt chặn tự phát, dừng khi phim bị gỡ. | `tests/opening-audio.mjs` |
+| F-08 | P2 | **Nhạc mở đầu:** tự phát ở 100%, dùng đồng hồ dự phòng và thử phát lại khi có tương tác nếu bị chặn, dừng khi phim bị gỡ. | `tests/opening-audio.mjs` |
 | F-09 | P2 | **z-index & lớp:** không vượt 60 (audit cảnh báo > 100); chữ/nút không bị hạt tuyết hay vignette che (pointer-events none cho lớp trang trí); focus không bị thanh tiến trình/overlay che (UX #100). | `node tools/ds-audit.mjs` + CDP |
 | F-10 | P2 | **Kết thúc & dự phòng:** nếu JS phim lỗi, `#intro` vẫn hiện được màn giữ quà hoặc lỗi boot có nút thử lại; sau khi bỏ qua, focus chuyển tới `#open-gift` (hoặc tiêu đề giữ quà); `#intro` không còn `outline:none` khi focus (I-01). | CDP + đọc mã |
 | F-11 | P3 | **Chuyển động:** vào dòng 400–700ms `--ds-ease-out`; stagger ký tự 30–60ms, từ 60–90ms; tổng mỗi dòng ≤ 800ms sau khi dòng bắt đầu; dòng trước mờ dần nhưng vẫn đọc được (opacity ≥ .55 với chữ ≥ 16px và tương phản đo được ≥ 3:1 cho chữ lớn); không nhấp nháy > 3Hz. | Đọc mã + quay chậm/`film_t` |

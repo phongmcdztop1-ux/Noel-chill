@@ -68,7 +68,6 @@ function makeStage(container) {
       <div class="khe-uoc-meter" aria-hidden="true"><span id="khe-uoc-bar"></span></div>
       <span id="khe-uoc-count" class="khe-uoc-count" aria-hidden="true">01 / 01</span>
       <button id="khe-uoc-skip" class="khe-uoc-skip" type="button" aria-label="Bỏ qua phần mở đầu">Bỏ qua <span aria-hidden="true">→</span></button>
-      <button id="khe-uoc-sound" class="khe-uoc-skip" type="button" hidden>Bật nhạc</button>
     </footer>
   `;
   stage.querySelector('.khe-uoc-kicker b').textContent = KHE_UOC_FILM.kicker;
@@ -121,7 +120,6 @@ export function mountKheUocFilm(container) {
   const barEl = stage.querySelector('#khe-uoc-bar');
   const countEl = stage.querySelector('#khe-uoc-count');
   const skipEl = stage.querySelector('#khe-uoc-skip');
-  const soundEl = stage.querySelector('#khe-uoc-sound');
   const canvas = stage.querySelector('#khe-uoc-canvas');
   const ctx = canvas.getContext('2d', { alpha: true });
 
@@ -330,31 +328,22 @@ export function mountKheUocFilm(container) {
   function removeListeners() {
     clearTimeout(timer);
     pending.abort();
-    soundEl.removeEventListener('click', toggleSound);
     document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', onResize);
     skipEl.removeEventListener('click', onSkipClick);
   }
 
-  function updateSound() {
-    soundEl.hidden = !audio || !!audio.error;
-    soundEl.textContent = audioActive && !audio.muted ? 'Tắt nhạc' : 'Bật nhạc';
-  }
-
   function playAudio() {
-    if (!audio || finished) return;
+    if (!audio || audio.error || finished) return;
     if (document.hidden) { resumeAudio = true; return; }
     audio.currentTime = currentSeconds();
-    audio.play().catch(updateSound);
+    audio.play().catch(() => { /* Keep the film clock running until a gesture allows sound. */ });
   }
 
-  function toggleSound() {
-    if (!audio) return;
-    if (!audio.volume) audio.volume = .42;
-    audio.muted = audioActive && !audio.muted;
-    if (!audioActive) playAudio();
-    updateSound();
+  function retryAudio(event) {
+    if (!audio?.paused || audio.ended || event.target?.closest?.('a, button')) return;
+    playAudio();
   }
 
   function onAudioPlaying() {
@@ -362,7 +351,6 @@ export function mountKheUocFilm(container) {
     const time = currentSeconds();
     if (!audioActive && Math.abs(audio.currentTime - time) > .1) audio.currentTime = time;
     audioActive = true;
-    updateSound();
   }
 
   function onAudioInactive() {
@@ -371,7 +359,6 @@ export function mountKheUocFilm(container) {
       clockShift = (pausedAt || nowMs()) - clockStart - currentTime * 1000;
     }
     audioActive = false;
-    updateSound();
   }
 
   function releaseAudio() {
@@ -448,14 +435,14 @@ export function mountKheUocFilm(container) {
 
   function onKeyDown(event) {
     if (event.isComposing || event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
-    // A skip link, logo link or the motion switch must keep its own keyboard
-    // activation. Only film keys on the stage/body or the film's skip button
-    // finish the film.
+    // Let other controls handle their own keyboard activation.
     const control = event.target?.closest?.('a[href], button, input, select, textarea, summary, [contenteditable="true"]');
-    if (control && control !== skipEl && !(control === soundEl && event.key === 'Escape')) return;
+    if (control && control !== skipEl) return;
     if (event.code === 'Escape' || event.code === 'Enter' || event.code === 'Space' || event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       finish('skip');
+    } else if (!event.repeat && audio?.paused && !audio.ended) {
+      playAudio();
     }
   }
 
@@ -494,7 +481,8 @@ export function mountKheUocFilm(container) {
   window.addEventListener('resize', onResize);
 
   if (hasAudioTrack && !frozen) {
-    soundEl.addEventListener('click', toggleSound);
+    document.addEventListener('pointerup', retryAudio, { capture: true, signal: pending.signal });
+    document.addEventListener('click', retryAudio, { capture: true, signal: pending.signal });
     (async () => {
       try {
         const response = await fetch(KHE_UOC_TRACK.lrc, { signal: pending.signal });
@@ -517,17 +505,14 @@ export function mountKheUocFilm(container) {
         audio = new Audio();
         audioUrl = URL.createObjectURL(blob);
         audio.src = audioUrl;
-        let volume = .42;
-        try { volume = Number(localStorage.getItem('noel-volume-v1') ?? .42); } catch { /* private storage */ }
-        audio.volume = volume >= 0 && volume <= 1 ? volume : .42;
-        audio.muted = !audio.volume;
+        audio.volume = 1;
+        audio.muted = false;
         audio.addEventListener('playing', onAudioPlaying);
         audio.addEventListener('pause', onAudioInactive);
         audio.addEventListener('ended', onAudioInactive);
         audio.addEventListener('error', onAudioInactive);
-        updateSound();
-        if (!audio.muted) playAudio();
-      } catch { releaseAudio(); updateSound(); }
+        playAudio();
+      } catch { releaseAudio(); }
     })();
   }
 
@@ -575,8 +560,16 @@ export function mountKheUocFilm(container) {
 
 let observer = null;
 let mounted = null;
+let intro = null;
+let roomMotion;
 function scanForFilm() {
   if (typeof document === 'undefined') return;
+  // Full motion spans both the film and the gift. Preserve the room preference
+  // across replays without writing to the viewer's saved settings.
+  if (intro && !intro.isConnected) {
+    if (roomMotion === 'reduce') document.documentElement.dataset.motion = roomMotion;
+    intro = null;
+  }
   const container = document.querySelector('#khe-uoc-film');
   if (mounted && (mounted.container !== container || !mounted.stage.isConnected)) {
     mounted.film.destroy();
@@ -585,6 +578,11 @@ function scanForFilm() {
   // The intro can mount again after returning from the room. Keep watching
   // for a fresh film container instead of mounting only once per page.
   if (!container || container.querySelector(':scope > .khe-uoc-stage')) return;
+  if (!intro) {
+    intro = container.closest('#intro');
+    roomMotion = document.documentElement.dataset.motion || 'full';
+    document.documentElement.dataset.motion = 'full';
+  }
   const film = mountKheUocFilm(container);
   if (film) mounted = { container, stage: container.querySelector('.khe-uoc-stage'), film };
 }

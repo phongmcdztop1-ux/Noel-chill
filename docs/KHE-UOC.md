@@ -18,8 +18,9 @@ bằng nút `#decor-open`.
   mỗi câu ứng với một ô nhịp 3/4, 90 BPM. Piano, cello, celesta và dàn dây đệm
   cho bè ngân nguyên âm tổng hợp. Lời Việt hiển thị trên màn hình. Xem nguồn
   và giấy phép ở [ATTRIBUTION.md](../assets/audio/ATTRIBUTION.md).
-- Phim thử phát với âm lượng đã lưu (mặc định 42%). Khi trình duyệt chặn tự phát,
-  chọn **Bật nhạc** để nghe từ câu hiện tại. **Tắt nhạc** giữ đồng bộ thời gian.
+- Phim tự phát nhạc ở âm lượng 100% của trình phát, độc lập với âm lượng trong phòng.
+  Nếu trình duyệt chặn tự phát, chạm hoặc nhấp vào phim hay nhấn phím mũi tên
+  để phát từ câu đang hiện. Thiệp không thay đổi mức âm lượng của thiết bị.
   Khi thiếu nhạc, phim vẫn chạy 32,4 giây; khi thiếu LRC, phim dùng lời tích hợp.
   Chế độ `?film_t=` bỏ qua cả hai yêu cầu của bộ phát.
 
@@ -45,7 +46,7 @@ Lệnh ghi lại MP3 và LRC. Không cần cài các công cụ này để xem t
 | `src/intro.rs` | `Intro` hai chặng Phim → Quà; lắng nghe `noel:film-done`; gỡ listener khi unmount |
 | `src/intro/hold.rs` | `StoryMoment::{Film, Gift}` + giữ hộp quà 1,65 s như cũ |
 | `src/intro/lifecycle.rs`, `backdrop.rs` | Bỏ phụ thuộc story/nav; giữ hiệu ứng nền/snowflake |
-| `src/intro/{gift,input,motion}.rs` | Giữ hành vi quà, phím/chuột và nút giảm chuyển động (đã sửa chống lệch hộp quà, xem `tests/gift-hold.mjs`) |
+| `src/intro/{gift,input}.rs` | Xử lý giữ quà bằng phím, chuột và cảm ứng (xem `tests/gift-hold.mjs`) |
 | `story.css` | CSS cũ còn được `index.html` nạp nhưng không còn trang chuyện Tiny (mã chết, chờ dọn) |
 | `docs/KHE-UOC.md` | Tài liệu này |
 | `tests/intro-motion.mjs`, `tests/journey.mjs`, `tests/story.mjs`, `tests/gift-hold.mjs` | Kiểm thử phim, bỏ qua, focus, responsive, giữ quà và luồng phụ trợ |
@@ -74,7 +75,7 @@ Lệnh ghi lại MP3 và LRC. Không cần cài các công cụ này để xem t
   `orientation: landscape` ≤ 520 px cao; `aria-label="Bỏ qua phần mở đầu"`)
   hoặc phím `Escape` / `Enter` / `Space`. Phím tắt chỉ áp dụng khi focus ở
   thân trang/phim hoặc chính `#khe-uoc-skip`; nếu đang focus trên điều khiển
-  khác (skip link, logo, nút chuyển chuyển động…) thì điều khiển đó giữ phím
+  khác (skip link, logo) thì điều khiển đó giữ phím
   của mình. Phím tắt bị vô hiệu khi gõ IME hoặc giữ Shift/Alt/Ctrl/Meta. Bấm bỏ qua phát
   `noel:film-done` với `detail.reason='skip'`.
 - **Hết phim:** đồng hồ chạm 32,4 s tự phát `noel:film-done`
@@ -82,13 +83,11 @@ Lệnh ghi lại MP3 và LRC. Không cần cài các công cụ này để xem t
 - **Rust nhận phim xong:** listener `window` `noel:film-done` đặt
   `film_done=true`; `#intro` đổi `data-chapter="gift"`, render nội dung giữ quà
   hiện tại và focus `#open-gift`. Giữ hộp quà vẫn 1,65 s, ring, hủy giữa chừng,
-  bàn phím và `data-motion="reduce"` như cũ. Listener được gỡ trong cleanup của
+  bàn phím như cũ. Listener được gỡ trong cleanup của
   `use_effect_with`.
-- **Giảm chuyển động:** `data-motion="reduce"` (nút `#intro-motion-toggle` hoặc
-  Kỷ niệm → Âm và hình, ghi `localStorage['noel-motion-v1']`) tắt animation/
-  transition của ký tự, ẩn canvas/aura/marquee; dòng vẫn đổi theo mốc và hiện
-  tĩnh, chữ giữ tương phản. Lần đầu lấy `prefers-reduced-motion` của hệ điều hành;
-  lựa chọn đã lưu có ưu tiên cao hơn. Chế độ giảm chuyển động cập nhật mỗi 100 ms.
+- **Hoạt ảnh:** phim và hộp quà dùng `data-motion="full"`. Màn phim chỉ có nút
+  **Bỏ qua**. Khi rời màn mở đầu, thiệp khôi phục chế độ chuyển động của phòng
+  theo `noel-motion-v1` hoặc `prefers-reduced-motion` nếu chưa lưu.
 - **Hook kiểm thử:** `?film_t=12.5` đóng băng phim tại 12,5 s (không tự chạy
   tiếp, không tự kết thúc); `window.__kheUoc = { seek(t), snapshot(), complete(),
   skip(), destroy() }`.
@@ -125,13 +124,13 @@ Lệnh ghi lại MP3 và LRC. Không cần cài các công cụ này để xem t
 
 ## 5. Kiểm thử
 
-- `tests/opening-audio.mjs`: tự phát bị chặn, bật/tắt, 16 câu, tự kết thúc, phát ngoại tuyến và gỡ phim giữa chừng.
+- `tests/opening-audio.mjs`: âm lượng 100%, phát lại khi bị chặn bằng phím, chuột và cảm ứng, 16 câu, tự kết thúc, phát ngoại tuyến và gỡ phim giữa chừng.
 - `tests/story.mjs` cung cấp `finishStory(api)` (bấm `#khe-uoc-skip` nếu phim
   còn), `enterRoom(api)` (giữ quà 1,75 s) và `openStudio(api)` (vào phòng rồi
   bấm `#decor-open`) để các luồng cũ dùng lại. `tests/gift-hold.mjs` cũng bỏ
   qua phim bằng `#khe-uoc-skip` (không dùng selector story cũ).
 - `tests/intro-motion.mjs`: kiểm tra phim tự chạy, chia ký tự + `aria-label`,
-  seek/đổi accent, `?film_t` đóng băng, nút giảm chuyển động + reload, bố cục
+  seek/đổi accent, `?film_t` đóng băng, hoạt ảnh sau khi tải lại, bố cục
   390×844 / 844×390 / 320×568, bỏ qua bằng nút + focus, `complete()`, rồi luồng
   quà → phòng → nhạc/playlist như bộ kiểm cũ.
 - `tests/journey.mjs`: kiểm tra không còn markup chuyện cũ, bỏ qua phim, giữ

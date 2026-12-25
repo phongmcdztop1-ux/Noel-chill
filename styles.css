@@ -311,7 +311,6 @@ dialog{overscroll-behavior:contain}dialog::backdrop{background:#071b1be6}dialog[
 .story-character .tiny-robot{rotate:0deg;contain:layout style}
 .tiny-mouth{transform-box:fill-box;transform-origin:center}
 .is-speaking .tiny-mouth{animation:tiny-talk .32s ease-in-out infinite alternate}
-.intro-motion-toggle{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.72rem;background:#102b2c99;z-index:4}
 .intro-header{justify-content:space-between}
 .story-copy{contain:layout style}
 .tiny-story-props{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}
