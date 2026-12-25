@@ -297,15 +297,15 @@ async function holdPointer(base, times, { touch = false } = {}) {
   const pending = startSampler(times);
   await delay(25);
   const t0 = Date.now();
-  // Schedule release independently of Chrome returning the last DOM snapshot.
-  // On a busy GPU that round trip can take longer than the 1.65 s hold.
+  // The browser starts sampling on .is-holding. Touch dispatch can lag Node's
+  // clock, so release after the final sample without waiting for the input ACK.
   const press = touch ? api.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
     : api.mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
-  await delay(times.at(-1) + 100);
+  const samples = await pending;
   const holdMs = Date.now() - t0;
   const release = touch ? api.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     : api.mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
-  const [samples] = await Promise.all([pending, press, release]);
+  await Promise.all([press, release]);
   const waitAfter = 1950 - (Date.now() - t0);
   if (waitAfter > 0) await delay(waitAfter);
   const after = await snapshot();
@@ -317,9 +317,9 @@ async function holdKey(base, key, code, keyCode, times) {
   await delay(25);
   const t0 = Date.now();
   const press = api.keydown(key, code, keyCode);
-  await delay(times.at(-1) + 100);
+  const samples = await pending;
   const holdMs = Date.now() - t0;
-  const [samples] = await Promise.all([pending, press, api.keyup(key, code, keyCode)]);
+  await Promise.all([press, api.keyup(key, code, keyCode)]);
   const waitAfter = 1950 - (Date.now() - t0);
   if (waitAfter > 0) await delay(waitAfter);
   const after = await snapshot();
