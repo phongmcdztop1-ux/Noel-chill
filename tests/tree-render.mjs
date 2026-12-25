@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, delay } from './cdp.mjs';
-import { openStudio } from './story.mjs';
+import { enterRoom, openStudio } from './story.mjs';
 
 const api = await launch();
 const out = resolve('artifacts/tree-variants'); mkdirSync(out, { recursive: true });
@@ -45,7 +45,7 @@ try {
    await group('species', 1, 6); await choose('species', 0);
   await group('foliage', 1, 6); await choose('foliage', 0);
   await group('lights', 2, 7); await choose('lights', 0);
-  await group('ornaments', 3, 7); await choose('ornaments', 0);
+  await group('ornaments', 3, 12); await choose('ornaments', 0);
   await group('garland', 3, 4); await choose('garland', 0);
   await group('topper', 4, 6); await choose('topper', 0);
   await group('base', 5, 4); await choose('base', 0);
@@ -112,28 +112,30 @@ try {
   await api.eval('URL.createObjectURL=window.originalCreateURL');
   await api.send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
 
-  // Check the normal-motion story trigger and actual gradual construction, not only its reduced-motion shortcut.
-  await reduced(false);await api.reload();await ready();
+  // Check the normal-motion studio construction, not only its reduced-motion shortcut.
+  await reduced(false); await api.reload(); await ready();
   await api.eval(`window.treeReveals=[];const originalUniform=WebGLRenderingContext.prototype.uniform1fv;
-    WebGLRenderingContext.prototype.uniform1fv=function(location,values){if(values.length===6)treeReveals.push(Array.from(values));return originalUniform.call(this,location,values)};`);
-  await api.eval('document.getElementById("intro").focus()');
-  for(let i=0;i<7;i++){
-    await api.key('Enter','Enter',13);await delay(25);await api.key('Enter','Enter',13);
-    await api.until(`document.querySelector('.story-layer')?.dataset.step === '${i+1}'`);
-  }
-  ok('Normal-motion story gives the tree sentence time to appear',await api.eval('!document.getElementById("decor-dialog") && document.querySelector(".story-copy").textContent.includes("cây thông")'));
-  await api.until('document.getElementById("decor-dialog")?.open',8000);
-  ok('Tiny also opens the studio automatically after the animated tree sentence',true);
+    WebGLRenderingContext.prototype.uniform1fv=function(location,values){
+      // Record only the Decor studio preview so the room tree's own reveal
+      // values cannot satisfy the construction-layer waits prematurely.
+      if(values.length===6 && this.canvas && this.canvas.closest && this.canvas.closest('.decor-preview'))treeReveals.push(Array.from(values));
+      return originalUniform.call(this,location,values);
+    };`);
+  await enterRoom(api);
+  await api.click('#decor-open');
+  await api.until('document.getElementById("decor-dialog")?.open', 8000);
+  await api.until('document.querySelector(".decor-shell")?.dataset.step === "0" && !!document.querySelector("#decor-tree-focus canvas.tree-canvas")?.dataset.needles', 8000);
+  ok('Decor my tree opens from the room in full motion', await api.eval('document.getElementById("decor-dialog").matches(":modal") && !document.querySelector(".story-layer")'));
   for(let layer=1;layer<6;layer++){
     await api.click('#decor-next');
     await api.until(`treeReveals.some(a=>a[${layer}]>=.999)`);
-    ok(`Construction layer ${layer} grows through intermediate GPU frames`,await api.eval(`treeReveals.some(a=>a[${layer}]>0&&a[${layer}]<1)&&treeReveals.some(a=>a[${layer}]===0)`));
+    ok(`Construction layer ${layer} grows through intermediate GPU frames`,await api.eval(`treeReveals.some(a=>a[${layer}]>0&&a[${layer}]<.3)&&treeReveals.some(a=>a[${layer}]>=.3&&a[${layer}]<.95)`));
   }
   report.buildFrames=await api.eval('treeReveals.length');
   await api.click('#decor-next');
   ok('Finishing freezes choices during the final celebration',await api.eval('document.querySelector(".decor-fields").disabled && document.getElementById("decor-next").disabled'));
   await api.until('!document.getElementById("decor-dialog")');
-  ok('Normal-motion celebration returns to Tiny without skipping the remaining story',await api.eval('document.querySelector(".story-layer")?.dataset.step === "8"'));
+  ok('Normal-motion celebration returns to the room with the saved tree',await api.eval('!!document.getElementById("room") && !!localStorage.getItem("noel-tree-v1") && !document.getElementById("decor-dialog")'));
   ok('All variants and recovery paths have no uncaught browser errors',api.errors.length===0);
   report.errors=api.errors;report.complete=true;
 } catch(error) {report.failure=error.stack;report.errors=api.errors;try{await api.shot(resolve(out,'failure.png'));}catch{}console.error(error);process.exitCode=1;}

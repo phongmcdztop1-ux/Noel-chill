@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launch, delay } from './cdp.mjs';
-import { finishStory } from './story.mjs';
+import { enterRoom, finishStory } from './story.mjs';
 
 const api = await launch();
 const out = resolve('artifacts'); mkdirSync(out, { recursive: true });
@@ -16,11 +16,6 @@ const motion = async reduce => {
 const ready = () => api.until('document.documentElement?.dataset.appReady === "true"');
 const stage = n => api.until(`document.querySelector('.decor-shell')?.dataset.step === '${n}'`);
 const choose = id => api.click(`label:has(#${id})`);
-async function reachTreeLine() {
-  await motion(true); await api.eval('document.getElementById("intro").focus()');
-  for (let i = 0; i < 7; i++) { await api.key('Enter', 'Enter', 13); await delay(50); }
-  await api.until('document.querySelector(".story-layer")?.dataset.step === "7"');
-}
 async function room() {
   await finishStory(api); const r = await api.center('#open-gift');
   await api.mouse('mousePressed', r.x, r.y, { button: 'left', clickCount: 1 }); await delay(1750);
@@ -47,13 +42,13 @@ async function layout(w, h, text = false) {
 }
 try {
   await api.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads, eventsEnabled: true });
-  await api.viewport(1440, 900); await api.goto(base); await ready();await motion(true);
-  await reachTreeLine();
-  ok('Tiny reaches the existing tree sentence before the studio opens', await api.eval('document.querySelector(".story-copy").textContent.includes("cây thông")'));
+  await api.viewport(1440, 900); await api.goto(base); await ready(); await motion(true);
+  await enterRoom(api);
+  await api.click('#decor-open');
   await api.until('!!document.getElementById("decor-dialog")?.open'); await stage(0); await delay(220);
-  ok('Tiny automatically opens Decor my tree at the tree sentence', await api.eval('document.getElementById("decor-title").textContent.includes("Decor my tree")'));
+  ok('Decor my tree opens from the room header', await api.eval('document.getElementById("decor-title").textContent.includes("Decor my tree")'));
   ok('Studio uses a native modal and focuses its step heading', await api.eval('document.getElementById("decor-dialog").matches(":modal") && document.activeElement.id === "decor-step-title"'));
-  ok('First step has twelve tree forms and future steps wait for construction', await api.eval('document.querySelectorAll("input[name=decor-shape]").length === 12 && document.getElementById("decor-step-1").disabled'));
+  ok('First step has twelve tree forms and editing exposes all six steps', await api.eval('document.querySelectorAll("input[name=decor-shape]").length === 12 && [...document.querySelectorAll("button[id^=decor-step-]")].length === 6 && [...document.querySelectorAll("button[id^=decor-step-]")].every(b => !b.disabled)'));
   ok('3D preview initializes without a renderer error', await api.eval('!!document.querySelector(".decor-preview canvas").dataset.renderer && !document.querySelector(".tree-render-error") && !document.querySelector(".decor-preview canvas").dataset.renderError'));
   await api.shot(out + '/decor-01-shape.png');
   await api.click('.decor-preset-2'); await choose('decor-shape-2');
@@ -118,8 +113,8 @@ try {
   ok('Reduced motion stops repeated drawing in the studio', await api.eval('document.querySelector(".decor-preview canvas").dataset.frames')===reducedBefore);
   const draft=await api.eval('document.getElementById("decor-tree-focus").dataset.design');
   await api.click('#decor-next');await api.until('!document.getElementById("decor-dialog")');
-  ok('Finishing returns to the next Tiny sentence and saves the exact design',await api.eval('document.querySelector(".story-layer")?.dataset.step==="8" && localStorage.getItem("noel-tree-v1")')===draft);
-  await room();
+  await api.until(`document.getElementById("tree-focus")?.dataset.design === ${JSON.stringify(draft)}`);
+  ok('Finishing applies and saves the exact design and returns to the room',await api.eval(`document.getElementById("tree-focus").dataset.design===${JSON.stringify(draft)} && localStorage.getItem("noel-tree-v1")===${JSON.stringify(draft)} && !!document.getElementById("room")`));
   ok('The room renders the personalized tree with all six gift buttons',await api.eval('document.getElementById("tree-focus").dataset.design')===draft && await api.eval('document.querySelectorAll(".tree-gift").length===6'));
   await api.click('#decor-open');await stage(0);await api.until('document.getElementById("decor-dialog").open');
   await motion(false);await delay(150);

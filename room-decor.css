@@ -1259,26 +1259,26 @@ html[data-motion="reduce"] #room-decor-dialog .room-decor-close:hover {
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  #room-decor-dialog[open],
-  #room-decor-dialog[open]::backdrop,
-  #room-decor-dialog .room-decor-shell::before,
-  #room-decor-dialog .room-decor-close,
-  #room-decor-dialog .room-decor-model,
-  #room-decor-dialog .room-decor-model svg,
-  #room-decor-dialog .room-decor-cat,
-  #room-decor-dialog .room-decor-preset,
-  #room-decor-dialog .room-decor-tool,
-  #room-decor-dialog .room-decor-placed-item,
-  #room-decor-dialog .room-decor-save {
+  html:not([data-motion="full"]) #room-decor-dialog[open],
+  html:not([data-motion="full"]) #room-decor-dialog[open]::backdrop,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-shell::before,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-close,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-model,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-model svg,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-cat,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-preset,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-tool,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-placed-item,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-save {
     animation: none !important;
     transition: none !important;
   }
-  #room-decor-dialog .room-decor-close:hover,
-  #room-decor-dialog .room-decor-model:hover,
-  #room-decor-dialog .room-decor-model:hover svg,
-  #room-decor-dialog .room-decor-preset:hover,
-  #room-decor-dialog .room-decor-tool:hover:not(:disabled),
-  #room-decor-dialog .room-decor-save:hover {
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-close:hover,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-model:hover,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-model:hover svg,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-preset:hover,
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-tool:hover:not(:disabled),
+  html:not([data-motion="full"]) #room-decor-dialog .room-decor-save:hover {
     transform: none;
   }
 }

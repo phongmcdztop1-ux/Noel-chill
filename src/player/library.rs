@@ -1,4 +1,4 @@
-use super::{audio, context::PlayerContext};
+use super::{audio, context::PlayerContext, track};
 use crate::{lyrics, model::MUSIC_CONFIG};
 use std::rc::Rc;
 use web_sys::{Event, HtmlAudioElement, HtmlInputElement, Url};
@@ -75,6 +75,8 @@ pub(super) fn restore(ctx: &PlayerContext) -> Callback<MouseEvent> {
                 let _ = Url::revoke_object_url(&url);
             }
             *ctx.state.generation.borrow_mut() += 1;
+            track::remember_track(0);
+            ctx.state.track.set(0);
             ctx.state.custom.set(false);
             ctx.state.name.set(ctx.content.music_title.clone());
             ctx.state.artist.set(ctx.content.music_artist.clone());

@@ -767,14 +767,14 @@
 
 /* Preference-based safety nets: system reduced motion, higher contrast, forced colors. */
 @media (prefers-reduced-motion: reduce) {
-  #settings-dialog,
-  #settings-dialog *,
-  #settings-dialog *::before,
-  #settings-dialog *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  #settings-dialog > .dialog-close:hover,
-  #settings-dialog > .dialog-close:active,
-  #settings-dialog .settings-live-tab.is-active,
-  #settings-dialog .settings-actions button:hover { transform: none; }
+  html:not([data-motion="full"]) #settings-dialog,
+  html:not([data-motion="full"]) #settings-dialog *,
+  html:not([data-motion="full"]) #settings-dialog *::before,
+  html:not([data-motion="full"]) #settings-dialog *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  html:not([data-motion="full"]) #settings-dialog > .dialog-close:hover,
+  html:not([data-motion="full"]) #settings-dialog > .dialog-close:active,
+  html:not([data-motion="full"]) #settings-dialog .settings-live-tab.is-active,
+  html:not([data-motion="full"]) #settings-dialog .settings-actions button:hover { transform: none; }
 }
 @media (prefers-contrast: more) {
   #settings-dialog { --sd-line: #9c7e4c; --sd-gold: #7a5220; --sd-berry: #8a2f3d; }

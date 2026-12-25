@@ -29,7 +29,7 @@ pub(super) fn step_body(step: usize, state: &StudioState) -> Html {
         </>},
         3 => html! {<>
             {choices("ornaments","Bộ đồ trang trí",ORNAMENTS,state.draft.ornaments,state,ChoiceLayout::WithIcon)}
-            if state.draft.ornaments<6 {{slider("ornament_count","Số món nhỏ trên cành",state.draft.ornament_count,12,60,state)}}
+            {slider("ornament_count","Số món nhỏ trên cành",state.draft.ornament_count,12,60,state)}
             {choices("garland","Một vòng dây duyên dáng",GARLANDS,state.draft.garland,state,ChoiceLayout::Compact)}
             <fieldset class="decor-choice-group"><legend>{"Món nhỏ làm bằng tay · chọn nhiều"}</legend><div class="winter-accents">
                 {for ACCENTS.iter().enumerate().map(|(i,name)|{

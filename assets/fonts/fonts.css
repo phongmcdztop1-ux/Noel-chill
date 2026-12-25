@@ -33,3 +33,22 @@
   font-display: swap;
   src: url(./font-4.ttf) format('truetype');
 }
+/* Font lấp lánh (OFL 1.1 — xem LICENSE-dancingscript.txt / LICENSE-playfairdisplay.txt). */
+@font-face {
+  font-family: 'Dancing Script';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(./DancingScript-Variable.ttf) format('truetype-variations');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(./PlayfairDisplay-Variable.ttf) format('truetype-variations');
+}
+:root {
+  --display-sparkle: 'Playfair Display', 'Be Vietnam Pro', Georgia, serif;
+  --lyric-script: 'Dancing Script', 'Pattaya', cursive;
+}

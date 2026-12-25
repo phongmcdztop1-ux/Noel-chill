@@ -1,0 +1,547 @@
+/* ==========================================================================
+   Card cây thông Noël — dialog polaroid 1080×1350 + nút mở trong xưởng.
+   ========================================================================== */
+
+.decor-card-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #f1d7a466;
+  border-radius: 11px;
+  background: linear-gradient(140deg, #f4d79c26, #f1b7d01a);
+  color: #ffe9bd;
+  font: 600 .74rem/1.25 "Be Vietnam Pro", system-ui, sans-serif;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s ease, background-color .2s ease;
+}
+
+.decor-card-open > span[aria-hidden="true"] {
+  font-size: 1rem;
+  line-height: 1;
+  color: #ffdf9e;
+}
+
+.decor-card-open:hover {
+  transform: translateY(-1px);
+  border-color: #ffe2ad;
+  background-color: #ffffff12;
+}
+
+.decor-card-open:focus-visible {
+  outline: 3px solid #ffd98f;
+  outline-offset: 3px;
+}
+
+.decor-card-open:disabled {
+  opacity: .45;
+  cursor: default;
+  transform: none;
+}
+
+@media (max-width: 860px) {
+  .decor-card-open {
+    padding-inline: 10px;
+  }
+  .decor-card-open-label {
+    display: none;
+  }
+}
+
+/* ---------- Dialog ------------------------------------------------------- */
+dialog.tree-card-dialog {
+  width: min(94vw, 920px);
+  max-width: 920px;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #f4d9a94d;
+  border-radius: 28px;
+  background: linear-gradient(158deg, #143840 0%, #0c242d 52%, #171d38 100%);
+  color: #fff2da;
+  box-shadow: 0 32px 100px #01070ee6, 0 0 0 1px #ffffff12 inset;
+  overflow: hidden;
+}
+
+dialog.tree-card-dialog::backdrop {
+  background: rgba(3, 10, 16, .78);
+  backdrop-filter: blur(9px);
+}
+
+dialog.tree-card-dialog.tree-card-dialog--fallback {
+  position: fixed;
+  inset: 4dvh 4vw;
+  z-index: 60;
+}
+
+dialog.tree-card-dialog .tree-card-shell {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.tree-card-dialog .tree-card-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: clamp(14px, 2.4vw, 28px);
+  background:
+    radial-gradient(ellipse 80% 60% at 22% 14%, rgba(140, 233, 213, .16), transparent 70%),
+    radial-gradient(ellipse 70% 55% at 82% 88%, rgba(255, 176, 208, .14), transparent 72%),
+    rgba(4, 16, 23, .34);
+}
+
+dialog.tree-card-dialog .tree-card-frame {
+  position: relative;
+  width: min(100%, 328px);
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  background: #0a1920;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, .48), 0 0 0 1px #ffffff26 inset;
+  transform-origin: 50% 60%;
+  overflow: hidden;
+  perspective: 1000px;
+}
+
+dialog.tree-card-dialog #tree-card-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+}
+
+dialog.tree-card-dialog .tree-card-sheen {
+  position: absolute;
+  inset: -20% -40%;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 247, 225, .52) 50%, transparent 64%);
+  transform: translateX(-120%);
+  opacity: 0;
+}
+
+dialog.tree-card-dialog .tree-card-sparkles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+dialog.tree-card-dialog .tree-card-sparkles i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffe7ac;
+  box-shadow: 0 0 12px #ffd98f, 0 0 22px #ffbfd6aa;
+  opacity: 0;
+  transform: rotate(calc(var(--i, 0) * 22.5deg)) translateY(-28px) scale(.4);
+}
+
+dialog.tree-card-dialog.is-revealing .tree-card-frame {
+  animation: tree-card-reveal 1.02s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+dialog.tree-card-dialog.is-revealing .tree-card-sheen {
+  animation: tree-card-sheen 1.08s .16s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+dialog.tree-card-dialog.is-revealing .tree-card-sparkles i {
+  animation: tree-card-spark 1.12s calc(var(--i, 0) * 26ms) both;
+}
+
+dialog.tree-card-dialog .tree-card-hint {
+  margin: 0;
+  max-width: 320px;
+  font-size: .75rem;
+  line-height: 1.5;
+  color: #b8cbc4;
+  text-align: center;
+}
+
+dialog.tree-card-dialog .tree-card-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: clamp(16px, 2.6vw, 30px);
+  color: #fff2da;
+}
+
+dialog.tree-card-dialog .tree-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+dialog.tree-card-dialog .tree-card-eyebrow {
+  margin: 0 0 3px;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .15em;
+  color: #f3d08f;
+}
+
+dialog.tree-card-dialog h2 {
+  margin: 0;
+  font-family: var(--lyric-script, "Dancing Script", var(--script, "Pattaya"), cursive);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.01em;
+  color: #ffe8b5;
+}
+
+dialog.tree-card-dialog .tree-card-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #f4d6d040;
+  border-radius: 50%;
+  background: #ffffff0d;
+  color: #ffe9d6;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+dialog.tree-card-dialog .tree-card-close:hover {
+  border-color: #ffe2ad;
+  background: #ffffff16;
+}
+
+dialog.tree-card-dialog .tree-card-lead {
+  margin: 0;
+  font-size: .82rem;
+  line-height: 1.55;
+  color: #cfdfd8;
+}
+
+dialog.tree-card-dialog .tree-card-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+dialog.tree-card-dialog .tree-card-field label,
+dialog.tree-card-dialog .tree-card-themes legend {
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .03em;
+  color: #f1dfbe;
+}
+
+dialog.tree-card-dialog .tree-card-field input,
+dialog.tree-card-dialog .tree-card-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid #f4d6d038;
+  border-radius: 13px;
+  background: #ffffff0c;
+  color: #fff7e8;
+  font: 500 16px/1.45 "Be Vietnam Pro", system-ui, sans-serif;
+  field-sizing: content;
+}
+
+dialog.tree-card-dialog .tree-card-field textarea {
+  min-height: 76px;
+  max-height: 128px;
+  resize: vertical;
+}
+
+dialog.tree-card-dialog .tree-card-field input::placeholder,
+dialog.tree-card-dialog .tree-card-field textarea::placeholder {
+  color: #91aaa5;
+  opacity: 1;
+}
+
+dialog.tree-card-dialog .tree-card-themes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+dialog.tree-card-dialog .tree-card-themes legend {
+  width: 100%;
+  margin-bottom: 3px;
+  padding: 0;
+}
+
+dialog.tree-card-dialog .tree-card-themes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #f4d6d033;
+  border-radius: 999px;
+  background: #ffffff08;
+  color: #f4e6d1;
+  font-size: .78rem;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+dialog.tree-card-dialog .tree-card-themes label:has(input:checked) {
+  border-color: #ffd98f;
+  background: #ffd98f1c;
+  color: #fff5dc;
+}
+
+dialog.tree-card-dialog .tree-card-themes input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #f6c879;
+}
+
+dialog.tree-card-dialog .tree-card-score {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #f4d493;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.tree-card-dialog .tree-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 2px;
+}
+
+dialog.tree-card-dialog .tree-card-button {
+  min-width: 44px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font: 600 .8rem/1.3 "Be Vietnam Pro", system-ui, sans-serif;
+  letter-spacing: .01em;
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s ease, background-color .2s ease;
+}
+
+dialog.tree-card-dialog .tree-card-button--copy {
+  border: 1px solid #f4d6d059;
+  background: #ffffff0e;
+  color: #fff2da;
+}
+
+dialog.tree-card-dialog .tree-card-button--save {
+  border: 1px solid #ffdca3;
+  background: linear-gradient(135deg, #f3c476, #ffb7d0);
+  color: #2a1d22;
+}
+
+dialog.tree-card-dialog .tree-card-button:hover {
+  transform: translateY(-1px);
+}
+
+dialog.tree-card-dialog .tree-card-button--copy:hover {
+  border-color: #ffe2ad;
+  background: #ffffff18;
+}
+
+dialog.tree-card-dialog .tree-card-button:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
+
+dialog.tree-card-dialog .tree-card-status {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: .78rem;
+  line-height: 1.5;
+  color: #d2e2db;
+}
+
+dialog.tree-card-dialog .tree-card-status[data-tone="success"] {
+  color: #b4f3dd;
+}
+
+dialog.tree-card-dialog .tree-card-status[data-tone="fallback"] {
+  color: #ffe0a8;
+}
+
+dialog.tree-card-dialog .tree-card-status[data-tone="error"] {
+  color: #ffc0ba;
+}
+
+dialog.tree-card-dialog :focus-visible {
+  outline: 3px solid #ffd98f;
+  outline-offset: 3px;
+}
+
+@keyframes tree-card-reveal {
+  0% { opacity: 0; transform: translateY(18px) rotateY(-78deg) rotateZ(-5deg) scale(.92); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) rotateY(0) rotateZ(0) scale(1); }
+}
+
+@keyframes tree-card-sheen {
+  0% { opacity: 0; transform: translateX(-120%); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(120%); }
+}
+
+@keyframes tree-card-spark {
+  0% { opacity: 0; transform: rotate(calc(var(--i, 0) * 22.5deg)) translateY(-26px) scale(.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--i, 0) * 22.5deg)) translateY(-176px) scale(1.08); }
+}
+
+/* ---------- Responsive --------------------------------------------------- */
+@media (max-width: 760px) {
+  dialog.tree-card-dialog {
+    width: min(96vw, 520px);
+    max-height: 95dvh;
+    border-radius: 22px;
+  }
+  dialog.tree-card-dialog .tree-card-shell {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 95dvh;
+  }
+  dialog.tree-card-dialog .tree-card-preview {
+    padding: 14px 14px 4px;
+    gap: 6px;
+  }
+  dialog.tree-card-dialog .tree-card-frame {
+    width: min(62vw, 250px);
+  }
+  dialog.tree-card-dialog .tree-card-hint {
+    display: none;
+  }
+  dialog.tree-card-dialog .tree-card-panel {
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  dialog.tree-card-dialog .tree-card-lead {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  dialog.tree-card-dialog {
+    width: min(96vw, 860px);
+    max-height: 96dvh;
+    border-radius: 18px;
+  }
+  dialog.tree-card-dialog .tree-card-shell {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    max-height: 96dvh;
+  }
+  dialog.tree-card-dialog .tree-card-preview {
+    padding: 8px 10px;
+    gap: 0;
+  }
+  dialog.tree-card-dialog .tree-card-frame {
+    width: auto;
+    height: min(84dvh, 300px);
+    aspect-ratio: 4 / 5;
+    max-width: 100%;
+  }
+  dialog.tree-card-dialog .tree-card-hint,
+  dialog.tree-card-dialog .tree-card-lead {
+    display: none;
+  }
+  dialog.tree-card-dialog .tree-card-panel {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  dialog.tree-card-dialog h2 {
+    font-size: 1.4rem;
+  }
+  dialog.tree-card-dialog .tree-card-field textarea {
+    min-height: 52px;
+    max-height: 70px;
+  }
+  dialog.tree-card-dialog .tree-card-themes label {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  dialog.tree-card-dialog .tree-card-button {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Reduced motion / contrast / forced colors ------------------- */
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-frame,
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-sheen,
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-sparkles i,
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-button,
+html[data-motion="reduce"] .decor-card-open {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-sparkles,
+html[data-motion="reduce"] dialog.tree-card-dialog .tree-card-sheen {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) dialog.tree-card-dialog.is-revealing .tree-card-frame,
+  html:not([data-motion="full"]) dialog.tree-card-dialog.is-revealing .tree-card-sheen,
+  html:not([data-motion="full"]) dialog.tree-card-dialog.is-revealing .tree-card-sparkles i,
+  html:not([data-motion="full"]) dialog.tree-card-dialog .tree-card-button,
+  html:not([data-motion="full"]) .decor-card-open {
+    animation: none !important;
+    transition: none !important;
+  }
+  html:not([data-motion="full"]) dialog.tree-card-dialog .tree-card-sparkles,
+  html:not([data-motion="full"]) dialog.tree-card-dialog .tree-card-sheen {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  dialog.tree-card-dialog {
+    border-width: 2px;
+    border-color: #ffe2ad;
+  }
+  dialog.tree-card-dialog .tree-card-field input,
+  dialog.tree-card-dialog .tree-card-field textarea,
+  dialog.tree-card-dialog .tree-card-themes label {
+    border-width: 2px;
+    border-color: #ffe2ad;
+  }
+}
+
+@media (forced-colors: active) {
+  .decor-card-open,
+  dialog.tree-card-dialog .tree-card-button,
+  dialog.tree-card-dialog .tree-card-close {
+    border: 2px solid ButtonText;
+    color: ButtonText;
+    background: ButtonFace;
+  }
+}

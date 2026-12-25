@@ -8,11 +8,23 @@ use yew::prelude::*;
 
 use super::gift::GiftBindings;
 use super::input;
-use super::story::StoryMoment;
 use crate::util::now;
 
+/// Hai chặng của trang mở đầu: phim chữ động và màn hình giữ hộp quà.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum StoryMoment {
+    Film,
+    Gift,
+}
+
+impl StoryMoment {
+    pub(super) fn is_gift(self) -> bool {
+        matches!(self, Self::Gift)
+    }
+}
+
 const HOLD_DURATION: f64 = 1650.0;
-const RING_LENGTH: f64 = 2.0 * std::f64::consts::PI * 111.0;
+const RING_LENGTH: f64 = 697.44;
 
 struct HoldState {
     started: f64,

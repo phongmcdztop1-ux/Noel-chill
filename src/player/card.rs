@@ -1,5 +1,5 @@
 use super::{context::PlayerContext, icons, lyrics_view};
-use crate::model::format_time;
+use crate::model::{format_time, BUNDLED_TRACKS};
 use web_sys::{Event, InputEvent};
 use yew::prelude::*;
 
@@ -12,6 +12,7 @@ pub(super) struct CardHandlers {
     pub cover_error: Callback<Event>,
     pub cover_loaded: Callback<Event>,
     pub retry_cover: Callback<MouseEvent>,
+    pub track_change: Callback<Event>,
 }
 
 pub(super) fn render_card(ctx: &PlayerContext, handlers: CardHandlers) -> Html {
@@ -24,6 +25,7 @@ pub(super) fn render_card(ctx: &PlayerContext, handlers: CardHandlers) -> Html {
         cover_error,
         cover_loaded,
         retry_cover,
+        track_change,
     } = handlers;
     let current = *ctx.state.current;
     let total = *ctx.state.total;
@@ -60,6 +62,17 @@ pub(super) fn render_card(ctx: &PlayerContext, handlers: CardHandlers) -> Html {
                 </div>
                 <button id="open-playlist" class="mp-playlist-button" type="button" aria-label={format!("Mở sổ giai điệu, {} gợi ý nhạc Noel", crate::model::NOEL_TRACKS.len())} aria-haspopup="dialog" aria-controls="playlist-dialog" title="Sổ giai điệu" onclick={open_playlist}>{icons::icon_playlist()}</button>
                 if cover_failed {<button id="retry-cover" class="cover-retry" type="button" aria-label="Thử tải lại bìa" onclick={retry_cover}>{"↻"}</button>}
+            </div>
+            <div class="room-track-picker">
+                <label for="room-track-select">{"Bài hát"}</label>
+                <select id="room-track-select" aria-label="Chọn bài hát trong phòng" onchange={track_change}>
+                    { if *ctx.state.custom {
+                        html! { <option value="custom" disabled={true} selected=true>{"Bài hát từ máy bạn"}</option> }
+                    } else { html! {} } }
+                    { for BUNDLED_TRACKS.iter().enumerate().map(|(i, track)| html! {
+                        <option value={i.to_string()} selected={!*ctx.state.custom && *ctx.state.track == i}>{track.title}</option>
+                    }) }
+                </select>
             </div>
             {lyrics_view::render_lyrics(ctx)}
             <div class="music-transport">

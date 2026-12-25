@@ -859,6 +859,16 @@ room-decorator { display: contents; }
   #room .room-footer { padding: 2px 6px; }
 }
 
+/* Tablet strip only (not phone portrait, not short landscape): identity and
+   song picker on the left, kinetic lyrics in the centre, transport on the
+   right. Explicit areas stop the picker from pushing transport to row two. */
+@media (min-width: 700px) and (max-width: 1099px) and (min-height: 521px) {
+  #room .music-card .music-identity { grid-column: 1; grid-row: 1; }
+  #room .music-card .room-track-picker { grid-column: 1; grid-row: 2; margin-top: 0; }
+  #room .music-card .lyrics-viewport { grid-column: 2; grid-row: 1 / span 2; }
+  #room .music-card .music-transport { grid-column: 3; grid-row: 1 / span 2; }
+}
+
 /* ==========================================================================
    Mobile (< 700px): single vertical flow — header, heading, compact player,
    stage (nook + tree), Tiny's note, footer. Scrolling is expected.
@@ -1022,6 +1032,9 @@ room-decorator { display: contents; }
   #room .music-card .cover-fallback { width: 36px; height: 36px; }
   #room #track-name { font-size: .95rem; }
   #room .music-card .artist { display: none; }
+  /* The short landscape container is inline-size, so the height container
+     query cannot hide this label; hide it here to leave room for two lyric lines. */
+  #room .music-card .music-identity .mp-now-label.eyebrow { display: none; }
   #room .music-card .lyrics-viewport { flex: 1 1 0; min-height: 0; padding: 2px 2px; }
   #room .music-card .lyric-current { font-size: clamp(.8rem, 3.3cqw, .95rem); line-height: 1.35; }
   #room .music-card .music-transport { gap: 6px; }
@@ -1056,6 +1069,24 @@ room-decorator { display: contents; }
   /* Tiny landscape (e.g. 667×375): the star buttons already show progress, so
      drop the text counter rather than letting it squeeze the back button. */
   #room .gift-counter { display: none; }
+  /* Free a few pixels so the current lyric line never spills out of its slot
+     above the transport on narrow side players. */
+  #room .music-card { padding-block: 6px; }
+  #room .music-card .music-identity .mp-now-label.eyebrow { display: none; }
+  /* The narrow side player needs its vertical space for the song picker and up
+     to three lyric lines. Keep the playback status for screen readers, but take
+     it out of flow; this also gives the lyric slot room for a third line. */
+  #room .music-card .music-identity .audio-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #room .music-card .room-track-picker { margin-top: 0; }
 }
 
 /* Compact nooks (phones, small tablets and short landscape): the door keeps a

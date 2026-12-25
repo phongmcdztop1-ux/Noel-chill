@@ -283,10 +283,10 @@ try {
   await api.viewport(360, 800, true);
   await api.goto(base + '#card=' + longStory); await api.reload(); await ready();
   await api.eval('document.fonts.ready');
-  ok('Unbroken personalized story wraps within a 360px mobile viewport', await api.eval(
-    'document.querySelector(".story-line .sr-only").textContent.length===270 && innerWidth===360 && document.documentElement.scrollWidth<=360'));
+  ok('Personalized config keeps the kinetic film within a 360px mobile viewport', await api.eval(
+    '!!document.getElementById("khe-uoc-film") && !!document.getElementById("khe-uoc-line")?.textContent.trim() && innerWidth===360 && document.documentElement.scrollWidth<=360'));
   await api.eval('document.documentElement.style.fontSize="32px"');
-  ok('Unbroken story also fits with text at 200 percent', await api.eval('document.documentElement.scrollWidth<=360'));
+  ok('Film header, line and footer also fit at 360px with text at 200 percent', await api.eval('document.documentElement.scrollWidth<=360'));
   await api.shot(out + '/intro-long-mobile.png');
   await api.eval('document.documentElement.style.fontSize=""'); await api.viewport(1440, 900);
   const { identifier } = await api.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.WebAssembly=undefined' });

@@ -10,17 +10,24 @@ try {
   await api.goto(process.env.NOEL_URL||'http://127.0.0.1:8081/');
   await api.until('document.documentElement.dataset.appReady==="true"');
   await api.eval(`document.documentElement.dataset.motion='reduce';localStorage.setItem('noel-motion-v1','reduce')`);
-  await check('Modified keys and IME input leave the story alone',`(()=>{
-    const intro=document.getElementById('intro');
-    return [{altKey:true},{isComposing:true},{ctrlKey:true},{metaKey:true}].every(options=>
-      intro.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight',bubbles:true,cancelable:true,...options}))
-    ) && !+intro.dataset.act && !!document.querySelector('.story-meta .sr-only');
+  await check('Legacy chapter story is replaced by the Khế ước kinetic film',`!!document.querySelector('#khe-uoc-film') && !document.querySelector('.story-layer,.story-meta') && window.__kheUoc.snapshot().lineCount === 16 && window.__kheUoc.snapshot().state === 'playing'`);
+  await check('Modified keys and IME input leave the film playing',`(()=>{
+    const line=document.getElementById('khe-uoc-line');
+    [{altKey:true},{isComposing:true},{ctrlKey:true},{metaKey:true}].forEach(options=>
+      document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true,...options}))
+    );
+    return window.__kheUoc.snapshot().state === 'playing' && !!line.textContent.trim();
   })()`);
-  for(let i=0;i<3;i++){await api.eval(`document.querySelector('#intro').focus()`);await api.key('Enter','Enter',13);await delay(80);}
-  await check('Tiny carries a personalized envelope',`document.querySelector('.tiny-letter small').textContent.startsWith('Gửi ')`);
-  for(let i=0;i<4;i++){await api.eval(`document.querySelector('#intro').focus()`);await api.key('Enter','Enter',13);await delay(80);}
-  await check('Forest entrance appears at the nursery chapter',`!!document.querySelector('.forest-gate')`);
-  await api.until('document.querySelector("#decor-dialog")?.open');
+  await api.click('#khe-uoc-skip');
+  await api.until('!!document.getElementById("open-gift") && !document.getElementById("khe-uoc-film")');
+  await check('Skip reveals the gift stage and focuses the gift',`document.getElementById('intro').dataset.chapter === 'gift' && document.activeElement.id === 'open-gift'`);
+  const gift=await api.center('#open-gift');
+  await api.mouse('mousePressed',gift.x,gift.y,{button:'left',clickCount:1});await delay(1750);
+  await api.mouse('mouseReleased',gift.x,gift.y,{button:'left',clickCount:1});
+  await api.until('!!document.querySelector("#room")');
+  await api.click('#decor-open');
+  await api.until('document.querySelector("#decor-dialog")?.open && !!document.querySelector(".decor-shell")?.dataset.step');
+  await delay(120);
   await api.click('#decor-next');
   await api.fill('#decor-species-search','Fraser');
   await check('Search narrows 24 trees to Fraser',`[...document.querySelectorAll('.decor-choices-species .decor-choice')].filter(e=>getComputedStyle(e).display!=='none').length===1 && getComputedStyle(document.querySelector('#decor-species-1-choice')).display!=='none'`);
@@ -28,11 +35,9 @@ try {
   await check('Search and family filter combine with an empty-state message',`document.querySelector('.species-result').textContent.includes('Chưa thấy') && [...document.querySelectorAll('.decor-choices-species .decor-choice')].every(e=>getComputedStyle(e).display==='none')`);
   await api.fill('#decor-species-search','');await api.click('.decor-species-filters button');
   await check('Clearing search restores all trees',`[...document.querySelectorAll('.decor-choices-species .decor-choice')].filter(e=>getComputedStyle(e).display!=='none').length===24`);
-  await api.click('#decor-close');await finishStory(api);
-  const gift=await api.center('#open-gift');
-  await api.mouse('mousePressed',gift.x,gift.y,{button:'left',clickCount:1});await delay(1750);
-  await api.mouse('mouseReleased',gift.x,gift.y,{button:'left',clickCount:1});
-  await api.until('!!document.querySelector("#room")');
+  await api.click('#decor-close');
+  await api.until('!document.querySelector("#decor-dialog")?.open');
+  await delay(160);
   await check('Six accessible journey stars are available',`document.querySelectorAll('.journey-stars button').length===6`);
   await check('Tiny note bar was removed while Tiny still talks',`!document.querySelector('.tiny-room-note') && !!document.querySelector('#tiny-room-message.sr-only') && document.querySelector('.room-footer .journey-stars')`);
   await api.click('.room-companion');

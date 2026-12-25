@@ -3,6 +3,8 @@ use std::{cell::RefCell, rc::Rc};
 use web_sys::HtmlAudioElement;
 use yew::prelude::*;
 
+use super::track;
+
 #[derive(Clone)]
 pub(super) struct PlayerState {
     pub current: UseStateHandle<f64>,
@@ -10,6 +12,7 @@ pub(super) struct PlayerState {
     pub status: UseStateHandle<String>,
     pub failed: UseStateHandle<bool>,
     pub custom: UseStateHandle<bool>,
+    pub track: UseStateHandle<usize>,
     pub name: UseStateHandle<String>,
     pub artist: UseStateHandle<String>,
     pub lines: UseStateHandle<Rc<Vec<lyrics::Line>>>,
@@ -36,6 +39,7 @@ pub(super) fn use_player_state(content: Rc<Content>, audio_ref: NodeRef) -> Play
     let status = use_state_eq(|| "Sẵn sàng phát".to_string());
     let failed = use_state_eq(|| false);
     let custom = use_state_eq(|| false);
+    let track = use_state_eq(track::saved_track);
     let name = use_state_eq(|| content.music_title.clone());
     let artist = use_state_eq(|| content.music_artist.clone());
     let lines = use_state_eq(|| {
@@ -72,6 +76,7 @@ pub(super) fn use_player_state(content: Rc<Content>, audio_ref: NodeRef) -> Play
         status,
         failed,
         custom,
+        track,
         name,
         artist,
         lines,

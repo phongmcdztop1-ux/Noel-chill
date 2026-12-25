@@ -22,6 +22,7 @@ mod playlist_view;
 mod settings_actions;
 mod settings_view;
 mod state;
+mod track;
 mod transport;
 mod view;
 

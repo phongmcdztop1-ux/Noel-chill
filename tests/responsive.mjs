@@ -53,17 +53,19 @@ function geometry() {
     }
     return { id: e.id || e.getAttribute('class'), width: r.width, height: r.height, painted: r.width > 0 && r.height > 0 && covered.length === 0, covered };
   });
+  // Scroll the portrait into view for hit testing on tall mobile layouts,
+  // then restore the top of the page for deterministic later measurements.
   window.scrollTo(0, 0);
-  // Temporarily let decoration accept pointer events so a framed portrait is
-  // proven to sit on top of the vinyl rather than behind another layer.
   const layer = document.createElement('style');
   layer.textContent = '.record-portrait{pointer-events:auto!important}';
   document.head.append(layer);
   const portrait = document.querySelector('.record-portrait');
+  portrait.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const portraitRect = portrait.getBoundingClientRect();
   const portraitVisible = [.2, .5, .8].every(x => [.2, .5, .8].every(y =>
     document.elementFromPoint(portraitRect.x + portraitRect.width * x, portraitRect.y + portraitRect.height * y) === portrait));
   layer.remove();
+  window.scrollTo(0, 0);
   return {
     viewport: [innerWidth, innerHeight],
     doc: { sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, cw: document.documentElement.clientWidth, ch: document.documentElement.clientHeight },
@@ -285,8 +287,10 @@ try {
     && Math.max(...report.resize.map(sample => sample.record)) <= 120);
   for (const sample of [...report.resize].reverse()) {
     await api.viewport(sample.width, 900, sample.width < 600);
+    await delay(80);
     const current = await api.run(geometry);
-    assert.ok(Math.abs(current.boxes['.record-stage'].width - sample.record) < 1);
+    const diff = Math.abs(current.boxes['.record-stage'].width - sample.record);
+    assert.ok(diff < 1, `Restoring ${sample.width}px width keeps the polaroid at ${sample.record}px (measured ${current.boxes['.record-stage'].width}px)`);
     assert.ok(await api.run(() => {
       const style = document.createElement('style');
       style.textContent = '.record-portrait{pointer-events:auto!important}';
@@ -341,7 +345,8 @@ try {
   await settle(1440, 900);
   await api.eval('document.getElementById("audio").pause()');
   await motion(false);
-  await api.until('document.querySelector(".vinyl-record").getAnimations().some(a => !a.pending && a.currentTime > 0)');
+  // A software/busy GPU can stall the first compositor frame for several seconds.
+  await api.until('document.querySelector(".vinyl-record").getAnimations().some(a => !a.pending && a.currentTime > 0)', 15000);
   const first = await api.eval('getComputedStyle(document.querySelector(".vinyl-record")).transform');
   await api.run(value => window.recordTransform = value, first);
   await api.until('getComputedStyle(document.querySelector(".vinyl-record")).transform !== window.recordTransform');

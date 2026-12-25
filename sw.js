@@ -18,7 +18,7 @@
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-24-aurora-2';
+const VERSION = 'noel-shell-v3-2026-12-25-aurora-4';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)
@@ -38,6 +38,8 @@ const CORE_ASSETS = [
   './assets/fonts/font-2.ttf',
   './assets/fonts/font-3.ttf',
   './assets/fonts/font-4.ttf',
+  './assets/fonts/DancingScript-Variable.ttf',
+  './assets/fonts/PlayfairDisplay-Variable.ttf',
   './assets/character.png',
   './assets/character-original.png',
   './assets/album.jpg',
@@ -71,6 +73,10 @@ const CORE_ASSETS = [
   './assets/snowman-unlocks.js',
   './assets/snowman-card.js',
   './assets/snowball.js',
+  './assets/khe-uoc.js',
+  './assets/khe-uoc-data.js',
+  './assets/khe-uoc-track.js',
+  './assets/tree-card.js',
   './assets/room-decor.js',
   './assets/room-decor-state.js',
   './assets/room-models.js',

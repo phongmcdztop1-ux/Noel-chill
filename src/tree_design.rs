@@ -1,7 +1,6 @@
 use crate::{config, util};
 
 pub const STORAGE_KEY: &str = "noel-tree-v1";
-pub const TREE_STORY_STEP: usize = 7;
 
 const MAX_ENCODED_LEN: usize = 1200;
 const MAX_NAME_CHARS: usize = 40;
@@ -140,7 +139,7 @@ impl TreeDesign {
             lights: choice(4, 0, 6)?,
             light_motion: choice(5, 0, 3)?,
             brightness: choice(6, 25, 100)?,
-            ornaments: choice(7, 0, 6)?,
+            ornaments: choice(7, 0, max_choice(ORNAMENTS))?,
             ornament_count: choice(8, 12, 60)?,
             garland: choice(9, 0, 3)?,
             topper: choice(10, 0, 5)?,
@@ -404,6 +403,11 @@ pub const ORNAMENTS: &[Choice] = &[
     ("Sao trời", "Những vì sao nhỏ", "#e9cc83"),
     ("Quả rừng", "Đồng, gỗ & quả mọng", "#c6a37d"),
     ("Tinh giản", "Để tán cây tỏa sáng", "#91ac9d"),
+    ("Vườn kẹo ngọt", "Bánh gừng & nấm đường", "#f4a9c0"),
+    ("Rừng nhỏ", "Cáo, gấu, cú & tuần lộc", "#e39a63"),
+    ("Biển băng", "Cánh cụt & bông tuyết", "#8fd3ec"),
+    ("Cực quang", "Xanh lục, lam & tím", "#9bf0d0"),
+    ("Kho 200 mẫu", "Trộn đều mọi mẫu treo", "#d9b8f2"),
 ];
 pub const GARLANDS: &[Choice] = &[
     ("Dải lụa vàng", "", "#d9b974"),
@@ -471,6 +475,41 @@ mod tests {
         ] {
             assert!(TreeDesign::decode(&format!("{old}{bad}")).is_err());
         }
+    }
+    #[test]
+    fn every_ornament_pack_round_trips_and_stays_in_bounds() {
+        assert_eq!(ORNAMENTS.len(), 12);
+        // The seven original packs keep their saved indices and names.
+        let legacy = [
+            "Noël cổ điển",
+            "Ngọc trai",
+            "Kẹo ngọt",
+            "Pha lê",
+            "Sao trời",
+            "Quả rừng",
+            "Tinh giản",
+        ];
+        for (index, name) in legacy.iter().enumerate() {
+            assert_eq!(ORNAMENTS[index].0, *name);
+        }
+        for ornaments in 0..ORNAMENTS.len() as u8 {
+            let tree = TreeDesign {
+                ornaments,
+                ornament_count: 60,
+                ..TreeDesign::default()
+            };
+            let decoded = TreeDesign::decode(&tree.encode()).unwrap();
+            assert_eq!(decoded.ornaments, ornaments);
+            assert_eq!(decoded, tree);
+        }
+        let mut tree = TreeDesign::default();
+        tree.set_choice("ornaments", 255);
+        assert_eq!(tree.ornaments as usize, ORNAMENTS.len() - 1);
+        let too_new = format!(
+            "tree-v2~0~0~78~0~0~80~{}~32~0~0~0~1~Noel~0",
+            ORNAMENTS.len()
+        );
+        assert!(TreeDesign::decode(&too_new).is_err());
     }
     #[test]
     fn tree_design_rejects_bad_storage_before_rendering() {

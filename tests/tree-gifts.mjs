@@ -57,10 +57,17 @@ try{
         &&Math.abs(x2-g.target[0])<.02&&Math.abs(y2-g.target[1])<.02;
     });
     ok(`Tree form ${shape} keeps six branch-anchored boxes separate from reachable touch locators`,result.shape===String(shape)&&separate&&attached&&new Set(branches).size>=4);
-    ok(`Tree form ${shape} shows a shaded 3D gift, bow and hanging loop`,await api.eval(`(()=>{const s=document.querySelector('#tree-gift-art-0 .tree-gift-art');return !!s&&['.gift-front','.gift-side','.gift-top','.gift-bow','.gift-loop'].every(q=>s.querySelector(q))&&getComputedStyle(s.querySelector('.gift-front')).fill!==getComputedStyle(s.querySelector('.gift-side')).fill})()`));
+    ok(`Tree form ${shape} shows a shaded 3D gift cube, bow and hanging loop`,await api.eval(`(()=>{const p=document.getElementById('tree-gift-art-0'),pick=s=>p.querySelector(s);
+      const parts=['.gift-shadow','.gift-body','.gift-rig','.gift-cube','.gift-face-front','.gift-face-back','.gift-face-right','.gift-face-left','.gift-face-bottom','.gift-inside','.gift-lid','.gift-lid-front','.gift-lid-back','.gift-lid-right','.gift-lid-left','.gift-lid-top','.gift-bow','.gift-hang .gift-string','.gift-hang .gift-loop'];
+      return parts.every(pick)&&getComputedStyle(pick('.gift-cube')).transformStyle==='preserve-3d'
+        &&getComputedStyle(pick('.gift-face-front')).backgroundImage!==getComputedStyle(pick('.gift-face-right')).backgroundImage
+        &&getComputedStyle(pick('.gift-face-front')).backgroundImage!==getComputedStyle(pick('.gift-face-back')).backgroundImage
+        &&p.style.getPropertyValue('--gift-color').trim()!==''&&p.style.getPropertyValue('--gift-lid-color').trim()!=='';
+    })()`));
   }
   const signatures=layouts.map(s=>s.gifts.map(g=>g.hanger.map(v=>v.toFixed(1)).join(',')).join('|'));
   ok('All twelve tree forms have their own stable gift placements',new Set(signatures).size===12);
+  ok('Closed gift boxes no longer show numbers and keep six accessible names',await api.eval('document.querySelectorAll("#room .gift-badge").length===0 && [...document.querySelectorAll("#room .tree-gift")].every(b=>/^Mở quà [1-6]: /.test(b.getAttribute("aria-label")))'));
 
   await api.viewport(1440,900);
   // The projected gift overlay follows the canvas's ResizeObserver; under load
@@ -79,12 +86,29 @@ try{
   ok('Hanging room gift remains a working wish button',true);await api.key('Escape','Escape',27);
   await api.click('#decor-open');await api.until('document.getElementById("decor-dialog")?.open');
   await api.click('#decor-step-3');await api.until('document.querySelector(".decor-shell")?.dataset.step === "3"');
-  ok('Room gifts do not become Decor ornaments or choices',await api.eval('!document.querySelector("#decor-dialog .tree-gift,#decor-dialog .gift-pivot")&&document.querySelectorAll("#decor-dialog input[name=decor-ornaments]").length===7'));
+  ok('Room gifts do not become Decor ornaments or choices',await api.eval('!document.querySelector("#decor-dialog .tree-gift,#decor-dialog .gift-pivot")&&document.querySelectorAll("#decor-dialog input[name=decor-ornaments]").length===12&&[...document.querySelectorAll("#decor-dialog input[name=decor-ornaments]")].at(-1).closest("label").textContent.includes("Kho 200 mẫu")'));
   await api.key('Escape','Escape',27);await api.until('!document.getElementById("decor-dialog")?.open');
-  await reduced(false);await delay(100);
-  ok('Gifts sway gently in normal motion',await api.eval('getComputedStyle(document.querySelector("#tree-gift-art-0")).animationName==="gift-sway"'));
-  await reduced(true);await delay(80);
-  ok('Reduced motion stops gift swing',await api.eval('getComputedStyle(document.querySelector("#tree-gift-art-0")).animationName==="none"'));
+  // The scene pauses its render/physics loop while the canvas is off-screen.
+  await api.eval(`document.querySelector('#room .tree-canvas').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+  await delay(120);
+  await reduced(false);await api.mouse('mouseMoved',2,2);await delay(220);
+  ok('Room gift physics layer replaces the CSS-only sway',await api.eval('document.querySelector(".tree-gifts").dataset.fx==="on" && getComputedStyle(document.getElementById("tree-gift-art-0")).animationName==="none"'));
+  const swing=()=>api.eval('parseFloat(document.getElementById("tree-gift-art-0").style.getPropertyValue("--gift-swing"))');
+  const sway=[];for(let i=0;i<24;i++){sway.push(await swing());await delay(90);}
+  const finite=sway.every(Number.isFinite),min=Math.min(...sway),max=Math.max(...sway),amp=Math.max(Math.abs(min),Math.abs(max));
+  ok(`Gifts sway gently in normal motion through 3D spring physics ${JSON.stringify({min,max,amp})}`,finite&&max-min>.05&&amp<8);
+  const g0=await api.center('#tree-gift-0');
+  await api.mouse('mouseMoved', g0.x-8, g0.y-8); await delay(50);
+  await api.mouse('mouseMoved', g0.x, g0.y);
+  let hoverOk = false, hoverInfo = null;
+  for (let attempt = 0; attempt < 40 && !hoverOk; attempt++) {
+    await delay(80);
+    hoverInfo = await api.eval(`(()=>{const a=document.getElementById('tree-gift-art-0'),b=document.getElementById('tree-gift-0').getBoundingClientRect(),p=a.getBoundingClientRect();return {lift:parseFloat(a.style.getPropertyValue('--gift-lift')),bw:b.width,bh:b.height,dx:Math.abs(p.left+p.width/2-(b.left+b.width/2))}})()`);
+    hoverOk = hoverInfo.lift < -0.5 && hoverInfo.bw >= 44 && hoverInfo.bh >= 44 && hoverInfo.dx < .6;
+  }
+  ok(`Hovering a gift lifts its 3D body while the 44px touch target stays put ${JSON.stringify(hoverInfo)}`, hoverOk);
+  await api.mouse('mouseMoved',2,2);await reduced(true);await delay(220);
+  ok('Reduced motion freezes the gift physics at rest',await api.eval('document.getElementById("tree-gift-art-0").style.getPropertyValue("--gift-swing")==="0.00" && getComputedStyle(document.getElementById("tree-gift-art-0")).animationName==="none"'));
   ok('No uncaught browser errors',api.errors.length===0);
   report.errors=api.errors;report.complete=true;
 }catch(error){report.failure=error.stack;report.errors=api.errors;console.error(error);try{await api.shot('artifacts/tree-gifts-failure.png');}catch{}process.exitCode=1;}

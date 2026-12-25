@@ -9,13 +9,10 @@ import {
 import {
   EMPTY_PROGRESS,
   UNLOCKABLES,
-  UNLOCK_BY_ID,
   mergeProgress,
   progressFromEvent,
   readProgress,
-  unlockCount,
   unlockStates,
-  unlockedSet,
   SNOWMAN_STATS_KEY,
 } from './snowman-unlocks.js';
 import {
@@ -126,7 +123,44 @@ const EXTRAS = [
   { value: 'aurora-fox', label: 'Cáo cực quang' },
   { value: 'letter', label: 'Lá thư gửi Tiny' },
   { value: 'gift-tower', label: 'Tháp quà' },
+  { value: 'gingerbread', label: 'Bánh gừng' },
+  { value: 'mini-deer', label: 'Tuần lộc con' },
+  { value: 'snow-buddy', label: 'Bạn tuyết mini' },
+  { value: 'music-box', label: 'Hộp nhạc' },
+  { value: 'paper-lantern', label: 'Đèn lồng giấy' },
+  { value: 'owl', label: 'Cú mèo' },
+  { value: 'shooting-star', label: 'Sao băng' },
+  { value: 'mittens', label: 'Găng tay len' },
+  { value: 'stocking', label: 'Bít tất Giáng sinh' },
+  { value: 'cupcake', label: 'Bánh kem tuyết' },
+  { value: 'toy-drum', label: 'Trống đồ chơi' },
+  { value: 'nutcracker', label: 'Lính hạt dẻ' },
+  { value: 'ginger-house', label: 'Nhà bánh gừng' },
+  { value: 'peppermint', label: 'Kẹo bạc hà' },
+  { value: 'tiny-train', label: 'Tàu hỏa nhỏ' },
+  { value: 'star-wand', label: 'Đũa sao' },
 ];
+
+/* Nhãn cho các dải cuộn ngang: [nút trái, nút phải, nhóm]. */
+const RAIL_LABELS = {
+  body: ['Cuộn dáng sang trái', 'Cuộn dáng sang phải', 'Chọn dáng người tuyết'],
+  hat: ['Cuộn mũ sang trái', 'Cuộn mũ sang phải', 'Chọn kiểu mũ'],
+  scarf: ['Cuộn khăn sang trái', 'Cuộn khăn sang phải', 'Chọn kiểu khăn'],
+  arms: ['Cuộn tay sang trái', 'Cuộn tay sang phải', 'Chọn kiểu tay'],
+  extras: ['Cuộn phụ kiện sang trái', 'Cuộn phụ kiện sang phải', 'Chọn phụ kiện'],
+};
+
+const RAIL_DRAG_THRESHOLD = 6;
+const RAIL_ARROW_FRACTION = 0.7;
+const CARD_REVEAL_MS = 900;
+const CARD_COPY_STATUS = {
+  busy: 'Đang sao chép ảnh…',
+  copied: 'Đã sao chép ảnh card. Dán vào Zalo, Messenger hay Ghi chú để gửi ngay.',
+  downloaded: 'Chưa sao chép được — Đã tải ảnh PNG về máy để bạn gửi ngay.',
+  failed: 'Không sao chép được ảnh. Hãy thử Lưu card PNG.',
+};
+
+const CATALOG_SUMMARY = 'Bộ sưu tập: 8 dáng · 10 mũ · 10 khăn · 3 tay · 40 phụ kiện — chọn thoải mái, không cần mở khoá.';
 
 const GROUP_LEGENDS = Object.fromEntries(OPTION_GROUPS.map(group => [group.key, group.legend]));
 const OPTION_VALUES = Object.fromEntries(OPTION_GROUPS.map(group => [group.key, group.options.map(option => option.value)]));
@@ -250,37 +284,46 @@ function cardThemeList() {
 }
 
 function renderOptionButton(groupKey, option) {
-  const locked = UNLOCK_BY_ID.has(option.value);
-  const lockAttr = locked ? ` data-unlock="${escapeHtml(option.value)}"` : '';
-  const content = locked
-    ? `<span class="snowman-option-label">${escapeHtml(option.label)}</span><span class="snowman-option-lock" aria-hidden="true"></span>`
-    : escapeHtml(option.label);
-  return `<button type="button" class="snowman-option${locked ? ' snowman-option--earned' : ''}" data-option="${escapeHtml(groupKey)}" data-value="${escapeHtml(option.value)}" aria-pressed="false"${lockAttr}>${content}</button>`;
+  return `<button type="button" class="snowman-option" data-option="${escapeHtml(groupKey)}" data-value="${escapeHtml(option.value)}" aria-pressed="false">${escapeHtml(option.label)}</button>`;
+}
+
+function renderRail(groupKey, buttons) {
+  const [prevLabel, nextLabel, railLabel] = RAIL_LABELS[groupKey] || ['Cuộn sang trái', 'Cuộn sang phải', 'Chọn tuỳ chọn'];
+  const key = escapeHtml(groupKey);
+  return `<div class="snowman-rail-wrap">
+                <button type="button" class="snowman-rail-arrow snowman-rail-arrow--prev" data-rail="${key}" data-rail-dir="-1" aria-label="${escapeHtml(prevLabel)}" title="${escapeHtml(prevLabel)}">‹</button>
+                <div class="snowman-options snowman-options--${key} snowman-rail" id="snowman-rail-${key}" data-rail="${key}" role="group" aria-label="${escapeHtml(railLabel)}" tabindex="-1">${buttons}</div>
+                <button type="button" class="snowman-rail-arrow snowman-rail-arrow--next" data-rail="${key}" data-rail-dir="1" aria-label="${escapeHtml(nextLabel)}" title="${escapeHtml(nextLabel)}">›</button>
+              </div>`;
 }
 
 function renderOptionGroup(group) {
   const buttons = group.options.map(option => renderOptionButton(group.key, option)).join('');
   return `<fieldset class="snowman-group snowman-group--${group.key}" data-group="${group.key}">
               <legend class="snowman-group-title">${escapeHtml(group.legend)}</legend>
-              <div class="snowman-options snowman-options--${group.key}">${buttons}</div>
+              ${renderRail(group.key, buttons)}
             </fieldset>`;
 }
 
 function renderExtrasGroup() {
-  const buttons = EXTRAS.map(extra => {
-    const locked = UNLOCK_BY_ID.has(extra.value);
-    const lockAttr = locked ? ` data-unlock="${escapeHtml(extra.value)}"` : '';
-    const content = locked
-      ? `<span class="snowman-option-label">${escapeHtml(extra.label)}</span><span class="snowman-option-lock" aria-hidden="true"></span>`
-      : escapeHtml(extra.label);
-    return `<button type="button" class="snowman-option snowman-extra${locked ? ' snowman-option--earned' : ''}" data-extra="${escapeHtml(extra.value)}" aria-pressed="false"${lockAttr}>${content}</button>`;
-  }).join('');
+  const buttons = EXTRAS.map(extra => `<button type="button" class="snowman-option snowman-extra" data-extra="${escapeHtml(extra.value)}" aria-pressed="false">${escapeHtml(extra.label)}</button>`).join('');
   return `<fieldset class="snowman-group snowman-group--extras" data-group="extras">
               <legend class="snowman-group-title">Phụ kiện</legend>
-              <p class="snowman-group-note">${EXTRAS.length} món — có thể bật nhiều phụ kiện cùng lúc. Đồ có ổ khoá sẽ mở khi bạn chơi trong phòng, khu vườn và minigame.</p>
-              <div class="snowman-options snowman-options--extras">${buttons}</div>
+              <p class="snowman-group-note">${EXTRAS.length} món — bật nhiều phụ kiện cùng lúc, chọn thoải mái không cần mở khoá.</p>
+              ${renderRail('extras', buttons)}
             </fieldset>`;
 }
+
+const CARD_SPARKS_HTML = Array.from({ length: 18 }, (_, index) => {
+  const angle = (index / 18) * Math.PI * 2 + (index % 3) * 0.23;
+  const radius = 36 + (index % 4) * 6;
+  const x = clamp(50 + Math.cos(angle) * radius, 7, 93);
+  const y = clamp(50 + Math.sin(angle) * radius, 7, 93);
+  const delay = ((index % 6) * 0.05).toFixed(2);
+  const size = 8 + (index % 5) * 3;
+  const colors = ['#ffe9a8', '#bfe9ff', '#ffd1e8', '#ffffff'];
+  return `<span class="snowman-card-spark" aria-hidden="true" style="--snowman-spark-x:${x.toFixed(1)}%;--snowman-spark-y:${y.toFixed(1)}%;--snowman-spark-delay:${delay}s;--snowman-spark-size:${size}px;--snowman-spark-color:${colors[index % colors.length]}"></span>`;
+}).join('');
 
 function renderCardDialog() {
   const themes = cardThemeList().map(theme => `<label class="snowman-card-theme">
@@ -292,13 +335,14 @@ function renderCardDialog() {
       <header class="snowman-card-header">
         <div>
           <p class="snowman-card-eyebrow">CARD KỈ NIỆM</p>
-          <h4 class="snowman-card-heading" id="snowman-card-heading">Lưu khoảnh khắc người tuyết</h4>
+          <h4 class="snowman-card-heading" id="snowman-card-heading"><span class="snowman-card-heading-text">Lưu khoảnh khắc người tuyết</span></h4>
         </div>
         <button type="button" class="snowman-card-close" id="snowman-card-close" aria-label="Đóng card kỉ niệm">×</button>
       </header>
       <div class="snowman-card-body">
         <div class="snowman-card-preview">
           <canvas id="snowman-card-canvas" class="snowman-card-canvas" width="1080" height="1350" role="img" aria-label="Xem trước card kỉ niệm người tuyết"></canvas>
+          <div class="snowman-card-sparks" aria-hidden="true">${CARD_SPARKS_HTML}</div>
         </div>
         <div class="snowman-card-fields">
           <label class="snowman-card-field" for="snowman-card-title-input">
@@ -324,9 +368,10 @@ function renderCardDialog() {
             <p class="snowman-card-score-caption" id="snowman-card-score-caption"></p>
             <ul class="snowman-card-score-list" id="snowman-card-score-breakdown"></ul>
           </section>
-          <p class="snowman-card-note">Card được vẽ ngay trên máy, không gửi đi đâu: 1080 × 1350, sẵn sàng để lưu và gửi tặng.</p>
+          <p class="snowman-card-note">Card được vẽ ngay trên máy, không gửi đi đâu: 1080 × 1350, sẵn sàng để lưu, sao chép và gửi tặng.</p>
           <div class="snowman-card-actions">
             <button type="button" id="snowman-card-download" class="snowman-action snowman-action--primary" aria-busy="false">Lưu card PNG</button>
+            <button type="button" id="snowman-card-copy" class="snowman-action snowman-action--copy" aria-busy="false">Sao chép ảnh</button>
           </div>
           <p class="snowman-card-status" id="snowman-card-status" role="status" aria-live="polite"></p>
         </div>
@@ -368,9 +413,7 @@ function buildMarkup() {
     <div class="snowman-controls">
       <div class="snowman-collection" id="snowman-collection">
         <p class="snowman-collection-title">Bộ sưu tập đồ chơi</p>
-        <p class="snowman-collection-summary" id="snowman-unlock-summary">Bộ sưu tập: đã mở khoá 0/${UNLOCKABLES.length} vật phẩm</p>
-        <div class="snowman-unlock-track" id="snowman-unlock-bar" role="progressbar" aria-label="Tiến độ mở khoá vật sưu tầm" aria-valuemin="0" aria-valuemax="${UNLOCKABLES.length}" aria-valuenow="0" aria-valuetext="0/${UNLOCKABLES.length} vật phẩm đã mở khoá"><span class="snowman-unlock-fill" id="snowman-unlock-fill" aria-hidden="true"></span></div>
-        <p class="snowman-collection-hint" id="snowman-unlock-hint"></p>
+        <p class="snowman-collection-summary" id="snowman-catalog-summary">${CATALOG_SUMMARY}</p>
       </div>
       ${OPTION_GROUPS.map(renderOptionGroup).join('\n      ')}
       ${renderExtrasGroup()}
@@ -408,11 +451,21 @@ class SnowmanStudio extends HTMLElement {
     this._pendingStorageNotice = false;
     this._memoryConfig = null;
     this._progress = EMPTY_PROGRESS;
-    this._unlocked = new Set();
+    this._rails = null;
+    this._railDrag = null;
+    this._railSuppress = null;
+    this._railSuppressTimer = null;
+    this._railFrame = null;
+    this._railObserver = null;
     this._cardPrefs = normalizeCardPrefs(DEFAULT_CARD_PREFS);
     this._cardImage = null;
     this._cardToken = 0;
     this._cardDownloading = false;
+    this._cardCopying = false;
+    this._cardRevealTimer = null;
+    this._cardRevealHandler = null;
+    this._cardRevealPreview = null;
+    this._cardRevealDialog = null;
     this._cardReturnFocus = null;
   }
 
@@ -440,14 +493,14 @@ class SnowmanStudio extends HTMLElement {
     try {
       this._readStoredProgress();
       const raw = this._memoryConfig ? cloneConfig(this._memoryConfig) : this._readStoredConfig();
-      const config = this._sanitizeUnlocked(raw);
+      /* Không còn khoá: vật phẩm đã lưu (kể cả đồ sưu tầm cũ) luôn được áp dụng. */
+      const config = cloneConfig(raw);
       this.config = config;
       this._memoryConfig = cloneConfig(config);
       this._cardPrefs = this._readCardPrefs();
       this.innerHTML = buildMarkup();
       this._cacheElements();
       if (this._els.canvas) this._els.canvas.style.touchAction = 'none';
-      if (configKey(raw) !== configKey(config)) this._persistConfig();
 
       this._syncCardInputs();
       this._syncControls();
@@ -471,7 +524,27 @@ class SnowmanStudio extends HTMLElement {
       try { this._resizeObserver.disconnect(); } catch { /* đã ngắt */ }
       this._resizeObserver = null;
     }
+    if (this._railObserver) {
+      try { this._railObserver.disconnect(); } catch { /* đã ngắt */ }
+      this._railObserver = null;
+    }
+    if (this._railFrame) {
+      this._cancelFrame(this._railFrame);
+      this._railFrame = null;
+    }
+    if (this._railSuppressTimer) {
+      const win = this._getWindow();
+      try {
+        if (win && typeof win.clearTimeout === 'function') win.clearTimeout(this._railSuppressTimer);
+        else clearTimeout(this._railSuppressTimer);
+      } catch { /* hẹn giờ đã xong */ }
+      this._railSuppressTimer = null;
+    }
+    this._railDrag = null;
+    this._railSuppress = null;
+    this._rails = null;
     this._drag = null;
+    this._clearCardReveal();
     for (const entry of this._listeners.splice(0)) {
       try { entry.target.removeEventListener(entry.type, entry.handler, entry.options); } catch { /* phần tử đã rời DOM */ }
     }
@@ -482,6 +555,7 @@ class SnowmanStudio extends HTMLElement {
     }
     this._cardToken += 1;
     this._cardDownloading = false;
+    this._cardCopying = false;
     this._cardImage = null;
     this._closeDialog(this._els?.cardDialog, false);
     this._els = null;
@@ -500,15 +574,14 @@ class SnowmanStudio extends HTMLElement {
       progressFill: this.querySelector('.snowman-progress-fill'),
       progressText: this.querySelector('#snowman-progress-text'),
       status: this.querySelector('#snowman-status'),
-      collectionSummary: this.querySelector('#snowman-unlock-summary'),
-      collectionBar: this.querySelector('#snowman-unlock-bar'),
-      collectionFill: this.querySelector('#snowman-unlock-fill'),
-      collectionHint: this.querySelector('#snowman-unlock-hint'),
+      catalogSummary: this.querySelector('#snowman-catalog-summary'),
       cardDialog: this.querySelector('#snowman-card-dialog'),
+      cardPreview: this.querySelector('.snowman-card-preview'),
       cardCanvas: this.querySelector('#snowman-card-canvas'),
       cardTitleInput: this.querySelector('#snowman-card-title-input'),
       cardNoteInput: this.querySelector('#snowman-card-note-input'),
       cardDownload: this.querySelector('#snowman-card-download'),
+      cardCopy: this.querySelector('#snowman-card-copy'),
       cardClose: this.querySelector('#snowman-card-close'),
       cardStatus: this.querySelector('#snowman-card-status'),
       cardOpen: this.querySelector('#snowman-card'),
@@ -621,25 +694,7 @@ class SnowmanStudio extends HTMLElement {
       stored = readProgress(win && win.localStorage ? win.localStorage : null);
     } catch { stored = EMPTY_PROGRESS; }
     this._progress = mergeProgress(this._progress || EMPTY_PROGRESS, stored);
-    this._unlocked = unlockedSet(this._progress);
     return this._progress;
-  }
-
-  _sanitizeUnlocked(config) {
-    const source = config && typeof config === 'object' ? config : DEFAULT_SNOWMAN;
-    const unlocked = this._unlocked || new Set();
-    const next = cloneConfig(source);
-    if (UNLOCK_BY_ID.has(next.hat) && !unlocked.has(next.hat)) next.hat = DEFAULT_SNOWMAN.hat;
-    if (UNLOCK_BY_ID.has(next.scarf) && !unlocked.has(next.scarf)) next.scarf = DEFAULT_SNOWMAN.scarf;
-    if (Array.isArray(next.extras)) {
-      next.extras = next.extras.filter(value => !UNLOCK_BY_ID.has(value) || unlocked.has(value));
-    }
-    return cloneConfig(next);
-  }
-
-  _isUnlocked(value) {
-    if (!UNLOCK_BY_ID.has(value)) return true;
-    return (this._unlocked || new Set()).has(value);
   }
 
   _refreshProgress(detail) {
@@ -650,64 +705,14 @@ class SnowmanStudio extends HTMLElement {
     } catch { stored = EMPTY_PROGRESS; }
     const previous = this._progress || EMPTY_PROGRESS;
     const next = mergeProgress(mergeProgress(previous, stored), progressFromEvent(detail));
-    const changed = JSON.stringify(next) !== JSON.stringify(previous);
     this._progress = next;
-    this._unlocked = unlockedSet(next);
-    if (changed && this.config) {
-      const sanitized = this._sanitizeUnlocked(this.config);
-      if (configKey(sanitized) !== configKey(this.config)) {
-        this._applyConfig(sanitized, { source: 'relock', rebuild: false, silent: true });
-      }
-    }
     this._syncUnlocks();
   }
 
+  /* Mọi lựa chọn luôn mở: không còn khoá nào để đồng bộ trên DOM. Chỉ cập nhật
+   * bộ nhớ tiến trình (cho điểm card) và vẽ lại card nếu đang mở. */
   _syncUnlocks() {
     if (!this._mounted) return;
-    const progress = this._progress || EMPTY_PROGRESS;
-    const states = unlockStates(progress);
-    this._unlocked = unlockedSet(progress);
-    const count = unlockCount(states);
-    const total = states.length;
-    const summary = this._els?.collectionSummary || this.querySelector?.('#snowman-unlock-summary');
-    if (summary) summary.textContent = `Bộ sưu tập: đã mở khoá ${count}/${total} vật phẩm`;
-    const bar = this._els?.collectionBar || this.querySelector?.('#snowman-unlock-bar');
-    if (bar) {
-      bar.setAttribute('aria-valuenow', String(count));
-      bar.setAttribute('aria-valuemax', String(total));
-      bar.setAttribute('aria-valuetext', `${count}/${total} vật phẩm đã mở khoá`);
-    }
-    const fill = this._els?.collectionFill || this.querySelector?.('#snowman-unlock-fill');
-    if (fill) fill.style.width = `${total ? ((count / total) * 100).toFixed(1) : '0'}%`;
-    const nextLocked = states.find(state => !state.unlocked);
-    const hint = this._els?.collectionHint || this.querySelector?.('#snowman-unlock-hint');
-    if (hint) {
-      hint.textContent = nextLocked
-        ? `Mục tiêu tiếp theo: ${nextLocked.label} — ${nextLocked.hint}`
-        : 'Bạn đã mở khoá toàn bộ vật sưu tầm.';
-    }
-    const byId = new Map(states.map(state => [state.id, state]));
-    for (const button of this.querySelectorAll('[data-unlock]')) {
-      const state = byId.get(button.dataset.unlock);
-      if (!state) continue;
-      const label = button.dataset.option
-        ? (OPTION_LABELS[button.dataset.option]?.get(button.dataset.value) || state.label)
-        : (EXTRA_LABELS.get(button.dataset.extra) || state.label);
-      button.dataset.locked = state.unlocked ? 'false' : 'true';
-      button.setAttribute('aria-disabled', state.unlocked ? 'false' : 'true');
-      if (state.unlocked) {
-        button.removeAttribute('title');
-        button.setAttribute('aria-label', label);
-      } else {
-        button.title = state.hint;
-        button.setAttribute('aria-label', `${label} — ${state.hint}`);
-      }
-      const lock = button.querySelector('.snowman-option-lock');
-      if (lock) {
-        lock.textContent = state.unlocked ? '' : state.progressText;
-        lock.hidden = state.unlocked;
-      }
-    }
     if (this._isDialogOpen(this._els?.cardDialog)) this._renderCardPreview();
   }
 
@@ -800,6 +805,7 @@ class SnowmanStudio extends HTMLElement {
 
   _closeDialog(dialog, restoreFocus = true) {
     if (!dialog) return;
+    this._clearCardReveal();
     try {
       if (typeof dialog.close === 'function' && dialog.open) dialog.close();
       else dialog.removeAttribute('open');
@@ -891,7 +897,9 @@ class SnowmanStudio extends HTMLElement {
     const prefs = this._cardPrefs || normalizeCardPrefs(DEFAULT_CARD_PREFS);
     const config = this.config || defaultConfig();
     const progress = this._progress || EMPTY_PROGRESS;
-    const unlocked = this._unlocked || unlockedSet(progress);
+    /* Điểm "Bộ sưu tập" vẫn dựa trên tiến trình chơi thật (17 mốc), không
+     * phải số vật phẩm đã mở khoá (vì mọi món luôn chọn được). */
+    const earned = unlockStates(progress).filter(state => state.current >= state.target).length;
     const input = {
       snowman: this._cardImage || null,
       config,
@@ -901,7 +909,7 @@ class SnowmanStudio extends HTMLElement {
       theme: prefs.theme,
       subtitle: cardSubtitle(config),
       dateText: `Noël ${new Date().getFullYear()}`,
-      unlockedCount: unlocked.size,
+      unlockedCount: earned,
       unlockedTotal: UNLOCKABLES.length,
     };
     try {
@@ -927,6 +935,7 @@ class SnowmanStudio extends HTMLElement {
     this._syncCardBusy();
     this._openDialog(dialog);
     this._renderCardPreview();
+    this._playCardReveal(dialog);
     const first = this._els?.cardTitleInput || this._els?.cardClose;
     try {
       if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
@@ -951,16 +960,70 @@ class SnowmanStudio extends HTMLElement {
     this._persistCardPrefs();
     this._cardToken += 1;
     this._cardDownloading = false;
+    this._cardCopying = false;
+    this._clearCardReveal();
     this._syncCardBusy();
     this._cardImage = null;
     this._closeDialog(dialog, true);
   }
 
+  /* Hiệu ứng mở card: gắn class is-revealing (CSS lo animation lật, quét sáng,
+   * sao lấp lánh; chế độ giảm chuyển động tắt animation nên card hiện ngay),
+   * gỡ sau ~900ms hoặc khi animation lật kết thúc. Mỗi lần mở đều chạy lại. */
+  _playCardReveal(dialog) {
+    if (!dialog) return;
+    this._clearCardReveal();
+    dialog.classList.remove('is-revealing');
+    /* Ép trình duyệt tính lại kiểu để animation khởi động lại từ đầu. */
+    void dialog.offsetWidth;
+    dialog.classList.add('is-revealing');
+    const preview = this._els?.cardPreview || dialog.querySelector('.snowman-card-preview');
+    const onEnd = event => {
+      if (event && event.target === preview) this._clearCardReveal();
+    };
+    if (preview && typeof preview.addEventListener === 'function') {
+      preview.addEventListener('animationend', onEnd);
+    }
+    this._cardRevealPreview = preview;
+    this._cardRevealHandler = onEnd;
+    this._cardRevealDialog = dialog;
+    const win = this._getWindow();
+    const timer = win && typeof win.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+    this._cardRevealTimer = timer(() => this._clearCardReveal(), CARD_REVEAL_MS);
+  }
+
+  _clearCardReveal() {
+    const preview = this._cardRevealPreview;
+    const handler = this._cardRevealHandler;
+    const dialog = this._cardRevealDialog || this._els?.cardDialog;
+    if (this._cardRevealTimer) {
+      const win = this._getWindow();
+      try {
+        if (win && typeof win.clearTimeout === 'function') win.clearTimeout(this._cardRevealTimer);
+        else clearTimeout(this._cardRevealTimer);
+      } catch { /* hẹn giờ đã xong */ }
+      this._cardRevealTimer = null;
+    }
+    if (preview && handler) {
+      try { preview.removeEventListener('animationend', handler); } catch { /* phần tử đã rời DOM */ }
+    }
+    this._cardRevealPreview = null;
+    this._cardRevealHandler = null;
+    this._cardRevealDialog = null;
+    if (dialog && dialog.classList) dialog.classList.remove('is-revealing');
+  }
+
   _syncCardBusy() {
-    const button = this._els?.cardDownload || this.querySelector?.('#snowman-card-download');
-    if (!button) return;
-    button.disabled = Boolean(this._cardDownloading);
-    button.setAttribute('aria-busy', this._cardDownloading ? 'true' : 'false');
+    const download = this._els?.cardDownload || this.querySelector?.('#snowman-card-download');
+    if (download) {
+      download.disabled = Boolean(this._cardDownloading || this._cardCopying);
+      download.setAttribute('aria-busy', this._cardDownloading ? 'true' : 'false');
+    }
+    const copy = this._els?.cardCopy || this.querySelector?.('#snowman-card-copy');
+    if (copy) {
+      copy.disabled = Boolean(this._cardDownloading || this._cardCopying);
+      copy.setAttribute('aria-busy', this._cardCopying ? 'true' : 'false');
+    }
   }
 
   _canvasBlob(canvas) {
@@ -1010,10 +1073,44 @@ class SnowmanStudio extends HTMLElement {
     return { cards: next, saved };
   }
 
-  _downloadCard = async () => {
-    if (this._cardDownloading) return;
-    const canvas = this._els?.cardCanvas;
+  /* Tải một blob PNG (hoặc data URL dự phòng từ canvas) xuống máy. */
+  async _downloadBlob(blob, canvas) {
     const doc = this.ownerDocument || document;
+    let url = '';
+    let revoke = false;
+    if (blob) {
+      const win = this._getWindow();
+      if (win && win.URL && typeof win.URL.createObjectURL === 'function') {
+        try {
+          url = win.URL.createObjectURL(blob);
+          revoke = Boolean(url);
+        } catch { url = ''; revoke = false; }
+      }
+    }
+    if (!url) {
+      if (!canvas || typeof canvas.toDataURL !== 'function') throw new Error('không tạo được ảnh PNG');
+      url = canvas.toDataURL('image/png');
+      if (typeof url !== 'string' || !url.startsWith('data:image/')) throw new Error('không tạo được ảnh PNG');
+    }
+    const link = doc.createElement('a');
+    link.href = url;
+    link.download = CARD_FILENAME;
+    link.hidden = true;
+    (doc.body || this).appendChild(link);
+    link.click();
+    try { link.remove(); } catch { /* đã gỡ */ }
+    if (revoke) {
+      const win = this._getWindow();
+      const revokeUrl = () => {
+        try { if (win && win.URL && typeof win.URL.revokeObjectURL === 'function') win.URL.revokeObjectURL(url); } catch { /* bỏ qua */ }
+      };
+      if (win && typeof win.setTimeout === 'function') win.setTimeout(revokeUrl, 4000);
+    }
+  }
+
+  _downloadCard = async () => {
+    if (this._cardDownloading || this._cardCopying) return;
+    const canvas = this._els?.cardCanvas;
     this._cardDownloading = true;
     this._syncCardBusy();
     try {
@@ -1021,34 +1118,7 @@ class SnowmanStudio extends HTMLElement {
       this._persistCardPrefs();
       if (!this._renderCardPreview()) throw new Error('chưa vẽ được card');
       const blob = await this._canvasBlob(canvas);
-      let url = '';
-      let revoke = false;
-      if (blob) {
-        const win = this._getWindow();
-        if (win && win.URL && typeof win.URL.createObjectURL === 'function') {
-          url = win.URL.createObjectURL(blob);
-          revoke = true;
-        }
-      }
-      if (!url) {
-        if (!canvas || typeof canvas.toDataURL !== 'function') throw new Error('không tạo được ảnh PNG');
-        url = canvas.toDataURL('image/png');
-        if (typeof url !== 'string' || !url.startsWith('data:image/')) throw new Error('không tạo được ảnh PNG');
-      }
-      const link = doc.createElement('a');
-      link.href = url;
-      link.download = CARD_FILENAME;
-      link.hidden = true;
-      (doc.body || this).appendChild(link);
-      link.click();
-      try { link.remove(); } catch { /* đã gỡ */ }
-      if (revoke) {
-        const win = this._getWindow();
-        const revokeUrl = () => {
-          try { if (win && win.URL && typeof win.URL.revokeObjectURL === 'function') win.URL.revokeObjectURL(url); } catch { /* bỏ qua */ }
-        };
-        if (win && typeof win.setTimeout === 'function') win.setTimeout(revokeUrl, 4000);
-      }
+      await this._downloadBlob(blob, canvas);
       const result = this._recordCardCreated();
       const message = result.saved
         ? 'Đã lưu card kỉ niệm 1080 × 1350 về máy.'
@@ -1062,6 +1132,52 @@ class SnowmanStudio extends HTMLElement {
       this._setStatus(message);
     } finally {
       this._cardDownloading = false;
+      this._syncCardBusy();
+    }
+  };
+
+  /* Sao chép ảnh card vào clipboard (PNG). Nếu trình duyệt không hỗ trợ hoặc
+   * từ chối, tự tải ảnh PNG về máy; không bao giờ ném lỗi và không tính vào
+   * thống kê "card đã tạo" (chỉ lưu card mới tính). */
+  _copyCard = async () => {
+    if (this._cardCopying || this._cardDownloading) return;
+    const canvas = this._els?.cardCanvas;
+    this._cardCopying = true;
+    this._syncCardBusy();
+    this._setCardStatus(CARD_COPY_STATUS.busy);
+    try {
+      this._updateCardPrefsFromInputs();
+      this._persistCardPrefs();
+      if (!this._renderCardPreview()) throw new Error('chưa vẽ được card');
+      const blob = await this._canvasBlob(canvas);
+      if (!blob) throw new Error('không tạo được ảnh PNG');
+      const win = this._getWindow();
+      const nav = (win && win.navigator) || (typeof navigator !== 'undefined' ? navigator : null);
+      const ItemCtor = typeof ClipboardItem === 'function'
+        ? ClipboardItem
+        : (win && typeof win.ClipboardItem === 'function' ? win.ClipboardItem : null);
+      const canWrite = Boolean(nav && nav.clipboard && typeof nav.clipboard.write === 'function' && ItemCtor);
+      if (canWrite) {
+        try {
+          await nav.clipboard.write([new ItemCtor({ 'image/png': blob })]);
+          this._setCardStatus(CARD_COPY_STATUS.copied);
+          this._setStatus(CARD_COPY_STATUS.copied);
+          return;
+        } catch { /* trình duyệt từ chối ghi clipboard — thử tải ảnh dự phòng */ }
+      }
+      try {
+        await this._downloadBlob(blob, canvas);
+        this._setCardStatus(CARD_COPY_STATUS.downloaded);
+        this._setStatus(CARD_COPY_STATUS.downloaded);
+      } catch {
+        this._setCardStatus(CARD_COPY_STATUS.failed);
+        this._setStatus(CARD_COPY_STATUS.failed);
+      }
+    } catch {
+      this._setCardStatus(CARD_COPY_STATUS.failed);
+      this._setStatus(CARD_COPY_STATUS.failed);
+    } finally {
+      this._cardCopying = false;
       this._syncCardBusy();
     }
   };
@@ -1085,6 +1201,7 @@ class SnowmanStudio extends HTMLElement {
     if (button && dialog.contains(button) && !button.disabled) {
       if (button.id === 'snowman-card-close') { this._closeCard(); return; }
       if (button.id === 'snowman-card-download') { void this._downloadCard(); return; }
+      if (button.id === 'snowman-card-copy') { void this._copyCard(); return; }
     }
     if (target === dialog) this._closeCard();
   };
@@ -1105,6 +1222,7 @@ class SnowmanStudio extends HTMLElement {
     this._persistCardPrefs();
     this._cardImage = null;
     this._cardToken += 1;
+    this._clearCardReveal();
     if (this.dataset.cardOpen) {
       delete this.dataset.cardOpen;
       const dialog = this._els?.cardDialog;
@@ -1196,6 +1314,14 @@ class SnowmanStudio extends HTMLElement {
 
   _reducedMotion() {
     return Boolean(this.ownerDocument?.documentElement?.dataset?.motion === 'reduce');
+  }
+
+  _prefersReducedMotion() {
+    if (this._reducedMotion()) return true;
+    try {
+      const win = this._getWindow();
+      return Boolean(win && typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch { return false; }
   }
 
   _stopBuildProgress() {
@@ -1337,20 +1463,9 @@ class SnowmanStudio extends HTMLElement {
 
   /* ---------- Thay đổi cấu hình ---------- */
 
-  _lockedMessage(value) {
-    const state = unlockStates(this._progress || EMPTY_PROGRESS).find(item => item.id === value);
-    if (!state) return '';
-    const label = state.label;
-    return `${label} chưa mở khoá: ${state.hint}.`;
-  }
-
   _selectOption(group, value) {
     const labels = OPTION_LABELS[group];
     if (!labels || !labels.has(value)) return;
-    if (!this._isUnlocked(value)) {
-      this._setStatus(this._lockedMessage(value));
-      return;
-    }
     const current = this.config || defaultConfig();
     if (current[group] === value) return;
     const next = cloneConfig({ ...current, [group]: value });
@@ -1364,10 +1479,6 @@ class SnowmanStudio extends HTMLElement {
 
   _toggleExtra(value) {
     if (!EXTRA_LABELS.has(value)) return;
-    if (!this._isUnlocked(value)) {
-      this._setStatus(this._lockedMessage(value));
-      return;
-    }
     const current = this.config || defaultConfig();
     const currentExtras = Array.isArray(current.extras) ? current.extras : [];
     const had = currentExtras.includes(value);
@@ -1408,6 +1519,11 @@ class SnowmanStudio extends HTMLElement {
 
     if (meta.rebuild) this._startBuildProgress({ initial: false });
     if (!meta.silent) this._setStatus(this._configMessage(meta));
+    /* Chỉ cuộn tới lựa chọn mới khi cả bộ trang phục đổi (ngẫu nhiên / mặc
+     * định); khi bấm một nút trong dải thì nút đó vốn đã nằm trong tầm nhìn. */
+    if (this._rails && (meta.source === 'reset' || meta.source === 'random')) {
+      this._revealSelectedOptions();
+    }
   }
 
   _configMessage(meta) {
@@ -1423,7 +1539,6 @@ class SnowmanStudio extends HTMLElement {
         : `Đã bỏ ${label} khỏi người tuyết.`;
     }
     if (meta.source === 'reset') return 'Đã đưa người tuyết về mặc định.';
-    if (meta.source === 'relock') return 'Đã bỏ vật phẩm chưa mở khoá khỏi người tuyết.';
     if (meta.source === 'random') return `Đã đổi dáng ngẫu nhiên: ${summarizeConfig(this.config)}.`;
     return 'Đã cập nhật người tuyết.';
   }
@@ -1452,9 +1567,9 @@ class SnowmanStudio extends HTMLElement {
   _randomize() {
     const current = this.config || defaultConfig();
     const currentKey = configKey(current);
-    const hats = OPTION_VALUES.hat.filter(value => this._isUnlocked(value));
-    const scarves = OPTION_VALUES.scarf.filter(value => this._isUnlocked(value));
-    const extrasPool = EXTRA_VALUES.filter(value => this._isUnlocked(value));
+    const hats = OPTION_VALUES.hat;
+    const scarves = OPTION_VALUES.scarf;
+    const extrasPool = EXTRA_VALUES;
     let candidate = null;
     for (let attempt = 0; attempt < 32; attempt += 1) {
       const next = cloneConfig({
@@ -1522,6 +1637,256 @@ class SnowmanStudio extends HTMLElement {
         } catch { /* data URL không cần thu hồi */ }
       }
     }
+  };
+
+  /* ---------- Dải cuộn ngang (mũ / khăn / dáng / tay / phụ kiện) ---------- */
+
+  _bindRails() {
+    this._rails = new Map();
+    const wraps = Array.from(this.querySelectorAll('.snowman-rail-wrap'));
+    for (const wrap of wraps) {
+      const rail = wrap.querySelector('.snowman-rail');
+      if (!rail) continue;
+      let key = rail.dataset.rail || '';
+      if (!key && typeof rail.id === 'string' && rail.id.startsWith('snowman-rail-')) {
+        key = rail.id.slice('snowman-rail-'.length);
+      }
+      if (!key) continue;
+      rail.dataset.rail = key;
+      const prev = wrap.querySelector('.snowman-rail-arrow--prev');
+      const next = wrap.querySelector('.snowman-rail-arrow--next');
+      this._rails.set(key, { wrap, rail, prev, next });
+      this._listen(rail, 'scroll', this._onRailScroll, { passive: true });
+      this._listen(rail, 'wheel', this._onRailWheel, { passive: false });
+      this._listen(rail, 'keydown', this._onRailKeyDown);
+      this._listen(rail, 'pointerdown', this._onRailPointerDown);
+      this._listen(rail, 'pointermove', this._onRailPointerMove);
+      this._listen(rail, 'pointerup', this._onRailPointerEnd);
+      this._listen(rail, 'pointercancel', this._onRailPointerEnd);
+      this._listen(rail, 'lostpointercapture', this._onRailPointerEnd);
+      this._listen(rail, 'click', this._onRailClickCapture, true);
+    }
+    const controls = this.querySelector('.snowman-controls');
+    const win = this._getWindow();
+    const ResizeObserverCtor = win && win.ResizeObserver;
+    if (controls && typeof ResizeObserverCtor === 'function') {
+      try {
+        this._railObserver = new ResizeObserverCtor(() => this._scheduleRailUpdate());
+        this._railObserver.observe(controls);
+        for (const entry of this._rails.values()) this._railObserver.observe(entry.rail);
+      } catch { this._railObserver = null; }
+    }
+    this._revealSelectedOptions();
+    this._scheduleRailUpdate();
+  }
+
+  _scheduleRailUpdate() {
+    if (this._railFrame) return;
+    this._railFrame = this._requestFrame(() => {
+      this._railFrame = null;
+      this._updateRailArrows();
+    });
+  }
+
+  _onWindowResize = () => {
+    this._scheduleRailUpdate();
+  };
+
+  _onRailScroll = event => {
+    const rail = event && event.currentTarget;
+    if (rail) this._updateRailArrowsFor(rail);
+  };
+
+  _updateRailArrows() {
+    if (!this._rails) return;
+    for (const entry of this._rails.values()) this._updateEntryArrows(entry);
+  }
+
+  _updateRailArrowsFor(rail) {
+    if (!this._rails || !rail) return;
+    const entry = this._rails.get(rail.dataset.rail);
+    if (entry) this._updateEntryArrows(entry);
+  }
+
+  _updateEntryArrows(entry) {
+    if (!entry || !entry.rail) return;
+    const rail = entry.rail;
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const pos = clamp(rail.scrollLeft, 0, max);
+    if (entry.prev) entry.prev.disabled = max <= 1 || pos <= 1;
+    if (entry.next) entry.next.disabled = max <= 1 || pos >= max - 1;
+    if (rail.style && typeof rail.style.setProperty === 'function') {
+      rail.style.setProperty('--snowman-fade-start', max <= 1 || pos <= 1 ? '0px' : '18px');
+      rail.style.setProperty('--snowman-fade-end', max <= 1 || pos >= max - 1 ? '0px' : '18px');
+    }
+  }
+
+  _scrollRail(key, dir) {
+    const entry = this._rails && this._rails.get(key);
+    if (!entry || !dir) return;
+    const rail = entry.rail;
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    if (max <= 1) return;
+    const step = Math.max(120, Math.round(rail.clientWidth * RAIL_ARROW_FRACTION));
+    const delta = step * (dir < 0 ? -1 : 1);
+    const target = clamp(rail.scrollLeft + delta, 0, max);
+    try {
+      if (typeof rail.scrollTo === 'function') {
+        rail.scrollTo({ left: target, behavior: this._prefersReducedMotion() ? 'auto' : 'smooth' });
+      } else {
+        rail.scrollLeft = target;
+      }
+    } catch {
+      rail.scrollLeft = target;
+    }
+    this._scheduleRailUpdate();
+  }
+
+  _ensureOptionVisible(rail, option) {
+    if (!rail || !option || typeof option.getBoundingClientRect !== 'function') return;
+    const box = option.getBoundingClientRect();
+    const view = rail.getBoundingClientRect();
+    if (!view.width || !box.width) return;
+    const pad = 6;
+    if (box.left >= view.left + pad && box.right <= view.right - pad) return;
+    /* Căn giữa nút đang chọn trong dải. Vị trí này nằm sát điểm snap của chính
+     * nút đó nên dù trình duyệt có bật scroll-snap thì nút vẫn trọn trong tầm nhìn. */
+    const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const offset = box.left - view.left;
+    const target = rail.scrollLeft + offset - Math.max(pad, (view.width - box.width) / 2);
+    const next = clamp(target, 0, max);
+    if (Math.abs(next - rail.scrollLeft) > 0.5) rail.scrollLeft = next;
+  }
+
+  _revealSelectedOptions() {
+    if (!this._rails) return;
+    for (const entry of this._rails.values()) {
+      const active = entry.rail.querySelector('[aria-pressed="true"]');
+      if (active) this._ensureOptionVisible(entry.rail, active);
+    }
+    this._updateRailArrows();
+  }
+
+  _onRailWheel = event => {
+    const rail = event && event.currentTarget;
+    if (!rail) return;
+    if (event.ctrlKey) return;
+    const max = rail.scrollWidth - rail.clientWidth;
+    if (max <= 1) return;
+    /* Chỉ chuyển bánh xe dọc thành cuộn ngang; cuộn ngang thuần để trình duyệt lo. */
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rail.clientWidth : 1;
+    const delta = event.deltaY * unit;
+    if (!delta) return;
+    const before = clamp(rail.scrollLeft, 0, max);
+    const atStart = before <= 0.5 && delta < 0;
+    const atEnd = before >= max - 0.5 && delta > 0;
+    if (atStart || atEnd) return;
+    rail.scrollLeft = clamp(before + delta, 0, max);
+    if (event.cancelable) event.preventDefault();
+  };
+
+  _onRailKeyDown = event => {
+    if (!event || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+    const rail = event.currentTarget;
+    if (!rail) return;
+    const target = event.target && typeof event.target.closest === 'function'
+      ? event.target.closest('button.snowman-option')
+      : null;
+    if (!target || !rail.contains(target)) return;
+    const buttons = Array.from(rail.querySelectorAll('button.snowman-option'));
+    const index = buttons.indexOf(target);
+    if (index < 0) return;
+    const nextIndex = clamp(index + (key === 'ArrowRight' ? 1 : -1), 0, buttons.length - 1);
+    if (event.cancelable) event.preventDefault();
+    if (nextIndex === index) {
+      this._ensureOptionVisible(rail, target);
+      return;
+    }
+    const next = buttons[nextIndex];
+    try { next.focus({ preventScroll: true }); } catch { try { next.focus(); } catch { /* bỏ qua */ } }
+    this._ensureOptionVisible(rail, next);
+    this._updateRailArrowsFor(rail);
+  };
+
+  _onRailPointerDown = event => {
+    const rail = event && event.currentTarget;
+    if (!rail) return;
+    if (event.isPrimary === false) return;
+    if (event.pointerType === 'mouse' && typeof event.button === 'number' && event.button !== 0) return;
+    if (rail.scrollWidth <= rail.clientWidth + 1) return;
+    this._railDrag = {
+      rail,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      lastX: event.clientX,
+      moved: false,
+    };
+  };
+
+  _onRailPointerMove = event => {
+    const drag = this._railDrag;
+    if (!drag || !event || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    if (!drag.moved) {
+      if (Math.abs(dx) < RAIL_DRAG_THRESHOLD) return;
+      drag.moved = true;
+      drag.lastX = event.clientX;
+      drag.rail.classList.add('is-dragging');
+      try {
+        if (typeof drag.rail.setPointerCapture === 'function') drag.rail.setPointerCapture(event.pointerId);
+      } catch { /* pointerId tổng hợp không thể bắt con trỏ */ }
+      try {
+        const win = this._getWindow();
+        const selection = win && typeof win.getSelection === 'function' ? win.getSelection() : null;
+        if (selection && typeof selection.removeAllRanges === 'function') selection.removeAllRanges();
+      } catch { /* bỏ qua */ }
+    }
+    const step = event.clientX - drag.lastX;
+    drag.lastX = event.clientX;
+    drag.rail.scrollLeft -= step;
+    if (event.cancelable) event.preventDefault();
+  };
+
+  _onRailPointerEnd = event => {
+    const drag = this._railDrag;
+    if (!drag) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== drag.pointerId) return;
+    this._railDrag = null;
+    drag.rail.classList.remove('is-dragging');
+    try {
+      if (typeof drag.rail.releasePointerCapture === 'function'
+        && (typeof drag.rail.hasPointerCapture !== 'function' || drag.rail.hasPointerCapture(drag.pointerId))) {
+        drag.rail.releasePointerCapture(drag.pointerId);
+      }
+    } catch { /* con trỏ đã được nhả */ }
+    if (drag.moved) {
+      const rail = drag.rail;
+      this._railSuppress = rail;
+      const win = this._getWindow();
+      const timer = win && typeof win.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+      if (this._railSuppressTimer) {
+        try {
+          if (win && typeof win.clearTimeout === 'function') win.clearTimeout(this._railSuppressTimer);
+          else clearTimeout(this._railSuppressTimer);
+        } catch { /* bỏ qua */ }
+      }
+      this._railSuppressTimer = timer(() => {
+        this._railSuppressTimer = null;
+        if (this._railSuppress === rail) this._railSuppress = null;
+      }, 0);
+    }
+    this._updateRailArrowsFor(drag.rail);
+  };
+
+  _onRailClickCapture = event => {
+    const rail = event && event.currentTarget;
+    if (!rail || this._railSuppress !== rail) return;
+    this._railSuppress = null;
+    if (event.cancelable) event.preventDefault();
+    if (typeof event.stopPropagation === 'function') event.stopPropagation();
   };
 
   /* ---------- Góc nhìn ---------- */
@@ -1600,6 +1965,7 @@ class SnowmanStudio extends HTMLElement {
   };
 
   _onPointerEnd = event => {
+    if (this._railDrag) this._onRailPointerEnd(event);
     const drag = this._drag;
     if (!drag) return;
     if (event && event.pointerId !== undefined && event.pointerId !== drag.pointerId) return;
@@ -1679,9 +2045,11 @@ class SnowmanStudio extends HTMLElement {
       this._listen(win, 'noel:progress', this._onProgressEvent);
       this._listen(win, 'storage', this._onStorageEvent);
       this._listen(win, 'focus', this._onWindowFocus);
+      this._listen(win, 'resize', this._onWindowResize);
     }
     const doc = this.ownerDocument;
     if (doc) this._listen(doc, 'visibilitychange', this._onVisibilityChange);
+    this._bindRails();
     const dialog = this._els?.cardDialog;
     if (dialog) {
       this._listen(dialog, 'input', this._onCardField);
@@ -1697,6 +2065,10 @@ class SnowmanStudio extends HTMLElement {
     const target = event.target;
     const button = target && typeof target.closest === 'function' ? target.closest('button') : null;
     if (!button || !this.contains(button) || button.disabled) return;
+    if (button.dataset.rail && button.dataset.railDir) {
+      this._scrollRail(button.dataset.rail, Number(button.dataset.railDir) || 0);
+      return;
+    }
     if (button.dataset.option) {
       this._selectOption(button.dataset.option, button.dataset.value || '');
       return;

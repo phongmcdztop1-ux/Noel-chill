@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
   <script>
     (() => { try { document.documentElement.dataset.motion = localStorage.getItem('noel-motion-v1') === 'reduce' ? 'reduce' : 'full'; } catch { document.documentElement.dataset.motion = 'full'; } })();
   </script>
@@ -72,6 +72,7 @@
   <link data-trunk rel="copy-file" href="manifest.webmanifest">
   <link data-trunk rel="copy-file" href="src/tree_scene.js" data-target-path="src">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <link data-trunk rel="css" href="design-system.css">
   <link data-trunk rel="css" href="styles.css">
   <link data-trunk rel="css" href="decor.css">
   <link data-trunk rel="css" href="winter.css">
@@ -84,7 +85,12 @@
   <link data-trunk rel="css" href="share.css">
   <link data-trunk rel="css" href="motion.css">
   <link data-trunk rel="css" href="a11y.css">
+  <link data-trunk rel="css" href="khe-uoc.css">
+  <link data-trunk rel="css" href="tree-card.css">
+  <link data-trunk rel="css" href="tree-fx.css">
   <script type="module" src="./assets/winter.js"></script>
+  <script type="module" src="./assets/khe-uoc.js"></script>
+  <script type="module" src="./assets/tree-card.js"></script>
   <script type="module" src="./assets/motion.js"></script>
   <script type="module" src="./assets/rust-bridge.js"></script>
   <script type="module" src="./assets/a11y.js"></script>

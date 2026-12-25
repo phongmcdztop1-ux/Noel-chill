@@ -1,8 +1,10 @@
-/* Noël — snowman collection progression.
- * Decorations in this list are earned by playing across the room and garden:
- * opening gifts, finding hidden stars, making aurora wishes, scoring in the
- * snowball game and creating a souvenir card. Everything is derived from the
- * existing local progress keys, so nothing is lost or double-granted.
+/* Noël — snowman progression milestones.
+ * The studio has NO locks: every body, hat, scarf, arms style and extra is
+ * selectable from the first visit. This module keeps the old API surface for
+ * compatibility (every unlockable is always reported as unlocked) and still
+ * reads the five progress metrics from the existing local keys: cards use them
+ * for scoring ("Bộ sưu tập" breakdown) and `noel:progress` events keep them
+ * fresh. No decoration choice is ever gated on progress.
  */
 
 const GIFTS_KEY = 'noel-opened-gifts-v1';
@@ -103,6 +105,9 @@ export const UNLOCKABLES = Object.freeze([
 
 export const UNLOCK_BY_ID = new Map(UNLOCKABLES.map(item => [item.id, item]));
 export const UNLOCK_IDS = new Set(UNLOCK_BY_ID.keys());
+/* Every milestone decoration is always available — kept as a Set for callers
+ * that want a shared read-only collection of all ids. */
+export const ALL_UNLOCKED = new Set(UNLOCK_IDS);
 
 export const EMPTY_PROGRESS = Object.freeze({
   gifts: 0, stars: 0, wishes: 0, snowball: 0, cards: 0,
@@ -232,38 +237,40 @@ export function progressFromEvent(detail) {
   return out;
 }
 
-/** Full unlock state for every earnable decoration, with progress text. */
+/** Milestone states (kept for API compatibility): every decoration is unlocked
+ *  regardless of progress; `current`/`value` still mirror the progress metric
+ *  so old callers can show milestone info if they want. */
 export function unlockStates(progress = EMPTY_PROGRESS) {
   return UNLOCKABLES.map(def => {
     const raw = Number(progress && progress[def.metric]);
     const current = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
     const value = Math.min(current, def.target);
-    const unlocked = current >= def.target;
     return {
       ...def,
       current,
       value,
-      unlocked,
-      remaining: Math.max(0, def.target - value),
+      unlocked: true,
+      remaining: 0,
       progressText: `${value}/${def.target}`,
-      shortText: unlocked ? 'Đã mở khoá' : `${value}/${def.target}`,
-      hint: unlocked ? 'Đã mở khoá' : `${def.condition} (${value}/${def.target})`,
+      shortText: 'Chọn tự do',
+      hint: 'Chọn tự do, không cần mở khoá',
     };
   });
 }
 
-export function unlockedSet(progress = EMPTY_PROGRESS) {
-  const set = new Set();
-  for (const state of unlockStates(progress)) {
-    if (state.unlocked) set.add(state.id);
-  }
-  return set;
+/** All milestone decoration ids are always unlocked. Returns a fresh Set. */
+export function unlockedSet(_progress = EMPTY_PROGRESS) {
+  return new Set(UNLOCK_IDS);
 }
 
-export function unlockCount(states = []) {
+export function unlockCount(states = UNLOCKABLES) {
+  if (!Array.isArray(states)) return UNLOCKABLES.length;
   let count = 0;
   for (const state of states) {
-    if (state && state.unlocked) count += 1;
+    if (!state) continue;
+    /* Raw definitions from UNLOCKABLES carry no `unlocked` flag; they describe
+     * the always-unlocked milestone catalogue, so they count as unlocked too. */
+    if (state.unlocked === true || (state.unlocked === undefined && UNLOCK_BY_ID.has(state.id))) count += 1;
   }
   return count;
 }

@@ -1,64 +1,43 @@
 import { delay } from './cdp.mjs';
 
-// Unrelated regression suites explicitly dismiss the new optional studio.
-// The complete creation flow is exercised separately in decor.mjs.
-// Works in both full and reduced motion: in full motion each sentence first
-// reveals its words, then transitions for ~160 ms before the step advances.
-export async function openStudio(api) {
-  for (let i = 0; i < 120; i++) {
+// The intro is now a kinetic film ("Khế ước") followed by the gift hold.
+// Every legacy flow skips the film, then holds the gift (or uses the room door).
+export async function finishStory(api) {
+  for (let i = 0; i < 160; i++) {
     const state = await api.eval(`({
-      studio: !!document.getElementById('decor-dialog')?.open,
-      shell: !!document.querySelector('.decor-shell'),
       gift: !!document.getElementById('open-gift'),
       room: !!document.getElementById('room'),
-      step: document.querySelector('.story-layer')?.dataset.step || null,
+      film: !!document.getElementById('khe-uoc-skip'),
+      filmState: document.getElementById('khe-uoc-film')?.dataset.state || '',
     })`);
-    if (state.room) return state;
-    if (state.gift) throw Error('Story reached the gift without opening the studio');
-    if (state.studio) {
-      await api.until(`!!document.querySelector('.decor-shell')?.dataset.step`);
-      return state;
-    }
-    if (state.step === '7') {
-      // The studio auto-opens 650 ms after the tree sentence is revealed.
-      await delay(220);
-      const opened = await api.eval(`!!document.getElementById('decor-dialog')?.open`);
-      if (!opened) await api.eval(`document.getElementById('decor-story-open')?.click()`);
-      await delay(180);
+    if (state.room || state.gift) return state;
+    if (state.film) {
+      await api.eval(`document.getElementById('khe-uoc-skip').click()`);
+      await delay(90);
       continue;
     }
-    await api.eval(`document.querySelector('.story-copy')?.click()`);
-    await delay(180);
+    await delay(80);
   }
-  await api.until('!!document.getElementById("decor-dialog")?.open');
-  return { studio: true };
+  await api.until('!!document.getElementById("open-gift") || !!document.getElementById("room")');
+  return api.eval(`({ gift: !!document.getElementById('open-gift'), room: !!document.getElementById('room') })`);
 }
 
-export async function finishStory(api) {
-  for (let i = 0; i < 120; i++) {
-    const state = await api.eval(`({
-      gift: !!document.getElementById('open-gift'),
-      room: !!document.getElementById('room'),
-      studio: !!document.getElementById('decor-dialog')?.open,
-      step: document.querySelector('.story-layer')?.dataset.step || null,
-    })`);
-    if (state.gift || state.room) return;
-    if (state.studio) {
-      await api.click('#decor-close');
-      await api.until('!document.getElementById("decor-dialog")?.open');
-      await delay(240);
-      continue;
-    }
-    if (state.step === '7') {
-      await delay(220);
-      if (!(await api.eval(`!!document.getElementById('decor-dialog')?.open`))) {
-        await api.eval(`document.querySelector('.story-copy')?.click()`);
-      }
-      await delay(180);
-      continue;
-    }
-    await api.eval(`document.querySelector('.story-copy')?.click()`);
-    await delay(180);
-  }
+export async function enterRoom(api) {
+  const state = await finishStory(api);
+  if (state.room) return;
   await api.until('!!document.getElementById("open-gift")');
+  const r = await api.center('#open-gift');
+  await api.mouse('mousePressed', r.x, r.y, { button: 'left', clickCount: 1 });
+  await delay(1750);
+  await api.mouse('mouseReleased', r.x, r.y, { button: 'left', clickCount: 1 });
+  await api.until('!!document.querySelector("#room")', 12000);
+}
+
+export async function openStudio(api) {
+  await enterRoom(api);
+  await api.until('!!document.getElementById("decor-open")', 12000);
+  await api.eval('document.getElementById("decor-open").click()');
+  await api.until('!!document.querySelector("#decor-dialog")?.open && !!document.querySelector(".decor-shell")?.dataset.step', 12000);
+  await delay(120);
+  return { studio: true };
 }

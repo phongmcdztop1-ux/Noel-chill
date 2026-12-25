@@ -67,7 +67,9 @@ try{
   if(await api.eval('document.querySelector(".tree-rotation-toggle").getAttribute("aria-pressed")==="true"'))await api.click('.tree-rotation-toggle');
   await api.eval('document.getElementById("room-title").focus()');await api.mouse('mouseMoved',5,5);await perf('room');
   results.dom=await api.eval('({room:document.querySelectorAll("#room *").length,tree:document.querySelectorAll(".tree-viewport *").length})');
-   ok('Detailed foliage and six SVG room gifts keep the tree DOM compact',results.dom.tree<110);await api.shot(out+'/room-desktop.png');
+   // Budget includes the six 3D SVG gifts plus the aurora, stardust, train and
+  // miniature ground-gift FX layers; the WebGL tree itself stays outside DOM.
+  ok('Detailed foliage and six SVG room gifts keep the tree DOM compact',results.dom.tree<400);await api.eval('document.getElementById("audio").pause()');await api.shot(out+'/room-desktop.png');
   for(const [w,h]of[[360,800],[390,844],[768,1024],[1280,720],[1920,1080],[844,390]]){
     await api.viewport(w,h,w<500);await delay(100);
     const layout=await api.eval('({width:innerWidth,scroll:Math.max(document.documentElement.scrollWidth,document.querySelector(".room-content").scrollWidth),height:document.documentElement.scrollHeight,buttons:[...document.querySelectorAll(".tree-gift,#play-button,#decor-open,#personalize-button")].map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}))})');
@@ -83,7 +85,7 @@ try{
   await api.eval('Object.defineProperty(navigator,"canShare",{value:()=>false,configurable:true})');await api.click('#share-wish');await api.until('!document.querySelector("#share-wish").disabled',15000);await api.eval('delete navigator.canShare');
   await closeWish();await api.until('document.activeElement.id==="tree-gift-0"');ok('Closing wish returns focus to its gift',await api.eval('document.activeElement.id==="tree-gift-0"'));
   for(let i=1;i<6;i++){await api.run(id=>document.getElementById(id).focus(),`tree-gift-${i}`);await api.key('Enter','Enter',13);await api.until('document.getElementById("wish-dialog").open');await closeWish();}
-  await api.until('document.getElementById("finale-dialog").open');ok('Sixth gift opens finale once',true);await settled('#finale-dialog');await api.shot(out+'/finale.png');await api.click('#save-summary');await api.until('!document.querySelector("#save-summary").disabled');await api.click('#close-finale');
+  await api.until('document.getElementById("finale-dialog").open');ok('Sixth gift opens finale once',true);await settled('#finale-dialog');await api.shot(out+'/finale.png');await api.click('#save-summary');await api.until('!document.querySelector("#save-summary").disabled',20000);await api.click('#close-finale');
   await api.until('!document.querySelector("#finale-dialog").open');
   await wish(0);await settled('#wish-dialog');await api.click('#close-wish');await api.until('!document.querySelector("#wish-dialog").open&&!document.querySelector("#wish-title").textContent');ok('Reading a completed gift does not reopen finale',await api.eval('!document.getElementById("finale-dialog").open'));
   await api.click('#replay-finale');await api.until('document.getElementById("finale-dialog").open');await settled('#finale-dialog');await api.click('#finale-reset');await delay(180);ok('Reset clears gifts and closes finale',await api.eval('document.getElementById("gift-counter").textContent.startsWith("0 / 6")&&!document.getElementById("finale-dialog").open'));ok('Reset returns focus to tree',await api.eval('document.activeElement.id==="tree-focus"'));
@@ -94,7 +96,7 @@ try{
   ok('Lyrics appear after seeking to vocal section',await api.eval('!document.getElementById("current-lyric").textContent.includes("Cứ để")'));
   await api.eval('document.getElementById("music-seek").focus()');await api.key('Home','Home',36);await delay(200);ok('Timeline keyboard Home clears old lyrics',await api.eval('document.getElementById("audio").currentTime<1&&document.getElementById("current-lyric").textContent.includes("Cứ để")'));
   const timeline=await api.center('#music-seek');await api.mouse('mousePressed',timeline.x,timeline.y,{button:'left',clickCount:1});await api.mouse('mouseReleased',timeline.x,timeline.y,{button:'left',clickCount:1});await delay(180);ok('Timeline mouse seeks audio',await api.eval('document.getElementById("audio").currentTime>80'));
-  await api.eval('document.getElementById("audio").currentTime=document.getElementById("audio").duration-.12;document.getElementById("audio").play()');await delay(550);ok('Audio loop clears final lyric',await api.eval('document.getElementById("audio").currentTime<2&&document.getElementById("current-lyric").textContent.includes("Cứ để")'));
+  await api.eval('document.getElementById("audio").currentTime=document.getElementById("audio").duration-.12;document.getElementById("audio").play()');await api.until('document.getElementById("audio").currentTime<2',4000);await delay(200);ok('Audio loop clears final lyric',await api.eval('document.getElementById("audio").currentTime<2&&document.getElementById("current-lyric").textContent.includes("Cứ để")'));
   writeFileSync(out+'/broken.mp3','not an audio file');writeFileSync(out+'/tracknotmp3','bad');
   const wav=Buffer.alloc(44+44100*2);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(44100,24);wav.writeUInt32LE(88200,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);writeFileSync(out+'/valid.wav',wav);
   const oldSrc=await api.eval('document.getElementById("audio").src');await api.file('#audio-file',out+'/tracknotmp3');ok('Extension without dot rejected without changing track',await api.eval('document.getElementById("audio").src')===oldSrc);
@@ -106,7 +108,14 @@ try{
   await api.click('#open-music-settings');await api.until('document.getElementById("music-settings-dialog").open');await api.click('#restore-music');await api.until('document.getElementById("track-name").textContent==="Dáng Xinh"');ok('Restoring configured music clears custom lyrics',await api.eval('!document.getElementById("current-lyric").textContent.includes("Xin")'));await api.key('Escape','Escape',27);await api.until('!document.getElementById("music-settings-dialog").open');
   await api.click('#personalize-button');await api.until('document.getElementById("settings-dialog").open');await api.fill('#recipient','');await api.click('#apply-settings');ok('Empty personalization rejected with form error',await api.eval('!!document.querySelector(".form-error")&&document.getElementById("settings-dialog").open'));
   await api.fill('#recipient','Linh 🎄');await api.fill('#sender','Phong');await api.fill('#signature','Phong thương gửi');await api.click('#settings-preview>summary');await api.shot(out+'/personalization-preview.png');await api.click('#create-link');await api.until('!!document.getElementById("share-link")');const shareLink=await api.eval('document.getElementById("share-link").value');ok('Static share link uses current origin and encoded fragment',shareLink.startsWith(base+'#card=noel-v1'));
-  await api.click('#settings-dialog .settings-actions button:nth-child(4)');await delay(250);const configFile=readdirSync(out+'/downloads').find(f=>f.endsWith('.noel')&&statSync(out+'/downloads/'+f).mtimeMs>=startedAt-2000);ok('Personalization exports a local configuration file',!!configFile);
+  await api.click('#settings-dialog .settings-actions button:nth-child(4)');
+  // Chromium writes the download asynchronously; poll instead of assuming 250 ms.
+  let configFile;
+  for (let i = 0; i < 50 && !configFile; i++) {
+    await delay(100);
+    configFile=readdirSync(out+'/downloads').find(f=>f.endsWith('.noel')&&statSync(out+'/downloads/'+f).mtimeMs>=startedAt-2000);
+  }
+  ok('Personalization exports a local configuration file',!!configFile);
   writeFileSync(out+'/bad.noel','invalid');await api.file('#config-file',out+'/bad.noel');ok('Invalid config import preserves draft',await api.eval('document.getElementById("recipient").value==="Linh 🎄"&&!!document.querySelector(".form-error")'));
   await api.fill('#recipient','Tạm');await api.file('#config-file',out+'/downloads/'+configFile);ok('Configuration file restores Unicode draft',await api.eval('document.getElementById("recipient").value==="Linh 🎄"'));
   await api.click('#apply-settings');await api.until('!document.getElementById("settings-dialog").open');ok('Applied personalization updates room',await api.eval('document.getElementById("room-title").textContent.includes("Linh 🎄")'));

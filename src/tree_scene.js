@@ -47,11 +47,162 @@ const lightColors = [
   ['#ff676b', '#7ce6a1', '#ffde88'], ['#69f2b1', '#73d8ff', '#c495ff'],
   ['#ff8cc6', '#9d9bff', '#7ee5de', '#ffda80'], ['#f195a4', '#ffd0ba', '#f4e2bb'],
 ];
-const ornamentColors = [
-  ['#c32636', '#efb64e', '#8c1531'], ['#f0dfcb', '#d2c1a4', '#faf1de'],
-  ['#dd5e6b', '#f7e5da', '#fca6b2'], ['#a8d9e5', '#d7e9ff', '#b2aff0'],
-  ['#f2d184', '#dfac5f', '#fff1b9'], ['#a36345', '#d6ad77', '#c05e55'],
+// Public ornament pack selection: the 12 labels mirror Rust `ORNAMENTS` and the
+// installed `decor` studio. Packs 0..10 curate the catalog; pack 11 ("Kho 200 mẫu")
+// mixes every model in `TREE_ORNAMENTS` deterministically.
+export const TREE_ORNAMENT_PACKS = Object.freeze([
+  'Noël cổ điển', 'Ngọc trai', 'Kẹo ngọt', 'Pha lê', 'Sao trời', 'Quả rừng',
+  'Tinh giản', 'Vườn kẹo ngọt', 'Rừng nhỏ', 'Biển băng', 'Cực quang', 'Kho 200 mẫu',
+]);
+
+const ORNAMENT_PALETTE = {
+  red: '#d63a4a', crimson: '#b3283e', scarlet: '#e2553f', rose: '#e98aa4', blush: '#f4b8c4', pink: '#f7c6d8',
+  gold: '#e8b54a', amber: '#f0c36a', honey: '#d99a3a', copper: '#c9753f', bronze: '#b08a52',
+  cream: '#f5ead6', ivory: '#efe4cd', linen: '#e3d5bd', pearl: '#f1ece2',
+  teal: '#3fa89b', mint: '#7fd6b8', emerald: '#2f8f62', pine: '#2c6e52', sage: '#9bb59a', moss: '#7c9a6a',
+  ice: '#a9dcec', sky: '#8ec9ee', frost: '#d9eef6', cobalt: '#4d7fc9', navy: '#31507f',
+  violet: '#8a6fd1', plum: '#7a4a8f', lilac: '#c3a8ea', lavender: '#b7a9e8',
+  brown: '#9a6a45', wood: '#b98a5e', coffee: '#6f4a33', chestnut: '#8a4f34',
+  night: '#3a3550', charcoal: '#4b4658', snow: '#f4f7f8', polar: '#e2edf2', orange: '#ee8a3d', rust: '#c65a33',
+  jade: '#4bb59a', aqua: '#5fd0c4', magenta: '#c85a9a',
+};
+
+// [kind, Vietnamese name, main palette key, accent palette key, optional size multiplier]
+const ORNAMENT_SPECS = [
+  [ // 0 — Noël cổ điển (20)
+    ['bauble', 'Châu đỏ cổ điển', 'red', 'gold'], ['bauble', 'Châu vàng ấm', 'gold', 'crimson'],
+    ['bauble', 'Châu xanh thông', 'pine', 'crimson'], ['teardrop', 'Giọt lệ đỏ', 'crimson', 'gold'],
+    ['teardrop', 'Giọt lệ vàng', 'gold', 'red'], ['bell', 'Chuông đồng đỏ', 'red', 'gold'],
+    ['bell', 'Chuông vàng mật', 'gold', 'crimson'], ['star', 'Ngôi sao vàng', 'gold', 'red'],
+    ['star', 'Sao bạc cổ điển', 'ivory', 'gold'], ['giftbox', 'Hộp quà nhung đỏ', 'red', 'gold'],
+    ['giftbox', 'Hộp quà xanh thông', 'emerald', 'gold'], ['candycane', 'Gậy kẹo tuyết', 'cream', 'red'],
+    ['swirl', 'Châu xoắn ốc đỏ', 'red', 'gold'], ['swirl', 'Châu xoắn ốc xanh', 'emerald', 'gold'],
+    ['drum', 'Trống đồng Noel', 'red', 'gold'], ['horn', 'Kèn đồng nhỏ', 'gold', 'red'],
+    ['lantern', 'Đèn lồng đỏ', 'red', 'gold'], ['berry', 'Chùm berry đỏ', 'crimson', 'pine'],
+    ['pinecone', 'Quả thông vàng nâu', 'brown', 'gold'], ['heart', 'Trái tim nhung đỏ', 'red', 'gold'],
+  ],
+  [ // 1 — Ngọc trai (18)
+    ['bauble', 'Ngọc trai trắng', 'pearl', 'gold'], ['bauble', 'Ngọc trai hồng phấn', 'blush', 'gold'],
+    ['bauble', 'Ngọc trai xanh băng', 'ice', 'frost'], ['teardrop', 'Giọt ngọc trai', 'pearl', 'gold'],
+    ['teardrop', 'Giọt ngọc hồng', 'rose', 'gold'], ['finial', 'Chóp ngọc trai', 'pearl', 'gold'],
+    ['finial', 'Chóp ngọc bạc', 'frost', 'ice'], ['swirl', 'Châu ngọc xoắn', 'pearl', 'blush'],
+    ['heart', 'Tim ngọc trai', 'blush', 'gold'], ['bauble', 'Châu ngọc ánh kim', 'cream', 'amber'],
+    ['bell', 'Chuông ngọc trai', 'pearl', 'gold'], ['bauble', 'Châu ngọc sữa', 'ivory', 'amber'],
+    ['teardrop', 'Giọt sữa', 'cream', 'gold'], ['diamond', 'Kim cương ngọc', 'frost', 'ice'],
+    ['bauble', 'Châu ngọc xanh biển', 'ice', 'gold'], ['finial', 'Chóp ngọc hồng', 'blush', 'rose'],
+    ['swirl', 'Châu ngọc bạc', 'frost', 'sky'], ['teardrop', 'Giọt ngọc lam', 'sky', 'frost'],
+  ],
+  [ // 2 — Kẹo ngọt (20)
+    ['candycane', 'Gậy kẹo đỏ trắng', 'cream', 'red'], ['candycane', 'Gậy kẹo bạc hà', 'cream', 'mint'],
+    ['candycane', 'Gậy kẹo dâu', 'cream', 'pink'], ['candy', 'Kẹo bọc đỏ', 'red', 'gold'],
+    ['candy', 'Kẹo bọc xanh', 'mint', 'rose'], ['candy', 'Kẹo bọc vàng', 'gold', 'red'],
+    ['candy', 'Kẹo bọc hồng', 'pink', 'violet'], ['gingerbread', 'Bánh gừng ông', 'brown', 'cream'],
+    ['gingerbread', 'Bánh gừng bà', 'wood', 'red'], ['gingerbread', 'Bánh gừng nhỏ', 'chestnut', 'gold'],
+    ['mushroom', 'Nấm kẹo đỏ', 'red', 'cream'], ['mushroom', 'Nấm kẹo hồng', 'rose', 'cream'],
+    ['giftbox', 'Hộp kẹo sọc', 'pink', 'mint'], ['giftbox', 'Hộp kẹo bạc hà', 'mint', 'cream'],
+    ['bauble', 'Châu kẹo xoáy', 'pink', 'red'], ['swirl', 'Châu kẹo bạc hà', 'mint', 'red'],
+    ['heart', 'Tim kẹo dâu', 'pink', 'red'], ['drum', 'Trống kẹo', 'pink', 'gold'],
+    ['bell', 'Chuông kẹo', 'mint', 'pink'], ['star', 'Sao kẹo', 'pink', 'gold'],
+  ],
+  [ // 3 — Pha lê (18)
+    ['diamond', 'Kim cương băng', 'ice', 'frost'], ['diamond', 'Kim cương lam', 'sky', 'frost'],
+    ['diamond', 'Kim cương tím', 'lilac', 'violet'], ['diamond', 'Kim cương hồng', 'blush', 'rose'],
+    ['icicle', 'Cột băng dài', 'frost', 'sky'], ['icicle', 'Cột băng ngắn', 'ice', 'frost'],
+    ['icicle', 'Cột băng xanh', 'sky', 'cobalt'], ['snowflake', 'Bông tuyết pha lê', 'frost', 'ice'],
+    ['snowflake', 'Bông tuyết bạc', 'ivory', 'sky'], ['snowflake', 'Bông tuyết lam', 'ice', 'cobalt'],
+    ['star', 'Sao pha lê', 'frost', 'sky'], ['bauble', 'Châu pha lê trong', 'frost', 'ice'],
+    ['bauble', 'Châu pha lê xanh', 'ice', 'cobalt'], ['teardrop', 'Giọt băng', 'ice', 'frost'],
+    ['finial', 'Chóp pha lê', 'frost', 'sky'], ['swirl', 'Châu pha lê xoáy', 'ice', 'frost'],
+    ['lantern', 'Đèn băng', 'frost', 'sky'], ['bell', 'Chuông pha lê', 'ice', 'frost'],
+  ],
+  [ // 4 — Sao trời (18)
+    ['star', 'Sao vàng may mắn', 'gold', 'amber'], ['star', 'Sao bạc lấp lánh', 'ivory', 'gold'],
+    ['star', 'Sao hồng mơ', 'blush', 'gold'], ['crescent', 'Trăng non vàng', 'gold', 'ivory'],
+    ['crescent', 'Trăng non bạc', 'frost', 'sky'], ['crescent', 'Trăng non hồng', 'blush', 'gold'],
+    ['snowflake', 'Sao tuyết vàng', 'gold', 'amber'], ['snowflake', 'Sao tuyết bạc', 'ivory', 'sky'],
+    ['lantern', 'Đèn sao vàng', 'gold', 'amber'], ['lantern', 'Đèn sao bạc', 'frost', 'ice'],
+    ['bauble', 'Châu sao vàng', 'gold', 'amber'], ['bauble', 'Châu sao hồng', 'blush', 'gold'],
+    ['finial', 'Chóp sao vàng', 'gold', 'amber'], ['finial', 'Chóp sao bạc', 'ivory', 'gold'],
+    ['teardrop', 'Giọt sao vàng', 'gold', 'amber'], ['teardrop', 'Giọt sao hồng', 'rose', 'gold'],
+    ['candy', 'Kẹo sao vàng', 'gold', 'amber'], ['swirl', 'Châu sao xoáy', 'gold', 'ivory'],
+  ],
+  [ // 5 — Quả rừng (20)
+    ['pinecone', 'Quả thông nâu', 'brown', 'gold'], ['pinecone', 'Quả thông xanh', 'moss', 'gold'],
+    ['pinecone', 'Quả thông đỏ nâu', 'chestnut', 'amber'], ['acorn', 'Hạt dẻ vàng', 'gold', 'brown'],
+    ['acorn', 'Hạt dẻ nâu', 'wood', 'chestnut'], ['acorn', 'Hạt dẻ xanh', 'moss', 'brown'],
+    ['mushroom', 'Nấm rừng đỏ', 'red', 'cream'], ['mushroom', 'Nấm rừng nâu', 'rust', 'cream'],
+    ['berry', 'Chùm berry rừng', 'crimson', 'moss'], ['berry', 'Chùm berry tím', 'plum', 'violet'],
+    ['berry', 'Chùm berry vàng', 'amber', 'moss'], ['owl', 'Cú nâu nhỏ', 'brown', 'cream'],
+    ['owl', 'Cú xám bạc', 'charcoal', 'cream'], ['owl', 'Cú vàng rơm', 'amber', 'brown'],
+    ['fox', 'Cáo cam nhỏ', 'orange', 'cream'], ['fox', 'Cáo đỏ rừng', 'rust', 'cream'],
+    ['bear', 'Gấu nâu nhỏ', 'brown', 'amber'], ['bear', 'Gấu nâu mật', 'chestnut', 'gold'],
+    ['reindeer', 'Tuần lộc nâu', 'brown', 'gold'], ['pinecone', 'Quả thông phủ tuyết', 'frost', 'brown'],
+  ],
+  [ // 6 — Tinh giản (16)
+    ['bauble', 'Châu xanh xô thơm', 'sage', 'linen'], ['bauble', 'Châu kem mộc', 'linen', 'sage'],
+    ['bauble', 'Châu xanh rêu', 'moss', 'cream'], ['teardrop', 'Giọt xô thơm', 'sage', 'linen'],
+    ['teardrop', 'Giọt kem', 'linen', 'amber'], ['finial', 'Chóp xanh rêu', 'moss', 'gold'],
+    ['finial', 'Chóp kem', 'cream', 'sage'], ['icicle', 'Cột băng mảnh', 'frost', 'ice'],
+    ['snowflake', 'Bông tuyết mảnh', 'ivory', 'ice'], ['star', 'Sao nhỏ mộc', 'linen', 'gold'],
+    ['heart', 'Tim xô thơm', 'sage', 'cream'], ['diamond', 'Kim cương mờ', 'frost', 'sage'],
+    ['bell', 'Chuông nhỏ mộc', 'linen', 'gold'], ['bauble', 'Châu bạc mờ', 'pearl', 'sage'],
+    ['swirl', 'Châu xoáy mộc', 'sage', 'linen'], ['teardrop', 'Giọt bạc mờ', 'pearl', 'ice'],
+  ],
+  [ // 7 — Vườn kẹo ngọt (20)
+    ['candycane', 'Kẹo gậy dâu tây', 'cream', 'rose'], ['candycane', 'Kẹo gậy chanh', 'cream', 'mint'],
+    ['candy', 'Kẹo dâu sọc', 'pink', 'red'], ['candy', 'Kẹo chanh mát', 'mint', 'gold'],
+    ['candy', 'Kẹo nho tím', 'lilac', 'violet'], ['candy', 'Kẹo cam ngọt', 'orange', 'gold'],
+    ['gingerbread', 'Người bánh gừng vui', 'brown', 'pink'], ['gingerbread', 'Người bánh gừng nhỏ', 'wood', 'mint'],
+    ['gingerbread', 'Bánh gừng quàng khăn', 'chestnut', 'rose'], ['mushroom', 'Nấm đường hồng', 'pink', 'cream'],
+    ['mushroom', 'Nấm đường tím', 'lilac', 'cream'], ['mushroom', 'Nấm đường xanh', 'mint', 'cream'],
+    ['giftbox', 'Hộp kẹo dâu', 'pink', 'red'], ['giftbox', 'Hộp kẹo chanh', 'mint', 'gold'],
+    ['giftbox', 'Hộp kẹo nho', 'lilac', 'violet'], ['berry', 'Chùm kẹo dâu', 'rose', 'mint'],
+    ['heart', 'Tim kẹo hồng', 'pink', 'rose'], ['swirl', 'Châu kẹo dâu xoáy', 'pink', 'cream'],
+    ['drum', 'Trống kẹo hồng', 'rose', 'gold'], ['horn', 'Kèn kẹo', 'gold', 'rose'],
+  ],
+  [ // 8 — Rừng nhỏ (20)
+    ['fox', 'Cáo nhỏ tinh nghịch', 'orange', 'cream'], ['fox', 'Cáo tuyết', 'snow', 'ice'],
+    ['bear', 'Gấu nâu ngủ đông', 'brown', 'cream'], ['bear', 'Gấu trắng Bắc Cực', 'snow', 'ice'],
+    ['bear', 'Gấu mật ong', 'amber', 'brown'], ['owl', 'Cú mắt tròn', 'brown', 'cream'],
+    ['owl', 'Cú tuyết', 'snow', 'ice'], ['owl', 'Cú đêm tím', 'plum', 'lilac'],
+    ['penguin', 'Cánh cụt hoàng đế', 'night', 'amber'], ['penguin', 'Cánh cụt bé', 'navy', 'amber'],
+    ['penguin', 'Cánh cụt vui', 'charcoal', 'orange'], ['reindeer', 'Tuần lộc mũi đỏ', 'brown', 'red'],
+    ['reindeer', 'Tuần lộc tuyết', 'frost', 'ice'], ['snowman', 'Người tuyết nhỏ', 'snow', 'orange'],
+    ['snowman', 'Người tuyết quàng khăn', 'snow', 'red'], ['mushroom', 'Nấm rừng đốm trắng', 'red', 'cream'],
+    ['acorn', 'Hạt dẻ nhỏ', 'wood', 'amber'], ['pinecone', 'Quả thông rừng', 'brown', 'moss'],
+    ['train', 'Tàu gỗ nhỏ', 'red', 'gold'], ['drum', 'Trống gỗ rừng', 'wood', 'cream'],
+  ],
+  [ // 9 — Biển băng (16)
+    ['penguin', 'Cánh cụt băng', 'sky', 'amber'], ['penguin', 'Cánh cụt biển', 'ice', 'orange'],
+    ['snowflake', 'Tuyết biển bạc', 'frost', 'sky'], ['snowflake', 'Tuyết biển lam', 'ice', 'cobalt'],
+    ['icicle', 'Cột băng biển', 'ice', 'frost'], ['icicle', 'Cột băng trong', 'frost', 'sky'],
+    ['diamond', 'Kim cương nước', 'sky', 'frost'], ['diamond', 'Kim cương bọt biển', 'frost', 'ice'],
+    ['star', 'Sao hải âu', 'ivory', 'sky'], ['teardrop', 'Giọt sóng xanh', 'aqua', 'frost'],
+    ['bauble', 'Châu sóng biển', 'aqua', 'ice'], ['bauble', 'Châu bọt biển', 'frost', 'sky'],
+    ['finial', 'Chóp băng giá', 'ice', 'frost'], ['bauble', 'Châu san hô', 'rose', 'gold'],
+    ['swirl', 'Châu xoáy đại dương', 'cobalt', 'frost'], ['lantern', 'Đèn hải đăng', 'sky', 'gold'],
+  ],
+  [ // 10 — Cực quang (14)
+    ['swirl', 'Châu cực quang lục', 'mint', 'violet'], ['swirl', 'Châu cực quang tím', 'violet', 'mint'],
+    ['bauble', 'Châu cực quang lam', 'aqua', 'violet'], ['bauble', 'Châu cực quang hồng', 'magenta', 'aqua'],
+    ['teardrop', 'Giọt cực quang', 'mint', 'violet'], ['teardrop', 'Giọt cực quang tím', 'violet', 'aqua'],
+    ['star', 'Sao cực quang', 'mint', 'violet'], ['crescent', 'Trăng cực quang', 'lilac', 'aqua'],
+    ['snowflake', 'Tuyết cực quang', 'aqua', 'violet'], ['diamond', 'Kim cương cực quang', 'aqua', 'violet'],
+    ['finial', 'Chóp cực quang', 'mint', 'violet'], ['heart', 'Tim cực quang', 'magenta', 'violet'],
+    ['candy', 'Kẹo cực quang', 'aqua', 'violet'], ['lantern', 'Đèn cực quang', 'mint', 'violet'],
+  ],
 ];
+
+export const TREE_ORNAMENTS = Object.freeze(ORNAMENT_SPECS.flatMap((list, pack) => list.map(([kind, name, color, accent, size], variant) => Object.freeze({
+  id: `orn-${String(ORNAMENT_SPECS.slice(0, pack).reduce((n, l) => n + l.length, 0) + variant).padStart(3, '0')}`,
+  name, pack, kind, color: ORNAMENT_PALETTE[color], accent: ORNAMENT_PALETTE[accent], size: size || 1, variant,
+}))));
+
+// Kept as a 12-entry palette table so any `design.ornaments` index resolves to colours.
+const ornamentColors = TREE_ORNAMENT_PACKS.map((_, pack) => {
+  const pool = TREE_ORNAMENTS.filter(entry => entry.pack === Math.min(pack, ORNAMENT_SPECS.length - 1));
+  return [pool[0], pool[Math.floor(pool.length / 3)], pool[Math.floor(pool.length * 2 / 3)]].map(entry => entry.color);
+});
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 const mix = (a, b, t) => a.map((n, i) => n + (b[i] - n) * t);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -335,6 +486,336 @@ function addAccents(mesh,d,surface) {
   }
 }
 
+// One procedural mini ornament model. Local units are scaled by `s` (world
+// radius, ~0.04), so every kind stays between roughly 60 and 330 triangles.
+// 30 distinct shapes × colour/accent/variant combinations cover the 200 models.
+function buildOrnament(mesh, e, center, s, star) {
+  const col = rgb(e.color), acc = rgb(e.accent);
+  const white = rgb('#fbf5e9'), ink = rgb('#2c2530'), leaf = rgb('#4f9458'), nose = rgb('#d8353f');
+  const v = e.variant | 0;
+  const P = (x, y, z = 0) => [center[0] + x * s, center[1] + y * s, center[2] + z * s];
+  const ball = (x, y, z, r, c, sx = 1, sy = 1, sz = 1, seg = 8, rings = 5) =>
+    mesh.sphere(P(x, y, z), [r * sx * s, r * sy * s, r * sz * s], c, 3, seg, rings);
+  const rod = (a, b, ra, c, rb = ra, sides = 5) => mesh.tube(P(...a), P(...b), ra * s, rb * s, c, sides, 3);
+  const tri = (a, b, c, color) => mesh.triangle(P(...a), P(...b), P(...c), color, color, color, 0, 1, null, 3);
+  const quad = (a, b, c, d, color) => { tri(a, b, c, color); tri(a, c, d, color); };
+  const box = (cx, cy, cz, w, h, d, front, side = times(front, .78), top = front, bottom = side) => {
+    const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], front);
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], side);
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], side);
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], side);
+    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], top);
+    quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], bottom);
+  };
+  switch (e.kind) {
+    case 'bauble': {
+      ball(0, 0, 0, .93, col, 1, 1.02, 1, 9, 6);
+      ball(0, .12, 0, .95, acc, 1, .14, 1, 9, 3);
+      ball(0, -.42, 0, .82, acc, 1, .07, 1, 8, 3);
+      if (v % 3 === 0) for (let j = 0; j < 6; j++) {
+        const a = j / 6 * TAU + v * .37;
+        ball(Math.cos(a) * .8, .46, Math.sin(a) * .8, .14, acc, 1, 1, 1, 5, 3);
+      }
+      ball(0, .93, 0, .2, acc, 1, .55, 1, 7, 4);
+      break;
+    }
+    case 'teardrop': {
+      ball(0, -.18, 0, .72, col, 1, 1.12, 1, 8, 5);
+      rod([0, .42, 0], [0, 1.08, 0], .4, col, .06, 7);
+      ball(0, .3, 0, .4, acc, 1, .16, 1, 7, 3);
+      break;
+    }
+    case 'finial': {
+      ball(0, -.38, 0, .6, col, 1, 1, 1, 8, 5);
+      ball(0, .18, 0, .42, acc, 1, 1, 1, 7, 4);
+      rod([0, .46, 0], [0, 1.12, 0], .3, col, .03, 7);
+      ball(0, -.98, 0, .14, acc, 1, .8, 1, 5, 3);
+      break;
+    }
+    case 'star': {
+      star(P(0, 0, 0), s, col, 3);
+      if (v % 2 === 0) star(P(0, 0, -.05), s * .55, acc, 3);
+      ball(0, 0, .02, .21, acc, 1, 1, .55, 6, 3);
+      break;
+    }
+    case 'snowflake': {
+      for (let j = 0; j < 6; j++) {
+        const a = j / 6 * TAU + (v % 2) * TAU / 12, c = Math.cos(a), sn = Math.sin(a);
+        rod([c * .1, sn * .1, 0], [c * .96, sn * .96, 0], .075, col, .05, 4);
+        for (const k of [.55, .78]) {
+          const bx = c * k, by = sn * k;
+          for (const t of [-1, 1]) {
+            const b = a + t * .72;
+            rod([bx, by, 0], [bx + Math.cos(b) * .25, by + Math.sin(b) * .25, 0], .055, col, .04, 4);
+          }
+        }
+      }
+      ball(0, 0, 0, .25, acc, 1, 1, .8, 7, 4);
+      break;
+    }
+    case 'bell': {
+      rod([0, .58, 0], [0, -.3, 0], .26, col, .58, 8);
+      rod([0, -.3, 0], [0, -.58, 0], .62, col, .82, 8);
+      ball(0, .2, 0, .34, acc, 1, .12, 1, 7, 3);
+      ball(0, -.68, 0, .22, acc, 1, 1, 1, 7, 4);
+      ball(0, .68, 0, .19, acc, 1, .8, 1, 6, 4);
+      break;
+    }
+    case 'candycane': {
+      const stripe = j => (j % 2 ? acc : col);
+      let prev = [0, -1.02, 0];
+      for (let j = 0; j < 6; j++) {
+        const next = [0, -1.02 + (j + 1) * .23, 0];
+        rod(prev, next, .14, stripe(j), .14, 6); prev = next;
+      }
+      for (let j = 0; j < 6; j++) {
+        const a0 = Math.PI - j / 6 * Math.PI, a1 = Math.PI - (j + 1) / 6 * Math.PI;
+        rod([.32 + Math.cos(a0) * .32, .36 + Math.sin(a0) * .32, 0], [.32 + Math.cos(a1) * .32, .36 + Math.sin(a1) * .32, 0], .14, stripe(j + 6), .14, 6);
+      }
+      break;
+    }
+    case 'giftbox': {
+      const w = .86, h = .74, d = .86, side = times(col, .78);
+      box(0, -.08, 0, w, h, d, col, side, times(col, .82), side);
+      box(0, -.08, 0, .2, h + .02, d + .03, acc, times(acc, .8), acc, times(acc, .8));
+      box(0, -.08, 0, w + .03, h + .02, .2, acc, times(acc, .82), times(acc, .92), times(acc, .8));
+      box(0, .36, 0, w + .14, .18, d + .14, acc, times(acc, .78), times(acc, 1.06), times(acc, .74));
+      ball(-.17, .55, 0, .2, acc, 1.15, .62, .85, 6, 4);
+      ball(.17, .55, 0, .2, acc, 1.15, .62, .85, 6, 4);
+      ball(0, .5, .04, .12, acc, 1, 1, 1, 6, 3);
+      break;
+    }
+    case 'heart': {
+      ball(-.34, .2, 0, .5, col, 1, 1, .78, 8, 5);
+      ball(.34, .2, 0, .5, col, 1, 1, .78, 8, 5);
+      rod([0, -.08, 0], [0, -1.0, 0], .64, col, .04, 8);
+      ball(-.42, .38, .28, .14, acc, 1, 1, 1, 5, 3);
+      break;
+    }
+    case 'crescent': {
+      const start = .825, span = TAU - 1.65;
+      let prev = null;
+      for (let j = 0; j <= 9; j++) {
+        const a = start + span * j / 9, p = [Math.cos(a) * .74, Math.sin(a) * .74, 0];
+        if (prev) rod(prev, p, .3, col, .24, 6);
+        prev = p;
+      }
+      star(P(.5, .02, .12), s * .34, acc, 3);
+      ball(.3, -.34, 0, .15, acc, 1, 1, 1, 5, 3);
+      break;
+    }
+    case 'mushroom': {
+      rod([0, -.62, 0], [0, .12, 0], .34, white, .26, 7);
+      ball(0, .16, 0, .62, times(acc, .88), 1, .22, 1, 8, 3);
+      ball(0, .3, 0, .8, col, 1, .58, 1, 9, 5);
+      for (const [dx, dy, dz] of [[0, .62, .44], [-.44, .48, .32], [.42, .46, .38]]) ball(dx, dy, dz, .17, v % 2 ? acc : white, 1, 1, 1, 5, 3);
+      break;
+    }
+    case 'acorn': {
+      ball(0, -.22, 0, .62, col, 1, 1.12, 1, 8, 5);
+      rod([0, -.7, 0], [0, -1.04, 0], .26, col, .04, 6);
+      ball(0, .34, 0, .68, acc, 1, .55, 1, 8, 4);
+      ball(0, .62, 0, .5, acc, 1, .16, 1, 7, 3);
+      rod([0, .6, 0], [0, 1.02, 0], .1, acc, .07, 5);
+      break;
+    }
+    case 'pinecone': {
+      const rows = [[.62, 1, .3], [.3, 3, .36], [-.08, 4, .38], [-.46, 3, .34], [-.82, 1, .28]];
+      for (let j = 0; j < rows.length; j++) {
+        const [y, n, r] = rows[j];
+        for (let k = 0; k < n; k++) {
+          const a = k / n * TAU + j * .65 + v * .2;
+          ball(Math.cos(a) * r, y, Math.sin(a) * r, .34, j % 2 ? acc : col, 1, 1, 1, 6, 3);
+        }
+      }
+      break;
+    }
+    case 'penguin': {
+      ball(0, -.05, 0, .78, col, 1, 1.1, .92, 8, 5);
+      ball(0, -.18, .34, .56, white, .88, 1.02, .66, 7, 4);
+      for (const side of [-1, 1]) {
+        ball(side * .26, .3, .56, .1, ink, 1, 1.15, 1, 5, 3);
+        ball(side * .72, -.12, 0, .2, times(col, .74), .5, 1.25, .9, 5, 3);
+        ball(side * .36, -.94, .3, .22, acc, 1.2, .5, 1.3, 5, 3);
+      }
+      ball(0, .14, .68, .13, acc, 1.25, .7, 1.1, 5, 3);
+      break;
+    }
+    case 'owl': {
+      ball(0, -.1, 0, .82, col, 1, 1.06, .88, 8, 5);
+      ball(0, -.24, .3, .52, acc, .86, .94, .64, 7, 4);
+      for (const side of [-1, 1]) {
+        ball(side * .32, .26, .56, .28, white, 1, 1, .55, 6, 4);
+        ball(side * .32, .26, .72, .1, ink, 1, 1, .8, 5, 3);
+        rod([side * .42, .62, 0], [side * .66, 1.0, 0], .15, col, .03, 5);
+        ball(side * .28, -.78, .18, .13, acc, 1, .6, 1.2, 5, 3);
+      }
+      ball(0, .04, .72, .11, acc, .9, 1.2, 1.1, 5, 3);
+      break;
+    }
+    case 'fox': {
+      ball(0, 0, 0, .8, col, 1, .88, .94, 8, 5);
+      for (const side of [-1, 1]) {
+        rod([side * .4, .46, 0], [side * .58, 1.0, -.02], .32, col, .04, 6);
+        ball(side * .3, .18, .6, .09, ink, 1, 1.2, 1, 5, 3);
+        ball(side * .44, -.16, .42, .2, acc, 1, .9, .8, 5, 3);
+      }
+      ball(0, -.3, .5, .36, white, 1, .72, 1.15, 7, 4);
+      ball(0, -.24, .92, .13, ink, 1, .9, 1, 5, 3);
+      break;
+    }
+    case 'bear': {
+      ball(0, 0, 0, .82, col, 1, .94, .94, 8, 5);
+      for (const side of [-1, 1]) {
+        ball(side * .58, .66, 0, .3, col, 1, 1, .8, 6, 4);
+        ball(side * .58, .66, .16, .16, acc, 1, 1, .7, 5, 3);
+        ball(side * .31, .2, .68, .09, ink, 1, 1.15, 1, 5, 3);
+      }
+      ball(0, -.28, .56, .42, acc, 1, .76, .78, 7, 4);
+      ball(0, -.16, .86, .13, ink, 1.1, .8, 1, 5, 3);
+      break;
+    }
+    case 'train': {
+      const metal = rgb('#3a3344');
+      rod([-.72, .04, 0], [.54, .04, 0], .3, col, .3, 8);
+      box(.38, .12, 0, .56, .64, .52, times(col, .82), times(col, .64), acc, times(col, .6));
+      box(.38, .46, 0, .66, .1, .62, acc, times(acc, .8), acc, times(acc, .8));
+      rod([-.16, .3, 0], [-.16, .82, 0], .13, acc, .2, 6);
+      ball(-.16, .84, 0, .22, acc, 1, .35, 1, 6, 3);
+      for (const x of [-.58, -.02, .46]) ball(x, -.36, .22, .22, metal, 1, 1, .5, 6, 3);
+      ball(.66, .06, .2, .14, white, 1, 1, .6, 5, 3);
+      box(0, -.34, 0, 1.42, .12, .5, metal, times(metal, .8), metal, times(metal, .8));
+      break;
+    }
+    case 'drum': {
+      rod([0, -.46, 0], [0, .46, 0], .6, col, .6, 9);
+      rod([0, .46, 0], [0, .56, 0], .67, acc, .67, 9);
+      rod([0, -.56, 0], [0, -.46, 0], .67, acc, .67, 9);
+      for (let j = 0; j < 4; j++) {
+        const x = -.42 + j * .22, z = Math.sqrt(Math.max(.02, .62 * .62 - x * x)) + .015;
+        rod([x, -.42, z], [x + .11, .42, z - .02], .045, acc, .045, 4);
+        rod([x + .11, .42, z - .02], [x + .22, -.42, z - .005], .045, acc, .045, 4);
+      }
+      ball(0, 0, .6, .2, acc, 1, 1, .45, 6, 3);
+      break;
+    }
+    case 'horn': {
+      rod([-.8, -.36, 0], [-.2, -.04, 0], .09, acc, .15, 6);
+      rod([-.2, -.04, 0], [.42, .32, 0], .15, col, .56, 8);
+      ball(.5, .37, 0, .64, acc, 1, .34, 1, 8, 4);
+      ball(.5, .37, .06, .36, times(col, .55), 1, .32, 1, 7, 3);
+      for (const x of [-.36, -.1]) {
+        const y = -.2 + (x + .36) * .38;
+        rod([x, y, .12], [x, y + .44, .12], .06, acc, .06, 5);
+        ball(x, y + .48, .13, .1, acc, 1, 1, 1, 5, 3);
+      }
+      break;
+    }
+    case 'snowman': {
+      ball(0, -.56, 0, .58, white, 1, .96, .96, 7, 5);
+      ball(0, .1, 0, .43, white, 1, 1, .96, 7, 4);
+      ball(0, .62, 0, .33, white, 1, 1, .96, 7, 4);
+      rod([0, .88, 0], [0, 1.14, 0], .3, ink, .3, 8);
+      box(0, .9, 0, .72, .08, .66, ink, times(ink, .8), ink, ink);
+      rod([0, .64, .28], [0, .64, .78], .1, acc, .02, 5);
+      for (const side of [-1, 1]) {
+        ball(side * .13, .74, .27, .065, ink, 1, 1, 1, 5, 3);
+        ball(side * .16, .12, .4, .06, ink, 1, 1, 1, 5, 3);
+        ball(side * .17, -.12, .54, .06, ink, 1, 1, 1, 5, 3);
+      }
+      ball(0, .34, 0, .45, col, 1, .16, 1, 7, 3);
+      rod([.3, .32, .2], [.5, .04, .24], .11, col, .09, 5);
+      break;
+    }
+    case 'reindeer': {
+      ball(0, -.06, 0, .68, col, 1, .92, .9, 8, 5);
+      ball(0, -.36, .5, .36, acc, 1, .78, .95, 7, 4);
+      ball(0, -.32, .86, .15, nose, 1, 1, .9, 5, 3);
+      for (const side of [-1, 1]) {
+        ball(side * .3, .2, .58, .08, ink, 1, 1.2, 1, 5, 3);
+        rod([side * .5, .38, 0], [side * .74, .62, 0], .16, col, .06, 5);
+        rod([side * .26, .52, -.05], [side * .42, 1.0, -.05], .09, acc, .06, 5);
+        rod([side * .42, .84, -.05], [side * .74, 1.02, -.05], .07, acc, .04, 5);
+        rod([side * .36, .72, -.05], [side * .06, .94, -.05], .07, acc, .04, 5);
+      }
+      break;
+    }
+    case 'stocking': {
+      rod([0, .58, 0], [0, -.28, 0], .34, col, .33, 8);
+      rod([0, -.28, 0], [.66, -.28, 0], .33, col, .3, 8);
+      ball(.8, -.29, 0, .3, acc, 1, 1, 1, 7, 4);
+      rod([0, .58, 0], [0, .8, 0], .42, acc, .42, 8);
+      ball(0, .14, 0, .34, acc, 1, .16, 1, 7, 3);
+      ball(0, -.12, 0, .33, acc, 1, .12, 1, 7, 3);
+      break;
+    }
+    case 'lantern': {
+      ball(0, 0, 0, .52, mix(col, white, .22), 1, .95, 1, 8, 5);
+      rod([0, .44, 0], [0, .68, 0], .5, acc, .2, 8);
+      rod([0, -.44, 0], [0, -.68, 0], .2, acc, .5, 8);
+      ball(0, .74, 0, .16, acc, 1, 1, 1, 6, 3);
+      ball(0, -.78, 0, .14, acc, 1, 1, 1, 6, 3);
+      for (const side of [-1, 1]) rod([side * .48, -.46, 0], [side * .48, .46, 0], .05, acc, .05, 4);
+      ball(0, .26, 0, .45, acc, 1, .12, 1, 8, 3);
+      break;
+    }
+    case 'candy': {
+      ball(0, 0, 0, .52, col, 1, .94, 1, 8, 5);
+      ball(0, 0, 0, .53, acc, 1, .16, 1, 8, 3);
+      rod([.46, 0, 0], [1.0, .2, 0], .3, acc, .06, 7);
+      rod([-.46, 0, 0], [-1.0, -.2, 0], .3, acc, .06, 7);
+      break;
+    }
+    case 'berry': {
+      ball(0, .18, .26, .44, col, 1, 1, 1, 7, 4);
+      ball(-.46, -.26, .22, .4, col, 1, 1, 1, 7, 4);
+      ball(.46, -.26, .22, .4, col, 1, 1, 1, 7, 4);
+      ball(.08, -.6, .5, .3, acc, 1, 1, 1, 6, 3);
+      rod([0, .5, 0], [.44, .98, -.04], .22, leaf, .02, 5);
+      rod([0, .5, 0], [-.4, .96, -.04], .2, leaf, .02, 5);
+      ball(0, .56, 0, .12, rgb('#7a5438'), 1, 1, 1, 5, 3);
+      break;
+    }
+    case 'icicle': {
+      rod([0, .84, 0], [0, .12, 0], .34, col, .24, 6);
+      rod([0, .12, 0], [0, -1.06, 0], .24, acc, .015, 6);
+      ball(0, .88, 0, .34, col, 1, .35, 1, 6, 4);
+      break;
+    }
+    case 'gingerbread': {
+      ball(0, .06, 0, .62, col, .86, 1.0, .5, 8, 5);
+      ball(0, .66, 0, .42, col, 1, 1, .52, 7, 4);
+      for (const side of [-1, 1]) {
+        rod([side * .42, .22, 0], [side * .92, .44, 0], .2, col, .15, 6);
+        rod([side * .24, -.52, 0], [side * .5, -1.0, 0], .22, col, .17, 6);
+        ball(side * .14, .7, .2, .06, ink, 1, 1.2, 1, 5, 3);
+        ball(side * .84, .42, .1, .16, white, 1, 1, .5, 5, 3);
+        ball(side * .16, -.16 - side * .16, .3, .06, acc, 1, 1, 1, 5, 3);
+      }
+      ball(0, .36, .2, .12, acc, 1.3, .5, .7, 5, 3);
+      break;
+    }
+    case 'diamond': {
+      rod([0, .5, 0], [0, .94, 0], .7, col, .44, 6);
+      rod([0, .5, 0], [0, -1.04, 0], .7, acc, .02, 6);
+      ball(0, .92, 0, .44, times(col, 1.1), 1, .26, 1, 6, 3);
+      ball(0, .5, 0, .74, acc, 1, .1, 1, 6, 3);
+      break;
+    }
+    default: { // 'swirl' — a spiral ribbon wrapped around a glass ball
+      ball(0, 0, 0, .9, col, 1, 1, 1, 9, 6);
+      for (let j = 0; j < 8; j++) {
+        const y0 = -.78 + j * .2, y1 = y0 + .2, R = .9;
+        const r0 = Math.sqrt(Math.max(.01, R * R - y0 * y0)), r1 = Math.sqrt(Math.max(.01, R * R - y1 * y1));
+        const a0 = v * .5 + j * .9, a1 = a0 + .9;
+        rod([Math.cos(a0) * r0 * .97, y0, Math.sin(a0) * r0 * .97], [Math.cos(a1) * r1, y1, Math.sin(a1) * r1], .12, acc, .12, 5);
+      }
+      break;
+    }
+  }
+}
+
 function solidGeometry(d,surface,wire,needles=null) {
   const mesh=meshBuilder(true),{triangle,tube,sphere}=mesh,gold=rgb('#c5a35e');
   const face=(a,b,c,color,stage)=>triangle(a,b,c,color,color,color,0,1,null,stage);
@@ -427,23 +908,28 @@ function solidGeometry(d,surface,wire,needles=null) {
     }
   }
   addAccents(mesh,d,surface);
-  if(d.ornaments<6) {
-    const colors=ornamentColors[d.ornaments].map(rgb);
-    for(let i=0;i<d.count;i++) {
+  if(d.ornaments<12) {
+    // Twelve curated packs: 0..10 draw their own catalog subset, pack 11 mixes
+    // every model. The seed shifts the cycle per tree shape/foliage/species so
+    // two saved trees with the same pack still look hand-arranged.
+    const pack=clamp(Math.round(d.ornaments)||0,0,TREE_ORNAMENT_PACKS.length-1)|0;
+    const all=pack===TREE_ORNAMENT_PACKS.length-1;
+    const pool=all?TREE_ORNAMENTS:TREE_ORNAMENTS.filter(entry=>entry.pack===Math.min(pack,ORNAMENT_SPECS.length-1));
+    const count=clamp(Math.round(d.count)||32,12,60)|0;
+    const seed=(d.shape*7+d.foliage*5+d.species*3+(d.frost?11:0))%200;
+    const palette=ornamentColors[pack]||ornamentColors[0];
+    for(let i=0;i<count;i++) {
       const t=.22+random(i*3+900)*.70,a=d.shape===3?t*TAU*SPIRAL_TURNS+(random(i+240)-.5)*.5:i*2.399963+.4;
       const root=surface.support(a,CROWN_TOP+.025-t*CROWN_HEIGHT);
-      const x=root[0],y=root[1]-.055,z=root[2],color=colors[i%3];
+      const entry=all?TREE_ORNAMENTS[(i*37+seed)%TREE_ORNAMENTS.length]
+        :pool[(i+seed)%pool.length]||{kind:'bauble',color:palette[i%3],accent:palette[(i+1)%3],variant:i};
+      const x=root[0],y=root[1]-.055,z=root[2];
+      const size=(.038+random(i+204)*.014)*(d.shape===1?.86:1)*(.82+.26*t)*(entry.size||1);
       mesh.hang(root[1]);
       tube(root,[x,y-.012,z],.002,.002,gold,5,3);
-      tube([x,y-.004,z],[x,y-.025,z],.012,.012,gold,8,3);
-      if(d.ornaments===2&&i%2===0) {
-        const candy=q=>{const hook=q>.65?(q-.65)/.35*Math.PI:0;return [x+(q>.65?.027-Math.cos(hook)*.027:0),y-.13+Math.min(q,.65)*.18+Math.sin(hook)*.027,z];};
-        for(let j=0;j<32;j++) tube(candy(j/32),candy((j+1)/32),.011,.011,rgb(Math.floor(j/4)%2?'#fff1df':'#cc3c4e'),6,3);
-      } else if(d.ornaments===4) star([x,y-.05,z],.053,color,3);
-      else {
-        const size=(.036+random(i+204)*.023)*(d.shape===1?.84:1)*(.8+.28*t);
-        sphere([x,y-.019-size,z],d.ornaments===3?[size,size*1.6,size]:[size,size,size],color,3,d.ornaments===3?6:16,d.ornaments===3?2:10);
-      }
+      tube([x,y-.002,z],[x,y-.024,z],.011,.011,gold,7,3);
+      sphere([x,y-.002,z],[.009,.009,.009],gold,3,5,3);
+      buildOrnament(mesh,entry,[x,y-.026-size,z],size,star);
     }
   }
   const topColor=rgb(['#f3c869','#c1e0e8','#e7d6a8','#e5be68','#c87291','#b3d5de'][d.topper]),top=[0,1.61,0];
@@ -772,6 +1258,259 @@ function compile(gl, kind, source) {
   return shader;
 }
 
+// ---------------------------------------------------------------------------
+// Tree FX layer: aurora ribbons, stardust, toy train and decorative base gifts.
+// Everything is static, procedurally drawn inline SVG/CSS (no external assets,
+// no WebGL draw calls) and lives inside `.tree-drawing` behind/above the canvas.
+// ---------------------------------------------------------------------------
+const AURORA_THEMES = {
+  1: ['255 150 190', '200 150 255', '255 205 150', '140 230 215'],
+  3: ['150 140 255', '110 170 255', '200 150 255', '110 220 235'],
+  4: ['255 185 100', '255 140 95', '255 220 150', '150 220 200'],
+  7: ['100 250 190', '90 200 255', '170 140 255', '120 255 225'],
+};
+const AURORA_LIGHTS = [
+  ['255 190 110', '255 150 100', '255 220 150', '255 170 120'],
+  ['143 216 255', '199 184 255', '232 246 255', '111 208 255'],
+  ['255 122 138', '125 232 168', '255 216 110', '255 158 196'],
+  ['99 240 180', '95 208 255', '180 140 255', '127 255 224'],
+  ['255 154 213', '154 168 255', '125 232 220', '255 216 138'],
+  ['255 194 168', '255 159 176', '255 217 176', '255 227 196'],
+  ['159 232 200', '143 216 255', '201 182 255', '255 231 168'],
+];
+function treeAuroraPalette(design) {
+  return AURORA_THEMES[design.theme] || AURORA_LIGHTS[clamp(Math.round(design.lights) || 0, 0, 6)];
+}
+const TREE_STARDUST_HTML = Array.from({ length: 14 }, (_, i) => {
+  const x = (7 + random(i + 40) * 86).toFixed(1), y = (4 + random(i + 80) * 56).toFixed(1);
+  const d = (5.2 + random(i + 120) * 4.6).toFixed(2), dl = (-random(i + 160) * 9.5).toFixed(2);
+  const size = (2.6 + random(i + 200) * 3.4).toFixed(1);
+  return `<i style="--x:${x}%;--y:${y}%;--d:${d}s;--dl:${dl}s;--s:${size}px"></i>`;
+}).join('');
+const TREE_AURORA_HTML = `<div class="tree-aurora">
+  <span class="tree-aurora-halo"></span>
+  <span class="tree-aurora-ribbon tree-aurora-ribbon-1"></span>
+  <span class="tree-aurora-ribbon tree-aurora-ribbon-2"></span>
+  <span class="tree-aurora-ribbon tree-aurora-ribbon-3"></span>
+  <span class="tree-aurora-ribbon tree-aurora-ribbon-4"></span>
+  <span class="tree-aurora-wave tree-aurora-wave-1"></span>
+  <span class="tree-aurora-wave tree-aurora-wave-2"></span>
+  <span class="tree-aurora-ground"></span>
+  <div class="tree-stardust">${TREE_STARDUST_HTML}</div>
+</div>`;
+const TREE_TRAIN_SVG = `<svg class="tree-train-svg" viewBox="0 0 360 100" focusable="false">
+  <g class="tree-train-smoke">
+    <circle class="tree-smoke tree-smoke-1" cx="77" cy="12" r="7"/>
+    <circle class="tree-smoke tree-smoke-2" cx="71" cy="6" r="5"/>
+    <circle class="tree-smoke tree-smoke-3" cx="83" cy="2" r="4"/>
+  </g>
+  <g class="tree-train-cars" stroke="#2c2233" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M118 68h14M188 68h12M250 68h14" stroke="#f3c662" stroke-width="3" stroke-linecap="round"/>
+    <rect x="8" y="64" width="110" height="9" rx="4.5" fill="#3d3348"/>
+    <rect x="44" y="36" width="64" height="30" rx="14" fill="#e8576b"/>
+    <rect x="50" y="40" width="42" height="6" rx="3" fill="#fff" opacity=".28"/>
+    <rect x="100" y="40" width="11" height="22" rx="4" fill="#f3c662"/>
+    <circle cx="113" cy="46" r="5.5" fill="#fff3c4"/><circle cx="113" cy="46" r="10" fill="#f3c662" opacity=".35"/>
+    <rect x="12" y="26" width="36" height="42" rx="7" fill="#47b6a4"/>
+    <rect x="20" y="33" width="20" height="17" rx="4" fill="#fff3d6"/>
+    <rect x="8" y="18" width="44" height="10" rx="5" fill="#f3c662"/>
+    <rect x="74" y="20" width="14" height="19" rx="3" fill="#f3c662"/>
+    <rect x="69" y="15" width="24" height="8" rx="4" fill="#e8576b"/>
+    <circle cx="59" cy="36" r="7" fill="#f3c662"/>
+    <path d="M103 73l19 13h-19Z" fill="#f3c662"/>
+    <circle cx="34" cy="82" r="10" fill="#fff3d6" stroke-width="3"/><circle cx="34" cy="82" r="3.4" fill="#2c2233" stroke="none"/>
+    <circle cx="72" cy="82" r="10" fill="#fff3d6" stroke-width="3"/><circle cx="72" cy="82" r="3.4" fill="#2c2233" stroke="none"/>
+    <circle cx="102" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="102" cy="82" r="3.2" fill="#2c2233" stroke="none"/>
+    <path d="M34 82h68" stroke="#f3c662" stroke-width="3"/>
+    <rect x="132" y="46" width="56" height="22" rx="6" fill="#7fd9bd"/>
+    <rect x="132" y="54" width="56" height="5" fill="#fff3d6" stroke="none" opacity=".85"/>
+    <rect x="152" y="30" width="18" height="16" rx="3" fill="#f3c662"/>
+    <path d="M161 30v16M152 38h18" stroke="#e8576b" stroke-width="2.6"/>
+    <circle cx="144" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="176" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
+    <rect x="200" y="46" width="56" height="22" rx="6" fill="#a483e0"/>
+    <path d="M228 32l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z" fill="#fff3d6" stroke-width="1.8"/>
+    <circle cx="212" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="244" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
+    <rect x="266" y="46" width="56" height="22" rx="6" fill="#e8576b"/>
+    <path d="M294 30l13 22h-26Z" fill="#5cc98c"/>
+    <rect x="291" y="51" width="6" height="8" fill="#8a5a36"/>
+    <circle cx="278" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="310" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
+    <path d="M127 70h6M193 70h8M255 70h12" stroke="#2c2233" stroke-width="3"/>
+  </g>
+</svg>`;
+const treeTrainLayer = copy => `<div class="tree-train tree-train-${copy}"><div class="tree-train-orbit"><div class="tree-train-turn">${TREE_TRAIN_SVG}</div></div></div>`;
+const TREE_DECO_GIFTS_SVG = `<svg class="tree-deco-gifts" viewBox="0 0 440 600" preserveAspectRatio="none" focusable="false">
+  <g class="tree-deco-spark" fill="#ffe198">
+    <path d="M282 582l2.2 5.4 5.4 2.2-5.4 2.2-2.2 5.4-2.2-5.4-5.4-2.2 5.4-2.2Z" opacity=".85"/>
+    <path d="M196 590l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" opacity=".7"/>
+    <path d="M46 528l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" opacity=".75"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-sack">
+    <ellipse cx="66" cy="590" rx="24" ry="5.4" fill="#06120f" opacity=".45"/>
+    <path d="M48 588c-8-15-4-31 7-37-2-4 0-9 5-9h9c5 0 7 5 5 9 11 6 15 22 7 37Z" fill="#b9794f"/>
+    <path d="M56 548c7 5 17 5 24 0" stroke="#7c4b2f" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M68 558l3 6.4 7 1-5 5 1.2 7-6.2-3.2-6.2 3.2 1.2-7-5-5 7-1Z" fill="#f6d27a"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-box-a">
+    <ellipse cx="106" cy="590" rx="34" ry="7" fill="#06120f" opacity=".45"/>
+    <polygon points="72,540 108,531 132,542 96,552" fill="#8fe3cb"/>
+    <polygon points="72,540 96,552 96,590 72,578" fill="#2fa892"/>
+    <polygon points="96,552 132,542 132,579 96,590" fill="#238674"/>
+    <polygon points="84,537 114,530 120,533 90,540" fill="#f6d27a"/>
+    <polygon points="80,544 89,548.5 89,586.5 80,582" fill="#f6d27a"/>
+    <polygon points="110,548 119,545.5 119,583 110,585.7" fill="#e2b55c"/>
+    <path d="M106 535c-9-9-17-2-9 4Zm0 0c9-9 17-2 9 4Z" fill="#ffe6a0"/>
+    <circle cx="106" cy="536" r="4.2" fill="#f6d27a"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-cane">
+    <ellipse cx="170" cy="569" rx="16" ry="4.6" fill="#06120f" opacity=".4"/>
+    <path d="M160 567V518a8 8 0 0 1 16 0v5" fill="none" stroke="#fbf3e2" stroke-width="7" stroke-linecap="round"/>
+    <path d="M160 567V518a8 8 0 0 1 16 0v5" fill="none" stroke="#d6424f" stroke-width="7" stroke-linecap="round" stroke-dasharray="4 9"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-box-c">
+    <ellipse cx="330" cy="589" rx="34" ry="7" fill="#06120f" opacity=".45"/>
+    <polygon points="302,536 336,527 360,538 326,548" fill="#a58be6"/>
+    <polygon points="302,536 326,548 326,590 302,578" fill="#6a4fb0"/>
+    <polygon points="326,548 360,538 360,580 326,590" fill="#553d92"/>
+    <polygon points="315,535 349,526 354,528 320,537" fill="#f5e6c8"/>
+    <polygon points="310,540 318,544 318,586 310,582" fill="#f5e6c8"/>
+    <polygon points="340,544 348,541.5 348,583.6 340,586" fill="#ead7b0"/>
+    <path d="M336 530c-9-9-17-2-9 4Zm0 0c9-9 17-2 9 4Z" fill="#f5e6c8"/>
+    <circle cx="336" cy="531" r="4.2" fill="#fff3d6"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-box-d">
+    <ellipse cx="358" cy="592" rx="22" ry="5" fill="#06120f" opacity=".42"/>
+    <polygon points="340,558 360,553 375,560 355,566" fill="#ffd98a"/>
+    <polygon points="340,558 355,566 355,592 340,584" fill="#d99a2e"/>
+    <polygon points="355,566 375,560 375,586 355,592" fill="#b97b22"/>
+    <polygon points="345,560 350,562 350,588 345,585" fill="#d6424f"/>
+    <circle cx="358" cy="560" r="4" fill="#d6424f"/>
+  </g>
+  <g class="tree-deco-gift tree-deco-drum">
+    <ellipse cx="390" cy="591" rx="24" ry="5" fill="#06120f" opacity=".42"/>
+    <path d="M378 546l22 10M404 544l-18 12" stroke="#f3e6c8" stroke-width="3" stroke-linecap="round"/>
+    <rect x="369" y="557" width="40" height="31" rx="6" fill="#d6424f"/>
+    <ellipse cx="389" cy="557" rx="20" ry="6.4" fill="#ffe7c2" stroke="#f6d27a" stroke-width="3"/>
+    <path d="M373 564l8 18 8-18 8 18 8-18" stroke="#f6d27a" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M369 584c0 4 9 7 20 7s20-3 20-7" fill="none" stroke="#f6d27a" stroke-width="2.6"/>
+  </g>
+</svg>`;
+
+function createTreeFx(canvas, viewport) {
+  const drawing = canvas.closest('.tree-drawing');
+  if (!drawing || !viewport) return null;
+  drawing.querySelectorAll(':scope > .tree-fx').forEach(el => el.remove());
+  const host = canvas.closest('.tree-scene, .decor-preview') || viewport;
+  const back = document.createElement('div'), front = document.createElement('div');
+  back.className = 'tree-fx tree-fx-back'; front.className = 'tree-fx tree-fx-front';
+  back.setAttribute('aria-hidden', 'true'); front.setAttribute('aria-hidden', 'true');
+  back.innerHTML = TREE_AURORA_HTML + treeTrainLayer('back');
+  front.innerHTML = treeTrainLayer('front') + TREE_DECO_GIFTS_SVG;
+  drawing.insertBefore(back, canvas); drawing.appendChild(front);
+  return {
+    back, front, host, drawing,
+    palette(design) {
+      const colors = treeAuroraPalette(design);
+      for (let i = 0; i < 4; i++) {
+        const name = '--aurora-' + 'abcd'[i], value = colors[i];
+        back.style.setProperty(name, value); front.style.setProperty(name, value);
+        host.style.setProperty(name, value);
+      }
+      back.dataset.theme = front.dataset.theme = String(design.theme || 0);
+      back.dataset.lights = front.dataset.lights = String(design.lights || 0);
+    },
+    position() {
+      const cr = canvas.getBoundingClientRect(), dr = drawing.getBoundingClientRect();
+      if (!cr.width || !cr.height || !dr.width || !dr.height) return;
+      const style = { left: (cr.left - dr.left).toFixed(2) + 'px', top: (cr.top - dr.top).toFixed(2) + 'px', width: cr.width.toFixed(2) + 'px', height: cr.height.toFixed(2) + 'px' };
+      for (const el of [back, front]) Object.assign(el.style, style);
+    },
+    destroy() {
+      back.remove(); front.remove();
+      for (const name of ['--aurora-a', '--aurora-b', '--aurora-c', '--aurora-d']) host.style.removeProperty(name);
+    },
+  };
+}
+
+// Spring-driven 3D gift boxes. The pivot keeps its projected left/top (Rust
+// `gift_layout::project`), while these CSS custom properties move only the
+// inner `.gift-body`/`.gift-lid`, so hit targets never move.
+function createGiftPhysics(buttons, pivots, reduced) {
+  const count = Math.min(buttons.length, pivots.length);
+  if (!count) return null;
+  const states = Array.from({ length: count }, (_, i) => {
+    const button = buttons[i], pivot = pivots[i];
+    const opened = button.classList.contains('is-opened') || pivot.classList.contains('unwrapped');
+    return { i, button, pivot, opened, opening: false, hover: false, angle: 0, angVel: 0, lift: 0, liftVel: 0, lid: opened ? 62 : 0, lidVel: 0 };
+  });
+  const restingLid = s => (s.opened || s.opening ? 62 : 0);
+  const write = s => {
+    const style = s.pivot.style;
+    style.setProperty('--gift-swing', (s.angle * 57.29578).toFixed(2));
+    style.setProperty('--gift-lift', s.lift.toFixed(2) + 'px');
+    style.setProperty('--gift-lid', clamp(s.lid, -6, 96).toFixed(2));
+    style.setProperty('--gift-lid-lift', clamp(s.lid * .045, 0, 4.2).toFixed(2));
+    style.setProperty('--gift-turn', (-28 + s.angle * 30).toFixed(2));
+    style.setProperty('--gift-tilt', (-18 - s.lift * .8).toFixed(2));
+    style.setProperty('--gift-shadow', clamp(1 + s.lift * .05, .58, 1.16).toFixed(3));
+  };
+  const controller = new AbortController();
+  const kick = (s, kind) => {
+    if (reduced.matches) return;
+    const dir = s.i % 2 ? -1 : 1;
+    if (kind === 'hover') { s.liftVel -= 26; s.angVel += dir * .7; }
+    else if (kind === 'focus') { s.liftVel -= 20; s.angVel += dir * .9; }
+    else if (kind === 'down') { s.angVel += dir * 2.1; s.liftVel -= 36; }
+    else if (kind === 'click') { s.angVel += dir * 3.4; s.liftVel -= 58; s.lidVel += 90; }
+  };
+  for (const s of states) {
+    const opts = { signal: controller.signal, passive: true };
+    s.button.addEventListener('pointerenter', () => { s.hover = true; kick(s, 'hover'); }, opts);
+    s.button.addEventListener('pointerleave', () => { s.hover = false; }, opts);
+    s.button.addEventListener('pointerdown', () => kick(s, 'down'), opts);
+    s.button.addEventListener('focus', () => kick(s, 'focus'), opts);
+    s.button.addEventListener('click', () => kick(s, 'click'), opts);
+    write(s);
+  }
+  let prev = 0;
+  function applyStatic() {
+    for (const s of states) {
+      s.opened = s.button.classList.contains('is-opened') || s.pivot.classList.contains('unwrapped');
+      s.opening = s.button.classList.contains('is-opening') || s.pivot.classList.contains('untying');
+      s.hover = false;
+      Object.assign(s, { angle: 0, angVel: 0, lift: 0, liftVel: 0, lid: s.opened || s.opening ? 62 : 0, lidVel: 0 });
+      write(s);
+    }
+  }
+  function step(time) {
+    if (reduced.matches) { if (prev !== -1) { prev = -1; applyStatic(); } return; }
+    if (prev < 0) { prev = 0; applyStatic(); }
+    const dt = prev ? clamp((time - prev) / 1000, .001, .033) : .016;
+    prev = time;
+    for (const s of states) {
+      const opening = s.button.classList.contains('is-opening') || s.pivot.classList.contains('untying');
+      const opened = s.button.classList.contains('is-opened') || s.pivot.classList.contains('unwrapped');
+      if (opening && !s.opening) {
+        const dir = s.i % 2 ? -1 : 1;
+        s.angVel += dir * 7.4; s.liftVel -= 150; s.lidVel += 190; s.angle += dir * .03;
+      }
+      if (!opened && s.opened) { s.lidVel -= 70; s.liftVel -= 40; s.angVel += (s.i % 2 ? -1 : 1) * 1.4; }
+      s.opening = opening; s.opened = opened;
+      const idle = Math.sin(time * .0011 + s.i * 1.7 + .4) * .052 + Math.sin(time * .00047 + s.i * 2.3) * .026;
+      const targetAngle = idle + (opening ? (s.i % 2 ? -.2 : .2) : 0);
+      const targetLid = restingLid(s), targetLift = s.hover ? -2.4 : 0;
+      s.angVel += ((targetAngle - s.angle) * 34 - s.angVel * 2.15) * dt; s.angle += s.angVel * dt;
+      s.lidVel += ((targetLid - s.lid) * 84 - s.lidVel * 6) * dt; s.lid += s.lidVel * dt;
+      s.liftVel += ((targetLift - s.lift) * 130 - s.liftVel * 13) * dt; s.lift += s.liftVel * dt;
+      write(s);
+    }
+  }
+  return {
+    step,
+    sync() { if (reduced.matches) { prev = -1; applyStatic(); } else if (prev < 0) { prev = 0; applyStatic(); } },
+    destroy() { controller.abort(); },
+  };
+}
+
 export function createTreeScene(canvas, roomGifts = false) {
   // Choose once per renderer, avoiding geometry rebuilds during resize/rotation.
   // Dense fascicles get fewer samples but retain their defining needle count.
@@ -800,6 +1539,10 @@ export function createTreeScene(canvas, roomGifts = false) {
   const giftButtons = giftLayer ? [...giftLayer.querySelectorAll('.tree-gift')] : [];
   const giftArt = giftLayer ? [...giftLayer.querySelectorAll('.gift-pivot')] : [];
   const giftLeaders = giftLayer ? [...giftLayer.querySelectorAll('.tree-gift-leaders line')] : [];
+  const fx = createTreeFx(canvas, viewport);
+  const giftPhysics = createGiftPhysics(giftButtons, giftArt, reduced);
+  if (typeof window !== 'undefined') window.__treeCatalog = TREE_ORNAMENTS;
+  if (fx && giftLayer) giftLayer.dataset.fx = 'on';
   const stats = { frames: 0, particles: 0, ledParticles: 0, snowParticles: 0, needles: 0, triangles: 0, branches: 0, foliageBuilds: 0, geometryMs: 0, drawCalls: 0, backend: 'canvas' };
   try {
     gl = canvas.getContext('webgl', { alpha: true, antialias: true, depth: true, powerPreference: 'low-power', premultipliedAlpha: false });
@@ -1170,7 +1913,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     sway=!reduced.matches&&impulse&&age>=0&&age<1.6 ? kick*Math.sin(age*13)*Math.exp(-age*2.85):0;
     resize();
     // Anchors follow view/geometry/size changes; lights do not move their sockets.
-    if (dirty || force) { positionGifts(); positionKeepsakes(); }
+    if (dirty || force) { positionGifts(); positionKeepsakes(); fx?.position(); }
     let building = false;
     for (let i = 0; i < 6; i++) {
       const target = i <= stage ? 1 : 0;
@@ -1211,13 +1954,15 @@ export function createTreeScene(canvas, roomGifts = false) {
   function loop(time) {
     frame = 0;
     if (disposed || lost || document.hidden || !design) return;
+    const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
+    const covered = !!modal && !modal.contains(canvas);
+    if (!covered) giftPhysics?.step(time);
     if (time - last > frameInterval) {
       last = time;
       // Auto-rotation only touches the view; while offscreen those frames are
       // deferred. Design/size/motion changes still draw once so state stays fresh.
       if (onScreen || (dirty && !viewOnly)) {
-        const modal = document.querySelector('dialog[open] dialog[open],dialog.winter-panel[open]') || document.querySelector('dialog[open]');
-        if (!modal || modal.contains(canvas)) render(time);
+        if (!covered) render(time);
       }
     }
     schedule();
@@ -1228,9 +1973,9 @@ export function createTreeScene(canvas, roomGifts = false) {
     if (reduced.matches && !dirty && !geometryDirty) return;
     frame = requestAnimationFrame(loop);
   }
-  const motion = () => { viewOnly = false; dirty = true; schedule(); };
+  const motion = () => { viewOnly = false; dirty = true; giftPhysics?.sync(); schedule(); };
   const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else motion(); };
-  const resizeGifts = () => { motion(); positionGifts(); };
+  const resizeGifts = () => { motion(); positionGifts(); fx?.position(); };
   const observer = new ResizeObserver(resizeGifts);
   const keepsakeObserver = new MutationObserver(motion);
   if (keepsakes) keepsakeObserver.observe(keepsakes,{childList:true,subtree:true,attributes:true,attributeFilter:['data-peg']});
@@ -1260,7 +2005,7 @@ export function createTreeScene(canvas, roomGifts = false) {
         // Coalesce range-input events into one geometry rebuild per rendered frame.
         geometryDirty = true;
       }
-      design = next; motion();
+      design = next; fx?.palette(next); motion();
     },
     view(y, p) {
       if (yaw === y && pitch === p) return;
@@ -1300,6 +2045,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     },
     destroy() {
       viewport?.removeEventListener('pointerdown',touch);
+      fx?.destroy(); giftPhysics?.destroy();
       if(gl && !lost) gl.deleteTexture(lightTexture);
       disposed = true; cancelAnimationFrame(frame); observer.disconnect(); screenObserver?.disconnect(); keepsakeObserver.disconnect(); motionObserver.disconnect(); window.removeEventListener('resize', resizeGifts); document.removeEventListener('visibilitychange', visibility);
       canvas.removeEventListener('webglcontextlost', contextLost); canvas.removeEventListener('webglcontextrestored', contextRestored);

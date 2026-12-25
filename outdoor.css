@@ -371,10 +371,14 @@
   animation: hidden-star-ring 9s linear infinite;
 }
 @keyframes hidden-star {
-  0%, 100% { opacity: .62; scale: .9; filter: drop-shadow(0 0 5px #ffe4a366); }
-  50% { opacity: 1; scale: 1.08; filter: drop-shadow(0 0 15px #ffe4a3e6); }
+  0%, 100% { opacity: .62; filter: drop-shadow(0 0 5px #ffe4a366); }
+  50% { opacity: 1; filter: drop-shadow(0 0 15px #ffe4a3e6); }
 }
-@keyframes hidden-star-ring { to { rotate: 360deg; } }
+@keyframes hidden-star-ring {
+  0% { rotate: 0deg; scale: .92; }
+  50% { scale: 1.1; }
+  100% { rotate: 360deg; scale: .92; }
+}
 #outdoor .outdoor-hidden-star:hover,
 #outdoor .outdoor-hidden-star:focus-visible {
   border-color: #fff1c0;
@@ -722,11 +726,11 @@ html[data-lite] #outdoor::before,
 html[data-lite] #outdoor .outdoor-moon-halo { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  #outdoor .outdoor-hidden-star,
-  #outdoor .outdoor-hidden-star::after,
-  #outdoor .outdoor-wish-orb,
-  #outdoor .outdoor-moon-halo,
-  #outdoor::before { animation: none !important; }
+  html:not([data-motion="full"]) #outdoor .outdoor-hidden-star,
+  html:not([data-motion="full"]) #outdoor .outdoor-hidden-star::after,
+  html:not([data-motion="full"]) #outdoor .outdoor-wish-orb,
+  html:not([data-motion="full"]) #outdoor .outdoor-moon-halo,
+  html:not([data-motion="full"]) #outdoor::before { animation: none !important; }
 }
 
 @media (prefers-contrast: more) {

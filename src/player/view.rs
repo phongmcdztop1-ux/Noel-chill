@@ -23,6 +23,7 @@ pub(super) fn player_view(ctx: &PlayerContext, actions: PlayerActions) -> Html {
         settings_closed,
         open_playlist,
         play_radio,
+        track_change,
     } = actions;
     let card = card::render_card(
         ctx,
@@ -35,6 +36,7 @@ pub(super) fn player_view(ctx: &PlayerContext, actions: PlayerActions) -> Html {
             cover_error,
             cover_loaded,
             retry_cover,
+            track_change,
         },
     );
     let settings = settings_view::render_settings(

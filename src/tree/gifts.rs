@@ -12,19 +12,25 @@ pub(super) fn gifts_section(props: &MagicTreeProps) -> Html {
         {for props.content.wishes.iter().enumerate().map(|(index,w)| {
             let onopen=props.onopen.clone(); let click=Callback::from(move|_:MouseEvent|onopen.emit(index)); let opened=props.opened.contains(&index);
             html!{<>
-                <span id={format!("tree-gift-art-{index}")} class={classes!("gift-pivot",(props.opening==Some(index)).then_some("untying"),opened.then_some("unwrapped"))} style={format!("--gift-color:{};--gift-lid:{};--swing-delay:{}ms",WISHES[index].color,WISHES[index].lid,index*170)} aria-hidden="true"><svg class="tree-gift-art" viewBox="0 0 48 60" focusable="false">
-                    <path class="gift-string" d="M24 0v12"/><path class="gift-loop" d="M21 13c0-4 6-4 6 0s-6 4-6 0Z"/>
-                    <path class="gift-side" d="m31 20 10 4v25l-10-3Z"/><path class="gift-front" d="m7 23 24-3v26L7 50Z"/>
-                    <path class="gift-top" d="m7 23 8-7 19 1 7 7-10-4Z"/><path class="gift-side-top" d="m31 20 10 4-7 5-10-4Z"/>
-                    <path class="gift-ribbon-front" d="m17 22 4-1v27l-4 1Z"/><path class="gift-ribbon-side" d="m31 20 4 1v26l-4-1Z"/>
-                    <path class="gift-ribbon-top" d="m18 17 4-2 12 2-4 3Z"/>
-                    <path class="gift-bow" d="M23 17c-9-9-14 0-2 3m4-3c9-9 14 0 2 3m-3-2 1 4"/>
-                    <path class="gift-glint" d="m10 28 4-1v3m22 5 3 1v3"/>
-                </svg>
+                <span id={format!("tree-gift-art-{index}")} class={classes!("gift-pivot",(props.opening==Some(index)).then_some("untying"),opened.then_some("unwrapped"))} style={format!("--gift-color:{};--gift-lid-color:{};--swing-delay:{}ms",WISHES[index].color,WISHES[index].lid,index*170)} aria-hidden="true">
+                    <span class="gift-shadow"></span>
+                    <span class="gift-body">
+                        <svg class="gift-hang" viewBox="0 0 48 60" focusable="false"><path class="gift-string" d="M24 0v13"/><path class="gift-loop" d="M21 15c0-4.5 6-4.5 6 0s-6 4.5-6 0Z"/></svg>
+                        <span class="gift-rig"><span class="gift-cube">
+                            <i class="gift-face gift-face-front"></i><i class="gift-face gift-face-back"></i>
+                            <i class="gift-face gift-face-right"></i><i class="gift-face gift-face-left"></i>
+                            <i class="gift-face gift-face-bottom"></i><i class="gift-inside"></i>
+                            <span class="gift-lid">
+                                <i class="gift-lid-face gift-lid-top"><svg class="gift-bow" viewBox="0 0 36 20" focusable="false"><path d="M18 10c-5-9-15-8-14 1 1 6 9 4 14-1Zm0 0c5-9 15-8 14 1-1 6-9 4-14-1Z"/><path d="M18 10c-3 3-6 6-5 9m5-9c3 3 6 6 5 9"/><circle cx="18" cy="10" r="2.6"/></svg></i>
+                                <i class="gift-lid-face gift-lid-front"></i><i class="gift-lid-face gift-lid-back"></i>
+                                <i class="gift-lid-face gift-lid-right"></i><i class="gift-lid-face gift-lid-left"></i>
+                            </span>
+                        </span></span>
+                    </span>
                 if props.opening==Some(index) {<span class="gift-shower">{for (0..12).map(|n|html!{<i style={format!("--angle:{}deg;--distance:{}px;--n:{n}",n*30,28+n%4*9)}>{["❀","❄","♥","❧","✦","✧"][index]}</i>})}</span>}
                 </span>
                 <button id={format!("tree-gift-{index}")} type="button" class={classes!("tree-gift",if opened{"is-opened"}else{""},if props.opening==Some(index){"is-opening"}else{""})} style="--swing-delay:0ms" aria-label={format!("{} quà {}: {}",if opened{"Đọc lại"}else{"Mở"},index+1,w.title)} aria-haspopup="dialog" onclick={click}>
-                    <span class="gift-badge" aria-hidden="true">{if opened{"★".into()}else{(index+1).to_string()}}</span>
+                    if opened {<span class="gift-badge" aria-hidden="true">{"★"}</span>}
                 </button>
             </>}
         })}

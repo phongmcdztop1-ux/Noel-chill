@@ -30,6 +30,45 @@ const ROLE_LABELS = {
   bomb: 'Pháo tuyết · né!', boss: 'Tuyết tinh',
 };
 
+/* Sự kiện đặc biệt — xoay vòng cố định theo đợt (đợt 2: sao băng, 3: bão tuyết,
+ * 4: cực quang, 5: Ông già Noel, rồi lặp lại). Đợt 1 không có sự kiện. */
+const EVENTS = {
+  meteor: {
+    type: 'meteor', name: 'Mưa sao băng', glyph: '☄', color: '255,213,138',
+    blurb: 'Sao băng vàng bay ngang trời! Bắn trúng để nhận thêm 25–40 điểm × hệ số, không mất tim nếu trúng.',
+    bannerSub: 'Bắn sao băng vàng để nhận thêm điểm!',
+    chip: 'Mưa sao băng · bắn sao băng vàng +điểm thưởng',
+    scoreMult: 1,
+  },
+  blizzard: {
+    type: 'blizzard', name: 'Bão tuyết', glyph: '🌨', color: '158,216,255',
+    blurb: 'Gió tuyết thổi mạnh: đèn đung đưa rộng hơn, mỗi lần trúng được cộng thêm 25% điểm.',
+    bannerSub: 'Đèn đung đưa mạnh hơn · mỗi lần trúng +25% điểm!',
+    chip: 'Bão tuyết · đèn đung đưa mạnh · mỗi lần trúng +25% điểm',
+    scoreMult: 1.25, sway: 1.85,
+  },
+  aurora: {
+    type: 'aurora', name: 'Đêm cực quang', glyph: '🌌', color: '150,140,255',
+    blurb: 'Trời rực rỡ cực quang xanh tím: mọi điểm kiếm được trong đợt này được nhân ×2.',
+    bannerSub: 'Mọi điểm trong đợt này ×2!',
+    chip: 'Đêm cực quang · mọi điểm ×2 cả đợt',
+    scoreMult: 2,
+  },
+  santa: {
+    type: 'santa', name: 'Ông già Noel ghé thăm', glyph: '🎅', color: '255,150,160',
+    blurb: 'Túi quà của Ông già Noel xuất hiện! Bắn trúng để nhận +80 điểm và hồi 1 tim nếu còn thiếu.',
+    bannerSub: 'Bắn túi quà: +80 điểm và hồi 1 tim!',
+    chip: 'Ông già Noel ghé thăm · túi quà +80 điểm, hồi 1 tim',
+    scoreMult: 1,
+  },
+};
+const EVENT_ORDER = ['meteor', 'blizzard', 'aurora', 'santa'];
+function eventTypeForWave(wave) {
+  const w = Math.max(1, wave | 0);
+  if (w <= 1) return 'none';
+  return EVENT_ORDER[(w - 2) % EVENT_ORDER.length];
+}
+
 /* ------------------------------------------------------------------ styles -- */
 const CSS = `
 #snowball-game.snowball-game{
@@ -45,6 +84,7 @@ const CSS = `
 #snowball-game.snowball-game *,#snowball-game.snowball-game *::before,#snowball-game.snowball-game *::after{box-sizing:border-box}
 #snowball-game.snowball-game [hidden]{display:none!important}
 #snowball-game.snowball-game .snowball-shell{position:relative;display:grid;gap:clamp(10px,2.2cqw,16px);min-width:0;z-index:1}
+#snowball-game.snowball-game .snowball-hud{display:grid;gap:clamp(10px,2.2cqw,16px);min-width:0}
 #snowball-game.snowball-game .snowball-head{display:grid;gap:12px;align-items:start;min-width:0}
 #snowball-game.snowball-game .snowball-heading{display:grid;gap:5px;min-width:0}
 #snowball-game.snowball-game .snowball-eyebrow{display:flex;align-items:center;gap:7px;margin:0;color:var(--snowball-gold);font-size:.64rem;font-weight:700;letter-spacing:.2em;line-height:1.5;text-transform:uppercase}
@@ -106,6 +146,12 @@ const CSS = `
 #snowball-game.snowball-game .snowball-mod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:4px 10px;border-radius:999px;border:1px solid rgba(158,216,255,.24);background:rgba(6,24,34,.58);color:#d7ebf7;font-size:.68rem;font-weight:600;line-height:1.5}
 #snowball-game.snowball-game .snowball-mod--wave{color:#ffe3ae;border-color:rgba(255,214,150,.28)}
 #snowball-game.snowball-game .snowball-mod--perks{color:#cfe6ff}
+#snowball-game.snowball-game .snowball-mod--event{border-color:rgba(255,213,138,.5);background:linear-gradient(150deg,rgba(70,52,24,.62),rgba(6,24,34,.72));color:#ffe6b0}
+#snowball-game.snowball-game .snowball-mod--event[data-event="none"]{border-color:rgba(255,226,170,.18);background:rgba(6,24,34,.45);color:var(--snowball-muted);font-weight:500}
+#snowball-game.snowball-game .snowball-mod--event[data-event="meteor"]{border-color:rgba(255,209,102,.6);color:#ffeab5}
+#snowball-game.snowball-game .snowball-mod--event[data-event="blizzard"]{border-color:rgba(158,216,255,.55);color:#d9f0ff}
+#snowball-game.snowball-game .snowball-mod--event[data-event="aurora"]{border-color:rgba(150,140,255,.65);background:linear-gradient(150deg,rgba(56,40,110,.62),rgba(8,38,44,.72));color:#e6dcff}
+#snowball-game.snowball-game .snowball-mod--event[data-event="santa"]{border-color:rgba(255,150,160,.6);background:linear-gradient(150deg,rgba(96,30,40,.6),rgba(8,30,34,.72));color:#ffd9de}
 #snowball-game.snowball-game .snowball-mod span{min-width:0;overflow-wrap:anywhere}
 #snowball-game.snowball-game .snowball-perks{display:grid;gap:8px;min-width:0;padding:11px;border-radius:16px;border:1px solid rgba(255,213,138,.42);background:linear-gradient(160deg,rgba(60,46,26,.6),rgba(7,28,34,.72));box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 30px -22px rgba(0,0,0,.9);animation:snowball-rise .24s ease-out both}
 #snowball-game.snowball-game .snowball-perks-title{margin:0;color:#ffe6b8;font-size:.8rem;font-weight:700;line-height:1.4}
@@ -152,10 +198,88 @@ const CSS = `
   #snowball-game.snowball-game .snowball-stat{padding:8px 9px 9px}
   #snowball-game.snowball-game .snowball-stat dd{font-size:1rem}
 }
+#snowball-game.snowball-game .snowball-button--expand{flex:0 1 auto;min-width:44px;padding-inline:14px;font-size:.82rem;white-space:nowrap}
+#snowball-game.snowball-game .snowball-button-glyph{font-size:1em;line-height:1}
+/* Khoá cuộn trang + giữ chiều cao thẻ khi game phóng to (popover top-layer). */
+html.snowball-expanded-lock,html.snowball-expanded-lock body{overflow:hidden!important;overscroll-behavior:none}
+html.snowball-expanded-lock .snowball-card{min-height:var(--snowball-hold-h,0px)}
+/* Trình duyệt chưa có Popover API: nút phóng to dùng position:fixed bên trong
+   .outdoor-card (overflow:hidden + backdrop-filter tạo containing block). Gỡ
+   kẹp đó khi mở rộng để lớp phủ thực sự phủ viewport thay vì bị cắt theo thẻ. */
+html.snowball-expanded-lock .outdoor-card.snowball-card{overflow:visible;backdrop-filter:none}
+#snowball-game.snowball-game.is-expanded{
+  position:fixed;inset:0;z-index:var(--ds-z-dialog,50);margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  border-radius:0;border:0;
+  padding:max(clamp(8px,1.8vmin,18px),var(--ds-safe-top,env(safe-area-inset-top,0px))) max(clamp(8px,1.8vmin,18px),var(--ds-safe-right,env(safe-area-inset-right,0px))) max(clamp(8px,1.8vmin,18px),var(--ds-safe-bottom,env(safe-area-inset-bottom,0px))) max(clamp(8px,1.8vmin,18px),var(--ds-safe-left,env(safe-area-inset-left,0px)));
+  display:flex;flex-direction:column;overflow:hidden;
+  background:radial-gradient(120% 90% at 84% -12%,rgba(255,187,104,.16),transparent 55%),radial-gradient(90% 80% at 0% 108%,rgba(64,180,164,.2),transparent 60%),linear-gradient(158deg,#0f3338 0%,#0a2429 50%,#06161c 100%);
+  box-shadow:none;color:var(--snowball-ink);
+}
+#snowball-game.snowball-game.is-expanded .snowball-shell{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head" "stage" "hud";
+  gap:clamp(6px,1.3vmin,12px);width:100%;height:100%;min-height:0;flex:1 1 auto;
+}
+#snowball-game.snowball-game.is-expanded .snowball-head{grid-area:head;grid-template-columns:minmax(0,1fr);gap:6px}
+#snowball-game.snowball-game.is-expanded .snowball-eyebrow,
+#snowball-game.snowball-game.is-expanded .snowball-instruction{display:none}
+#snowball-game.snowball-game.is-expanded .snowball-title{font-size:clamp(.95rem,2.2cqw,1.3rem)}
+#snowball-game.snowball-game.is-expanded .snowball-scoreboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#snowball-game.snowball-game.is-expanded .snowball-stat{padding:5px 9px 6px}
+#snowball-game.snowball-game.is-expanded .snowball-stat dd{font-size:clamp(.86rem,2.6cqw,1.05rem)}
+#snowball-game.snowball-game.is-expanded .snowball-stage{grid-area:stage;min-height:0;height:100%;border-radius:14px}
+#snowball-game.snowball-game.is-expanded .snowball-canvas{width:100%;height:100%;aspect-ratio:auto;min-height:0}
+#snowball-game.snowball-game.is-expanded .snowball-hud{grid-area:hud;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(6px,1.2vmin,10px);min-width:0;min-height:0}
+#snowball-game.snowball-game.is-expanded .snowball-modstrip{margin-top:0}
+#snowball-game.snowball-game.is-expanded .snowball-controls{gap:8px}
+#snowball-game.snowball-game.is-expanded .snowball-button{min-width:44px;min-height:46px;padding:9px 14px}
+#snowball-game.snowball-game.is-expanded .snowball-button--primary{flex:1.4 1 auto}
+#snowball-game.snowball-game.is-expanded .snowball-button--expand{flex:0 1 auto;padding-inline:12px}
+#snowball-game.snowball-game.is-expanded .snowball-status{min-height:0;padding:6px 11px}
+#snowball-game.snowball-game.is-expanded .snowball-perks{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;animation:none;
+  width:min(680px,calc(100vw - 20px - var(--ds-safe-left,env(safe-area-inset-left,0px)) - var(--ds-safe-right,env(safe-area-inset-right,0px))));max-height:calc(100dvh - 20px - var(--ds-safe-top,env(safe-area-inset-top,0px)) - var(--ds-safe-bottom,env(safe-area-inset-bottom,0px)));overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(160deg,rgba(56,44,28,.97),rgba(6,24,30,.98));
+  box-shadow:0 26px 60px -18px rgba(0,0,0,.92),0 0 0 100vmax rgba(3,12,20,.55);
+}
+@container snowball (min-width:500px){
+  #snowball-game.snowball-game.is-expanded .snowball-scoreboard{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@container snowball (max-width:380px){
+  #snowball-game.snowball-game.is-expanded .snowball-button{flex:1 1 auto;padding:8px 9px;font-size:.78rem;gap:5px}
+  #snowball-game.snowball-game.is-expanded .snowball-button--primary::before{width:9px;height:9px}
+}
+@media (orientation:landscape) and (max-height:640px){
+  #snowball-game.snowball-game.is-expanded .snowball-shell{
+    grid-template-columns:minmax(0,1fr) minmax(236px,32%);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"head head" "stage hud";
+  }
+  #snowball-game.snowball-game.is-expanded .snowball-head{grid-template-columns:minmax(0,1fr)}
+  #snowball-game.snowball-game.is-expanded .snowball-heading{display:none}
+  #snowball-game.snowball-game.is-expanded .snowball-hud{height:100%;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;overflow:hidden}
+  #snowball-game.snowball-game.is-expanded .snowball-modstrip{grid-row:1;flex-wrap:nowrap;overflow:hidden}
+  #snowball-game.snowball-game.is-expanded .snowball-mod{flex:0 1 auto}
+  #snowball-game.snowball-game.is-expanded .snowball-mod span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #snowball-game.snowball-game.is-expanded .snowball-targets{grid-row:2}
+  #snowball-game.snowball-game.is-expanded .snowball-perks{grid-row:3}
+  #snowball-game.snowball-game.is-expanded .snowball-controls{grid-row:4}
+  #snowball-game.snowball-game.is-expanded .snowball-status{grid-row:5;max-height:4.9em;overflow-y:auto;font-size:.7rem;line-height:1.5}
+  #snowball-game.snowball-game.is-expanded .snowball-target{gap:5px;padding:4px 6px;min-height:44px}
+  #snowball-game.snowball-game.is-expanded .snowball-target-dot{width:9px;height:9px}
+  #snowball-game.snowball-game.is-expanded .snowball-button{flex:1 1 auto;padding:8px 8px;font-size:.76rem;gap:5px}
+  #snowball-game.snowball-game.is-expanded .snowball-button--primary{flex:1.25 1 auto}
+  #snowball-game.snowball-game.is-expanded .snowball-button--expand{flex:0 1 auto;padding-inline:7px}
+  #snowball-game.snowball-game.is-expanded .snowball-button--primary::before{width:9px;height:9px}
+}
+@media (orientation:portrait) and (max-height:640px){
+  #snowball-game.snowball-game.is-expanded .snowball-heading{display:none}
+  #snowball-game.snowball-game.is-expanded .snowball-status{max-height:4.4em;overflow-y:auto;font-size:.72rem;line-height:1.45}
+}
 @media (prefers-reduced-motion:reduce){
-  #snowball-game.snowball-game .snowball-corner::before,#snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{animation:none}
-  #snowball-game.snowball-game .snowball-target,#snowball-game.snowball-game .snowball-button,#snowball-game.snowball-game .snowball-perk{transition:none}
-  #snowball-game.snowball-game .snowball-perks{animation:none}
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-corner::before,
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{animation:none}
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-target,
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-button,
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-perk{transition:none}
+  html:not([data-motion="full"]) #snowball-game.snowball-game .snowball-perks{animation:none}
 }
 [data-motion="reduce"] #snowball-game.snowball-game .snowball-corner::before,[data-motion="reduce"] #snowball-game.snowball-game .snowball-target[data-role="bomb"] .snowball-target-dot{animation:none}
 [data-motion="reduce"] #snowball-game.snowball-game .snowball-target,[data-motion="reduce"] #snowball-game.snowball-game .snowball-button,[data-motion="reduce"] #snowball-game.snowball-game .snowball-perk{transition:none}
@@ -177,9 +301,11 @@ const reducedQuery = typeof window !== 'undefined' && typeof window.matchMedia =
   : null;
 function prefersReduced() {
   try {
-    if (document.documentElement.dataset.motion === 'reduce') return true;
-    if (document.documentElement.dataset.motion === 'full') return false;
-    return !!(reducedQuery && reducedQuery.matches);
+    const mode = document.documentElement.dataset.motion;
+    if (mode === 'reduce') return true;
+    // Match the CSS contract: an explicit "full" choice wins over the OS setting,
+    // while an unset attribute falls back to the OS preference.
+    return mode !== 'full' && !!(reducedQuery && reducedQuery.matches);
   } catch { return false; }
 }
 function mulberry32(seed) {
@@ -285,8 +411,8 @@ function buildShell() {
     <header class="snowball-head">
       <div class="snowball-heading">
         <p class="snowball-eyebrow">TRÒ CHƠI TUYẾT · VÔ TẬN</p>
-        <h3 class="snowball-title">Ném tuyết trúng đèn lồng</h3>
-        <p class="snowball-instruction" id="snowball-instruction">Nhắm một chiếc đèn rồi nhấn <span class="snowball-kbd">Space</span> hoặc chạm vào màn hình tuyết để ném. Chơi <strong>vô tận</strong> qua từng đợt <strong>6 lượt</strong>: trúng liên tiếp để tăng hệ số, đừng để mất <strong>3 tim</strong>. Mỗi đợt sẽ có đèn đặc biệt và phép tuyết mới — cẩn thận <strong>đèn pháo tuyết</strong>!</p>
+        <h3 class="snowball-title" id="snowball-dialog-title">Ném tuyết trúng đèn lồng</h3>
+        <p class="snowball-instruction" id="snowball-instruction">Nhắm một chiếc đèn rồi nhấn <span class="snowball-kbd">Space</span> hoặc chạm vào màn hình tuyết để ném. Chơi <strong>vô tận</strong> qua từng đợt <strong>6 lượt</strong>: trúng liên tiếp để tăng hệ số, đừng để mất <strong>3 tim</strong>. Mỗi đợt sẽ có đèn đặc biệt và phép tuyết mới — cẩn thận <strong>đèn pháo tuyết</strong>! Từ đợt 2 sẽ có <strong>sự kiện đặc biệt</strong> báo trước như mưa sao băng, bão tuyết, cực quang hay Ông già Noel ghé thăm.</p>
       </div>
       <dl class="snowball-scoreboard" aria-label="Bảng điểm">
         <div class="snowball-stat snowball-stat--score"><dt>Điểm</dt><dd id="snowball-score">0 điểm</dd></div>
@@ -303,29 +429,33 @@ function buildShell() {
         aria-describedby="snowball-instruction"></canvas>
       <span class="snowball-corner" aria-hidden="true">Đợt 1 · 6 lượt</span>
     </div>
-    <div class="snowball-modstrip">
-      <span class="snowball-mod snowball-mod--wave"><span id="snowball-wave-mod">Đợt 1 · Khởi động — làm quen nhịp ném</span></span>
-      <span class="snowball-mod snowball-mod--perks" id="snowball-perks-active" hidden></span>
+    <div class="snowball-hud">
+      <div class="snowball-modstrip">
+        <span class="snowball-mod snowball-mod--wave"><span id="snowball-wave-mod">Đợt 1 · Khởi động — làm quen nhịp ném</span></span>
+        <span class="snowball-mod snowball-mod--event" id="snowball-event" data-event="none" role="status" aria-live="polite" aria-atomic="true">Không có sự kiện</span>
+        <span class="snowball-mod snowball-mod--perks" id="snowball-perks-active" hidden></span>
+      </div>
+      <div class="snowball-perks" id="snowball-perks" role="group" aria-labelledby="snowball-perks-title" hidden>
+        <p class="snowball-perks-title" id="snowball-perks-title">Chọn 1 phép tuyết cho đợt sau<small>Bấm số 1, 2, 3 hoặc chọn thẻ bên dưới.</small></p>
+        <div class="snowball-perk-list" id="snowball-perk-list"></div>
+      </div>
+      <div class="snowball-targets" role="group" aria-label="Chọn đèn để nhắm">
+        ${TARGET_SPECS.map((spec, i) => `
+        <button type="button" class="snowball-target" data-target="${i}" data-role="normal" data-hit="0" aria-pressed="${i === 1 ? 'true' : 'false'}" aria-label="${spec.label} — ${i === 1 ? 'đang nhắm' : 'chưa trúng'}">
+          <span class="snowball-target-dot" aria-hidden="true"></span>
+          <span class="snowball-target-text">
+            <span class="snowball-target-name">${spec.label}</span>
+            <span class="snowball-target-state">${i === 1 ? 'Đang nhắm' : 'Chưa trúng'}</span>
+          </span>
+        </button>`).join('')}
+      </div>
+      <div class="snowball-controls">
+        <button type="button" id="snowball-throw" class="snowball-button snowball-button--primary">Ném tuyết!</button>
+        <button type="button" id="snowball-reset" class="snowball-button snowball-button--ghost">Chơi lại</button>
+        <button type="button" id="snowball-expand" class="snowball-button snowball-button--ghost snowball-button--expand" aria-pressed="false" aria-label="Phóng to trò chơi ném tuyết" title="Phóng to trò chơi ném tuyết"><span class="snowball-button-glyph" aria-hidden="true">⛶</span><span class="snowball-expand-label">Phóng to</span></button>
+      </div>
+      <p id="snowball-status" class="snowball-status" role="status" aria-live="polite" aria-atomic="true"></p>
     </div>
-    <div class="snowball-perks" id="snowball-perks" role="group" aria-labelledby="snowball-perks-title" hidden>
-      <p class="snowball-perks-title" id="snowball-perks-title">Chọn 1 phép tuyết cho đợt sau<small>Bấm số 1, 2, 3 hoặc chọn thẻ bên dưới.</small></p>
-      <div class="snowball-perk-list" id="snowball-perk-list"></div>
-    </div>
-    <div class="snowball-targets" role="group" aria-label="Chọn đèn để nhắm">
-      ${TARGET_SPECS.map((spec, i) => `
-      <button type="button" class="snowball-target" data-target="${i}" data-role="normal" data-hit="0" aria-pressed="${i === 1 ? 'true' : 'false'}" aria-label="${spec.label} — ${i === 1 ? 'đang nhắm' : 'chưa trúng'}">
-        <span class="snowball-target-dot" aria-hidden="true"></span>
-        <span class="snowball-target-text">
-          <span class="snowball-target-name">${spec.label}</span>
-          <span class="snowball-target-state">${i === 1 ? 'Đang nhắm' : 'Chưa trúng'}</span>
-        </span>
-      </button>`).join('')}
-    </div>
-    <div class="snowball-controls">
-      <button type="button" id="snowball-throw" class="snowball-button snowball-button--primary">Ném tuyết!</button>
-      <button type="button" id="snowball-reset" class="snowball-button snowball-button--ghost">Chơi lại</button>
-    </div>
-    <p id="snowball-status" class="snowball-status" role="status" aria-live="polite" aria-atomic="true"></p>
   `;
   return shell;
 }
@@ -380,6 +510,9 @@ function createGame(root, shell) {
   const perkListEl = $('#snowball-perk-list');
   const throwBtn = $('#snowball-throw');
   const resetBtn = $('#snowball-reset');
+  const expandBtn = $('#snowball-expand');
+  const expandLabelEl = expandBtn ? expandBtn.querySelector('.snowball-expand-label') : null;
+  const eventEl = $('#snowball-event');
   const targetEls = [...shell.querySelectorAll('.snowball-target')];
 
   const emptyPerks = () => ({ shield: 0, heart: 0, score: 0, ice: 0, combo: 0, gold: 0 });
@@ -391,12 +524,19 @@ function createGame(root, shell) {
     lives: BASE_LIVES, maxLives: BASE_LIVES, shield: 0, perks: emptyPerks(),
     offers: [], graceUntil: 0, freezeUntil: 0, damageFlash: 0, shake: 0,
     records: false, saved: true, banner: null,
+    event: null, bonusTargets: [], expanded: false,
     targets: TARGET_SPECS.map(() => ({ hit: false, role: 'normal', hp: 1, maxHp: 1, spawn: 1, flash: 0, wobble: 0, wobbleVel: 0, angle: 0, cx: 0, cy: 0 })),
     flying: [], queue: [], effects: [],
     pointer: null,
     time: 0, clock: 0, pendingRelightAt: 0, armKick: 0,
   };
   let offersSig = '';
+  let topLayerOpen = false;
+  let dialogSemanticsOn = false;
+  let modalRestore = [];
+  let expandRaf = 0;
+  let savedScroll = null;
+  let scrollLocked = false;
 
   /* ---- dynamic view geometry (filled by resize / computeLayout) ---- */
   const view = { w: 640, h: 320, dpr: 1 };
@@ -514,6 +654,444 @@ function createGame(root, shell) {
     return parts.length ? `Phép đã có: ${parts.join(' · ')}` : '';
   }
 
+  /* ---- sự kiện đặc biệt ---- */
+  function eventMeta() { return S.event ? EVENTS[S.event.type] || null : null; }
+  function eventScoreMult() { const m = eventMeta(); return m && m.scoreMult ? m.scoreMult : 1; }
+  function eventSwayMult() { const m = eventMeta(); return m && m.sway ? m.sway : 1; }
+  function eventStatusText() {
+    const m = eventMeta();
+    return m ? ` Sự kiện ${m.name}: ${m.blurb}` : '';
+  }
+  function syncEventUI() {
+    const type = S.event ? S.event.type : 'none';
+    const mult = Math.round(eventScoreMult() * 100) / 100;
+    const bonusN = S.bonusTargets.length;
+    const setData = (el, key, val) => { if (el && el.dataset[key] !== val) el.dataset[key] = val; };
+    setData(root, 'event', type);
+    setData(root, 'eventMult', String(mult));
+    setData(root, 'bonus', String(bonusN));
+    if (eventEl) {
+      const meta = S.event ? EVENTS[S.event.type] : null;
+      setText(eventEl, meta ? `${meta.glyph} ${meta.chip}` : 'Không có sự kiện');
+      setData(eventEl, 'event', type);
+    }
+  }
+  function bonusRadius(b) { return Math.max(18, (b && b.kind === 'santa' ? 31 : 27) * k); }
+  function bonusCenter(b) { return { x: b.nx * view.w, y: b.ny * view.h }; }
+  function bonusBasePoints(b) { return b.kind === 'santa' ? 80 : 25 + Math.min(15, 2 * S.wave); }
+  function spawnBonus(kind, opts = {}) {
+    const ev = S.event;
+    if (!ev) return null;
+    if (S.bonusTargets.length >= 8) S.bonusTargets.shift();
+    ev.spawned = (ev.spawned || 0) + 1;
+    const rnd = mulberry32((ev.seed + ev.spawned * 2654435761) >>> 0);
+    const reduce = prefersReduced();
+    let b;
+    if (kind === 'meteor') {
+      b = {
+        kind: 'meteor',
+        nx: opts.nx != null ? opts.nx : 0.9 + rnd() * 0.14,
+        ny: opts.ny != null ? opts.ny : 0.06 + rnd() * 0.36,
+        vx: reduce || opts.nx != null ? 0 : -(0.34 + rnd() * 0.14),
+        vy: reduce || opts.nx != null ? 0 : 0.04 + rnd() * 0.05,
+        age: 0, life: reduce || opts.nx != null ? 1e9 : 6, spin: rnd() * 6.28, seed: rnd() * 10,
+      };
+    } else {
+      b = {
+        kind: 'santa',
+        nx: opts.nx != null ? opts.nx : 0.18 + rnd() * 0.62,
+        ny: opts.ny != null ? opts.ny : 0.16 + rnd() * 0.12,
+        vx: reduce || opts.nx != null ? 0 : 0.022 + rnd() * 0.018,
+        vy: 0, age: 0, life: reduce || opts.nx != null ? 1e9 : 10, spin: 0, seed: rnd() * 10,
+      };
+    }
+    S.bonusTargets.push(b);
+    syncEventUI();
+    return b;
+  }
+  function closeEventState() {
+    S.event = null;
+    S.bonusTargets.length = 0;
+  }
+  function applyEvent(type, opts = {}) {
+    const meta = EVENTS[type];
+    closeEventState();
+    if (!meta) {
+      syncEventUI();
+      return false;
+    }
+    S.event = {
+      type: meta.type, name: meta.name, glyph: meta.glyph, blurb: meta.blurb, wave: S.wave,
+      t: 0, seed: (((S.wave * 2654435761) ^ 0x51f0a7 ^ ((S.throws + 3) * 40503) ^ ((S.cycle + 1) * 7919)) >>> 0),
+      spawned: 0, nextMeteorAt: 0, santaLeft: 0, nextSantaAt: 0,
+    };
+    const reduce = prefersReduced();
+    if (meta.type === 'meteor') {
+      if (reduce) {
+        spawnBonus('meteor', { nx: 0.2, ny: 0.14 });
+        spawnBonus('meteor', { nx: 0.8, ny: 0.14 });
+      } else {
+        spawnBonus('meteor');
+        S.event.nextMeteorAt = 1.05;
+      }
+    } else if (meta.type === 'santa') {
+      S.event.santaLeft = reduce ? 1 : 2;
+      spawnBonus('santa');
+    }
+    if (opts.banner) {
+      S.banner = {
+        text: `Đợt ${S.wave} · ${meta.glyph} ${meta.name}`, sub: meta.bannerSub, color: meta.color, t: 0, dur: 2.7,
+      };
+    }
+    syncEventUI();
+    if (opts.announce) setStatus(`Sự kiện đặc biệt: ${meta.name}! ${meta.blurb}`);
+    if (!opts.quiet) {
+      syncUI();
+      ensureLoop();
+      redraw();
+    }
+    return true;
+  }
+  function triggerEvent(type) {
+    if (destroyed) return false;
+    const key = type == null ? 'none' : String(type);
+    if (key !== 'none' && !EVENTS[key]) return false;
+    if (S.phase !== 'aim' || S.lives <= 0) return false;
+    if (key === 'none') return clearEvent();
+    if (S.event && S.event.type === key) {
+      // Idempotent: already active for this wave.
+      syncEventUI();
+      return true;
+    }
+    applyEvent(key, { banner: true, announce: true });
+    return true;
+  }
+  function clearEvent() {
+    if (destroyed) return false;
+    closeEventState();
+    syncEventUI();
+    if (S.phase === 'aim') setStatus('Đã tắt sự kiện đặc biệt cho đợt này.');
+    syncUI();
+    ensureLoop();
+    redraw();
+    return true;
+  }
+  function updateEvent(dt) {
+    const ev = S.event;
+    if (!ev) {
+      if (S.bonusTargets.length) { S.bonusTargets.length = 0; syncEventUI(); }
+      return;
+    }
+    const reduce = prefersReduced();
+    ev.t += dt;
+    let changed = false;
+    for (let i = S.bonusTargets.length - 1; i >= 0; i--) {
+      const b = S.bonusTargets[i];
+      b.age += dt;
+      if (!reduce) {
+        b.nx += b.vx * dt;
+        b.ny += b.vy * dt;
+        b.spin += dt * (b.kind === 'meteor' ? 2.4 : 0.5);
+      }
+      const gone = b.nx < -0.12 || b.nx > 1.12 || b.ny < -0.14 || b.ny > 0.8 || b.age > b.life;
+      if (gone) { S.bonusTargets.splice(i, 1); changed = true; }
+    }
+    if (S.phase === 'aim' && S.lives > 0 && S.waveThrows < S.waveTarget) {
+      if (ev.type === 'meteor' && !reduce) {
+        if (ev.nextMeteorAt <= 0) ev.nextMeteorAt = ev.t + 1.05;
+        if (ev.t >= ev.nextMeteorAt) {
+          let alive = 0;
+          for (const b of S.bonusTargets) if (b.kind === 'meteor') alive++;
+          if (alive < 4) { spawnBonus('meteor'); changed = true; }
+          ev.nextMeteorAt = ev.t + 0.95 + (ev.spawned % 3) * 0.18;
+        }
+      } else if (ev.type === 'santa' && !reduce && ev.santaLeft > 0) {
+        let alive = false;
+        for (const b of S.bonusTargets) if (b.kind === 'santa') { alive = true; break; }
+        if (!alive) {
+          if (ev.nextSantaAt <= 0) ev.nextSantaAt = ev.t + 2.4;
+          if (ev.t >= ev.nextSantaAt) {
+            ev.santaLeft--;
+            ev.nextSantaAt = 0;
+            spawnBonus('santa');
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) syncEventUI();
+  }
+  function resolveBonusHit(bt, x, y) {
+    const at = S.bonusTargets.indexOf(bt);
+    if (at >= 0) S.bonusTargets.splice(at, 1);
+    const reduce = prefersReduced();
+    const evMult = eventScoreMult();
+    const raw = bonusBasePoints(bt);
+    S.hits++;
+    S.streak++;
+    S.mult = comboMultFor(S.streak, S.perks.combo);
+    S.combo = S.mult;
+    const pts = Math.max(1, Math.round(raw * S.mult * perkScoreMult(S.perks) * evMult));
+    S.score += pts;
+    S.waveGain += pts;
+    let extra = '';
+    let bonusPts = 0;
+    let note = bt.kind === 'santa' ? 'TÚI QUÀ NOEL' : 'SAO BĂNG';
+    if (bt.kind === 'santa') {
+      if (S.lives < S.maxLives) {
+        S.lives++;
+        extra = ' Hồi 1 tim!';
+      } else {
+        bonusPts = Math.round(40 * S.mult * perkScoreMult(S.perks) * evMult);
+        S.score += bonusPts;
+        S.waveGain += bonusPts;
+        extra = ` Đã đầy tim, thưởng thêm +${bonusPts} điểm!`;
+      }
+    }
+    const rnd = Math.random;
+    const particles = [];
+    const count = reduce ? 8 : 18;
+    const col = bt.kind === 'santa' ? ['#ffd166', '#ff8a96', '#fff3c9'] : ['#ffe9a8', '#ffd166', '#fff8dc'];
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const sp = (70 + rnd() * 180) * k * (reduce ? 0.5 : 1);
+      particles.push({
+        x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 40 * k,
+        size: (1.4 + rnd() * 2.6) * k, color: col[i % col.length], glow: i % 2 === 0,
+      });
+    }
+    pushEffect({
+      type: 'burst', x, y, r: bonusRadius(bt), color: bt.kind === 'santa' ? '255,150,160' : '255,213,138',
+      t: 0, dur: reduce ? 0.55 : 0.9, particles, text: `+${pts}`, bonus: bonusPts, note,
+    });
+    const who = bt.kind === 'santa' ? 'túi quà Ông già Noel' : 'sao băng vàng';
+    const tail = S.streak >= 2 ? ` Chuỗi ${S.streak} · hệ số ×${formatMult(S.mult)}.` : '';
+    const evNote = evMult !== 1 ? ` (${eventMeta().name} ×${formatMult(evMult)})` : '';
+    const msg = `Trúng ${who}! +${pts} điểm${evNote}.${extra}${tail} Không mất lượt tim nào.`;
+    setStatus(msg);
+    syncEventUI();
+    syncUI();
+    return msg;
+  }
+
+  /* ---- phóng to / thu nhỏ (overlay toàn màn hình, top-layer popover) ---- */
+  const DIALOG_ATTRS = {
+    'role': 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': 'snowball-dialog-title',
+    'aria-label': 'Trò chơi ném tuyết phóng to',
+  };
+
+  function restoreBackgroundInert() {
+    const list = modalRestore;
+    modalRestore = [];
+    for (const rec of list) {
+      try {
+        if (rec.hadInert) rec.el.setAttribute('inert', '');
+        else rec.el.removeAttribute('inert');
+        if (rec.inertProp !== null) rec.el.inert = rec.hadInert;
+      } catch { /* ignore */ }
+      try {
+        if (rec.ariaHidden === null) rec.el.removeAttribute('aria-hidden');
+        else rec.el.setAttribute('aria-hidden', rec.ariaHidden);
+      } catch { /* ignore */ }
+    }
+  }
+  function applyBackgroundInert() {
+    if (modalRestore.length) return;
+    try {
+      let node = root;
+      while (node && node !== document.body && node.parentElement) {
+        const parent = node.parentElement;
+        for (const sibling of [...parent.children]) {
+          if (sibling === node || sibling === root) continue;
+          const tag = sibling.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META' || tag === 'TEMPLATE') continue;
+          const rec = {
+            el: sibling,
+            hadInert: sibling.hasAttribute('inert'),
+            inertProp: typeof sibling.inert === 'boolean' ? sibling.inert : null,
+            ariaHidden: sibling.getAttribute('aria-hidden'),
+          };
+          try { sibling.inert = true; } catch { /* ignore */ }
+          sibling.setAttribute('inert', '');
+          sibling.setAttribute('aria-hidden', 'true');
+          modalRestore.push(rec);
+        }
+        node = parent;
+      }
+    } catch { restoreBackgroundInert(); }
+  }
+  function applyDialogSemantics() {
+    if (dialogSemanticsOn) return;
+    dialogSemanticsOn = true;
+    try {
+      for (const [name, value] of Object.entries(DIALOG_ATTRS)) root.setAttribute(name, value);
+    } catch { /* ignore */ }
+    applyBackgroundInert();
+  }
+  function removeDialogSemantics() {
+    if (!dialogSemanticsOn) return;
+    dialogSemanticsOn = false;
+    restoreBackgroundInert();
+    try {
+      for (const name of Object.keys(DIALOG_ATTRS)) root.removeAttribute(name);
+    } catch { /* ignore */ }
+  }
+  function focusableInDialog() {
+    let list = [];
+    try {
+      list = [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    } catch { return []; }
+    return list.filter(el => {
+      if (!el || el.disabled || el.hidden) return false;
+      if (el.closest && el.closest('[hidden], [inert]')) return false;
+      try { return el.getClientRects().length > 0; } catch { return false; }
+    });
+  }
+  function focusDialogEntry() {
+    const active = document.activeElement;
+    if (active && root.contains(active)) return;
+    const target = (expandBtn && expandBtn.getClientRects().length > 0)
+      ? expandBtn
+      : (focusableInDialog()[0] || canvas);
+    try { if (target && typeof target.focus === 'function') target.focus({ preventScroll: true }); } catch { /* ignore */ }
+  }
+  function openTopLayer() {
+    if (topLayerOpen || destroyed) return;
+    try {
+      if (typeof root.showPopover === 'function' && root.setAttribute) {
+        if (!root.hasAttribute('popover')) root.setAttribute('popover', 'manual');
+        if (typeof root.matches !== 'function' || !root.matches(':popover-open')) root.showPopover();
+        topLayerOpen = true;
+      }
+    } catch {
+      topLayerOpen = false;
+      try { if (root.getAttribute('popover') === 'manual') root.removeAttribute('popover'); } catch { /* ignore */ }
+    }
+  }
+  function closeTopLayer() {
+    if (!topLayerOpen) return;
+    topLayerOpen = false;
+    try {
+      if (typeof root.hidePopover === 'function' && (typeof root.matches !== 'function' || root.matches(':popover-open'))) root.hidePopover();
+    } catch { /* ignore */ }
+    try { root.removeAttribute('popover'); } catch { /* ignore */ }
+  }
+  function lockScroll() {
+    if (scrollLocked) return;
+    scrollLocked = true;
+    try {
+      savedScroll = { x: window.scrollX || window.pageXOffset || 0, y: window.scrollY || window.pageYOffset || 0 };
+      const card = root.closest ? root.closest('.snowball-card') : null;
+      if (card) document.documentElement.style.setProperty('--snowball-hold-h', `${Math.round(card.getBoundingClientRect().height)}px`);
+    } catch { savedScroll = null; }
+    try { document.documentElement.classList.add('snowball-expanded-lock'); } catch { /* ignore */ }
+  }
+  function unlockScroll() {
+    if (!scrollLocked) return;
+    scrollLocked = false;
+    try { document.documentElement.classList.remove('snowball-expanded-lock'); } catch { /* ignore */ }
+    try { document.documentElement.style.removeProperty('--snowball-hold-h'); } catch { /* ignore */ }
+    if (savedScroll) {
+      try {
+        const x = window.scrollX || window.pageXOffset || 0;
+        const y = window.scrollY || window.pageYOffset || 0;
+        if (Math.abs(x - savedScroll.x) > 1 || Math.abs(y - savedScroll.y) > 1) {
+          window.scrollTo({ left: savedScroll.x, top: savedScroll.y, behavior: 'instant' });
+        }
+      } catch { /* ignore */ }
+    }
+    savedScroll = null;
+  }
+  function syncExpandUI() {
+    const on = !!S.expanded;
+    if (!destroyed) {
+      root.classList.toggle('is-expanded', on);
+      if (root.dataset.expanded !== (on ? '1' : '0')) root.dataset.expanded = on ? '1' : '0';
+    }
+    if (expandBtn) {
+      expandBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const label = on ? 'Thu nhỏ trò chơi ném tuyết' : 'Phóng to trò chơi ném tuyết';
+      expandBtn.setAttribute('aria-label', label);
+      if (typeof expandBtn.title === 'string') expandBtn.title = label;
+    }
+    setText(expandLabelEl, on ? 'Thu nhỏ' : 'Phóng to');
+  }
+  function setExpanded(on) {
+    if (destroyed) return false;
+    on = !!on;
+    if (S.expanded === on) {
+      syncExpandUI();
+      return true;
+    }
+    if (on) {
+      lockScroll();
+      S.expanded = true;
+      syncExpandUI();
+      openTopLayer();
+      applyDialogSemantics();
+      focusDialogEntry();
+    } else {
+      let focusWasInside = false;
+      try { focusWasInside = !!(document.activeElement && root.contains(document.activeElement)); } catch { /* ignore */ }
+      S.expanded = false;
+      syncExpandUI();
+      closeTopLayer();
+      removeDialogSemantics();
+      unlockScroll();
+      let activeNow = null;
+      try { activeNow = document.activeElement; } catch { /* ignore */ }
+      if (focusWasInside || !activeNow || activeNow === document.body) {
+        try { if (expandBtn && typeof expandBtn.focus === 'function') expandBtn.focus({ preventScroll: true }); } catch { /* ignore */ }
+      }
+    }
+    // Re-layout synchronously and again on the next frame (canvas grows/shrinks with CSS).
+    resize();
+    if (rafId) { redraw(); }
+    if (expandRaf) cancelAnimationFrame(expandRaf);
+    if (typeof requestAnimationFrame === 'function') {
+      expandRaf = requestAnimationFrame(() => {
+        expandRaf = 0;
+        if (destroyed) return;
+        resize();
+        if (onScreen) ensureLoop();
+        else redraw();
+      });
+    }
+    return true;
+  }
+  function onExpandClick() {
+    setExpanded(!S.expanded);
+    try { if (expandBtn && typeof expandBtn.focus === 'function') expandBtn.focus({ preventScroll: true }); } catch { /* ignore */ }
+  }
+  function onWindowKeyDown(e) {
+    if (destroyed || !S.expanded) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      e.preventDefault();
+      setExpanded(false);
+      try { if (expandBtn && typeof expandBtn.focus === 'function') expandBtn.focus({ preventScroll: true }); } catch { /* ignore */ }
+      return;
+    }
+    if (e.key === 'Tab') {
+      const list = focusableInDialog();
+      if (!list.length) { e.preventDefault(); return; }
+      let active = null;
+      try { active = document.activeElement; } catch { /* ignore */ }
+      const idx = list.indexOf(active);
+      if (e.shiftKey) {
+        if (idx <= 0) {
+          e.preventDefault();
+          try { list[list.length - 1].focus({ preventScroll: true }); } catch { /* ignore */ }
+        }
+      } else if (idx === -1 || idx >= list.length - 1) {
+        e.preventDefault();
+        try { list[0].focus({ preventScroll: true }); } catch { /* ignore */ }
+      }
+    }
+  }
+
   function renderOffers() {
     const sig = S.offers.join(',');
     if (sig === offersSig) return;
@@ -585,6 +1163,7 @@ function createGame(root, shell) {
     root.dataset.roles = S.targets.map(t => t.role).join(',');
     root.dataset.offers = S.offers.join(',');
     root.dataset.perks = PERKS.filter(p => S.perks[p.id] > 0).map(p => `${p.id}:${S.perks[p.id]}`).join(',');
+    syncEventUI();
 
     throwBtn.disabled = !canThrow();
     canvas.dataset.roundOver = S.roundOver ? '1' : '0';
@@ -659,16 +1238,27 @@ function createGame(root, shell) {
     S.graceUntil = 0;
     S.shield = S.perks.shield || 0;
     S.lives = Math.min(S.lives, S.maxLives);
+    closeEventState();
     applyCycleRoles(rollCycle(S.wave, 0, waveBias()));
     S.aim = predictedAim();
     const wc = waveParams(S.wave);
-    S.banner = {
-      text: wc.boss ? `Đợt ${S.wave} · TUYẾT TINH` : `Đợt ${S.wave}`,
-      sub: waveBlurb(S.wave), color: wc.boss ? '201,166,255' : '255,213,138',
-      t: 0, dur: 2.3,
-    };
+    const evType = eventTypeForWave(S.wave);
+    const evMeta = evType !== 'none' ? EVENTS[evType] : null;
+    if (evMeta) applyEvent(evType, { quiet: true });
+    if (evMeta) {
+      S.banner = {
+        text: `Đợt ${S.wave} · ${evMeta.glyph} ${evMeta.name}${wc.boss ? ' + Tuyết tinh' : ''}`,
+        sub: evMeta.bannerSub, color: evMeta.color, t: 0, dur: 2.7,
+      };
+    } else {
+      S.banner = {
+        text: wc.boss ? `Đợt ${S.wave} · TUYẾT TINH` : `Đợt ${S.wave}`,
+        sub: waveBlurb(S.wave), color: wc.boss ? '201,166,255' : '255,213,138',
+        t: 0, dur: 2.3,
+      };
+    }
     if (!opts.silent) {
-      setStatus(`Đợt ${S.wave} bắt đầu: ${waveBlurb(S.wave)}.${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
+      setStatus(`Đợt ${S.wave} bắt đầu: ${waveBlurb(S.wave)}.${eventStatusText()}${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
     }
     kickQueue();
     syncUI();
@@ -725,7 +1315,7 @@ function createGame(root, shell) {
     S.offers = [];
     offersSig = '';
     startWave(next, { silent: true });
-    setStatus(`Đã chọn ${p.name}! Đợt ${next} bắt đầu: ${waveBlurb(next)}.${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
+    setStatus(`Đã chọn ${p.name}! Đợt ${next} bắt đầu: ${waveBlurb(next)}.${eventStatusText()}${S.shield > 0 ? ` Bạn có ${S.shield} khiên băng.` : ''}`);
     syncUI();
     try { if (typeof throwBtn.focus === 'function') throwBtn.focus({ preventScroll: true }); } catch { /* ignore */ }
     return true;
@@ -740,11 +1330,13 @@ function createGame(root, shell) {
 
   function endWave(prefix) {
     if (S.phase !== 'aim') return;
+    const evMult = eventScoreMult();
+    closeEventState(); // sự kiện kết thúc cùng đợt; đợt sau sẽ tung sự kiện mới
     const scoreMult = perkScoreMult(S.perks);
     let perfectNote = '';
     let perfectBonus = 0;
     if (S.waveMisses === 0 && S.waveHits > 0) {
-      perfectBonus = Math.max(1, Math.round((20 + S.wave * 4) * scoreMult));
+      perfectBonus = Math.max(1, Math.round((20 + S.wave * 4) * scoreMult * evMult));
       S.score += perfectBonus;
       perfectNote = ` Đợt hoàn hảo! Thưởng +${perfectBonus} điểm.`;
     }
@@ -756,7 +1348,7 @@ function createGame(root, shell) {
       S.phase = 'aim';
       S.offers = [];
       startWave(S.wave + 1, { silent: true });
-      setStatus(`${head} Bạn đã có mọi phép tuyết! Đợt ${S.wave} tiếp tục: ${waveBlurb(S.wave)}.`);
+      setStatus(`${head} Bạn đã có mọi phép tuyết! Đợt ${S.wave} tiếp tục: ${waveBlurb(S.wave)}.${eventStatusText()}`);
       syncUI();
       return;
     }
@@ -781,6 +1373,7 @@ function createGame(root, shell) {
     S.offers = [];
     S.pointer = null;
     S.banner = null;
+    closeEventState();
     S.flying.length = 0;
     S.queue.length = 0;
     let record = false;
@@ -942,6 +1535,7 @@ function createGame(root, shell) {
     if (!isSafeAimable(t)) return applyDamage(ball ? ball.x : view.w * 0.5, ball ? ball.y : view.h * 0.5, 'miss');
 
     const scoreMult = perkScoreMult(S.perks);
+    const evMult = eventScoreMult();
     const base = waveBase(S.wave);
     const role = t.role;
     t.flash = 1;
@@ -963,7 +1557,7 @@ function createGame(root, shell) {
       note = 'VÀNG ×2';
       flavor = ' (đèn vàng ×2)';
       if (S.perks.gold > 0) {
-        bonus = Math.round(10 * S.perks.gold * S.mult * scoreMult);
+        bonus = Math.round(10 * S.perks.gold * S.mult * scoreMult * evMult);
       }
     } else if (role === 'ice') {
       S.freezeUntil = S.clock + 4 + 1.5 * (S.perks.ice || 0);
@@ -973,7 +1567,7 @@ function createGame(root, shell) {
         flavor = ' (đèn băng)';
         extraStatus = ' Hồi 1 tim!';
       } else {
-        bonus = Math.round(15 * S.mult * scoreMult);
+        bonus = Math.round(15 * S.mult * scoreMult * evMult);
         note = 'BĂNG · ĐẦY TIM';
         flavor = ' (đèn băng)';
         extraStatus = ' Đã đầy tim, được thưởng thêm!';
@@ -993,7 +1587,7 @@ function createGame(root, shell) {
         extraStatus = ` Tuyết tinh còn ${t.hp}/${t.maxHp} máu.`;
       } else {
         t.hit = true;
-        bonus = Math.round(base * 2 * scoreMult);
+        bonus = Math.round(base * 2 * scoreMult * evMult);
         note = 'HẠ TUYẾT TINH!';
         flavor = ' (Tuyết tinh)';
         extraStatus = ` Hạ gục Tuyết tinh! Thưởng +${bonus} điểm.`;
@@ -1003,19 +1597,20 @@ function createGame(root, shell) {
     }
     if (role !== 'boss') t.hit = true;
 
-    const pts = Math.max(1, Math.round(raw * S.mult * scoreMult));
+    const pts = Math.max(1, Math.round(raw * S.mult * scoreMult * evMult));
     S.score += pts;
     S.waveGain += pts;
     if (bonus > 0) { S.score += bonus; S.waveGain += bonus; }
 
     spawnHitBurst(t.cx, t.cy, idx, pts, bonus, note);
 
-    let msg = `Trúng ${spec.name}${flavor}! +${pts} điểm.${extraStatus}`;
+    const evTag = evMult !== 1 ? ` (${eventMeta() ? eventMeta().name : 'sự kiện'} ×${formatMult(evMult)})` : '';
+    let msg = `Trúng ${spec.name}${flavor}! +${pts} điểm${evTag}.${extraStatus}`;
     if (bonus > 0 && role === 'gold') msg += ` Mắt vàng thưởng thêm +${bonus} điểm.`;
     if (S.streak >= 2) msg += ` Chuỗi ${S.streak} · hệ số ×${formatMult(S.mult)}.`;
 
     if (cycleCleared()) {
-      const setBonus = Math.max(1, Math.round(base * 0.6 * S.mult * scoreMult));
+      const setBonus = Math.max(1, Math.round(base * 0.6 * S.mult * scoreMult * evMult));
       S.score += setBonus;
       S.waveGain += setBonus;
       S.pendingRelightAt = S.clock + (prefersReduced() ? 0.25 : CYCLE_DELAY);
@@ -1035,6 +1630,7 @@ function createGame(root, shell) {
   function updateFlight(dt) {
     if (!S.flying.length) return;
     let prefix = null;
+    let kickedOut = false;
     for (let i = S.flying.length - 1; i >= 0; i--) {
       const b = S.flying[i];
       if (!b) continue;
@@ -1062,6 +1658,20 @@ function createGame(root, shell) {
         const c = S.targets[b.autoTarget];
         if (c && !c.hit && c.role !== 'bomb' && Math.hypot(c.cx - nx, c.cy - ny) <= radius) hitIdx = b.autoTarget;
       } else {
+        // Free throw: bonus targets (sao băng / túi quà) first — hitting one is a reward, not a miss.
+        for (let q = S.bonusTargets.length - 1; q >= 0; q--) {
+          const bt = S.bonusTargets[q];
+          if (!bt) continue;
+          const bc = bonusCenter(bt);
+          if (segmentDistance(bc.x, bc.y, prevX, prevY, nx, ny) <= bonusRadius(bt) + 2 * k) {
+            b.bonusHit = true;
+            S.flying.splice(i, 1);
+            prefix = resolveBonusHit(bt, bc.x, bc.y);
+            kickedOut = true;
+            break;
+          }
+        }
+        if (kickedOut) { kickedOut = false; kickQueue(); syncUI(); continue; }
         // Free throw: any lit lantern the snowball passes through is hit.
         for (let j = 0; j < TARGET_COUNT; j++) {
           const c = S.targets[j];
@@ -1093,6 +1703,8 @@ function createGame(root, shell) {
             idx = alt;
           }
           prefix = registerHit(idx, b);
+        } else if (b.bonusHit) {
+          // The throw already earned a bonus target: no heart is lost for not hitting a lantern.
         } else {
           prefix = registerMiss(b);
         }
@@ -1179,6 +1791,8 @@ function createGame(root, shell) {
     const frozen = S.clock < S.freezeUntil;
     const iceRelief = 1 - Math.min(0.28, 0.07 * (S.perks.ice || 0));
     const speed = wc.speed * (frozen ? 0.35 : 1) * iceRelief;
+    const evSway = eventSwayMult();
+    const swayFreq = evSway > 1 ? 1.16 : 1;
     for (let i = 0; i < TARGET_COUNT; i++) {
       const g = geo[i];
       const t = S.targets[i];
@@ -1186,8 +1800,8 @@ function createGame(root, shell) {
       const spec = TARGET_SPECS[i];
       let a = spec.tilt;
       if (!reduce) {
-        const swing = t.role === 'boss' ? 0.036 : 0.05;
-        a += Math.sin(S.time * spec.speed * speed + spec.phase) * swing;
+        const swing = (t.role === 'boss' ? 0.036 : 0.05) * evSway;
+        a += Math.sin(S.time * spec.speed * speed * swayFreq + spec.phase) * swing;
         const steps = Math.max(1, Math.ceil(dt / 0.016) || 1);
         const h = dt / steps;
         for (let s = 0; s < steps; s++) {
@@ -2576,6 +3190,238 @@ function createGame(root, shell) {
     g.restore();
   }
 
+  /* ----------------------------------------------------------- event visuals -- */
+  function drawEventSky(g, time, reduce) {
+    const ev = S.event;
+    if (!ev) return;
+    const w = view.w, h = view.h, kk = k;
+    const tm = reduce ? 0 : time;
+    g.save();
+    if (ev.type === 'aurora') {
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      drawAurora(g, w, h, 0.02 + Math.sin(tm * 0.22) * 0.03, '104,255,190', reduce ? 0.3 : 0.34);
+      drawAurora(g, w, h, 0.16 + Math.sin(tm * 0.18 + 1.3) * 0.04, '176,126,255', reduce ? 0.27 : 0.3);
+      drawAurora(g, w, h, 0.29 + Math.cos(tm * 0.2 + 0.6) * 0.03, '96,224,255', reduce ? 0.2 : 0.24);
+      g.restore();
+    } else if (ev.type === 'blizzard') {
+      const tint = g.createLinearGradient(0, 0, 0, h);
+      tint.addColorStop(0, 'rgba(150,208,255,0.2)');
+      tint.addColorStop(0.6, 'rgba(158,216,255,0.11)');
+      tint.addColorStop(1, 'rgba(200,230,255,0.06)');
+      g.fillStyle = tint;
+      g.fillRect(0, 0, w, h);
+    } else if (ev.type === 'santa') {
+      const glow = g.createRadialGradient(w * 0.5, 0, 0, w * 0.5, 0, w * 0.55);
+      glow.addColorStop(0, 'rgba(255,170,140,0.22)');
+      glow.addColorStop(1, 'rgba(255,170,140,0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, h * 0.55);
+    }
+    g.restore();
+  }
+
+  function drawEventFx(g, time, reduce) {
+    const ev = S.event;
+    if (!ev) return;
+    const w = view.w, h = view.h, kk = k;
+    const tm = reduce ? 0 : time;
+    g.save();
+    if (ev.type === 'blizzard') {
+      const rnd = mulberry32(0xb11a);
+      g.lineCap = 'round';
+      for (let i = 0; i < 16; i++) {
+        const depth = 0.35 + rnd() * 0.65;
+        const baseX = rnd(), baseY = 0.05 + rnd() * 0.72;
+        const len = (16 + rnd() * 34) * kk * (0.5 + depth);
+        const cyc = reduce ? (baseX + 0.2 + rnd() * 0.6) % 1 : ((tm * (0.4 + depth * 0.5) + rnd()) % 1);
+        const x = (baseX + cyc * 1.25) * w - 0.15 * w;
+        const y = baseY * h + Math.sin(cyc * 6.28 + i) * 4 * kk;
+        const fade = reduce ? 0.5 : 0.4 + 0.6 * Math.sin(Math.PI * cyc);
+        g.strokeStyle = `rgba(226,244,255,${(0.12 + depth * 0.3 * fade).toFixed(3)})`;
+        g.lineWidth = Math.max(1, 1.6 * kk * depth);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y + len * 0.22); g.stroke();
+      }
+      // Drifting snow sheet for the gust.
+      const rnd2 = mulberry32(0x5eed);
+      g.fillStyle = 'rgba(240,248,255,0.5)';
+      for (let i = 0; i < 22; i++) {
+        const bx = rnd2(), by = 0.05 + rnd2() * 0.8, sp = 0.25 + rnd2() * 0.3;
+        const x = (((bx + (reduce ? 0.15 : tm * sp)) % 1) + 1) % 1;
+        const y = (by + Math.sin(tm * 1.3 + i) * 0.012 + 1) % 1;
+        g.beginPath(); g.arc(x * w, y * h, Math.max(0.8, (1 + rnd2() * 1.6) * kk), 0, Math.PI * 2); g.fill();
+      }
+    } else if (ev.type === 'meteor') {
+      const count = reduce ? 1 : 4;
+      for (let i = 0; i < count; i++) {
+        const rnd = mulberry32((0x3a7 + i * 977) >>> 0);
+        const rx = rnd(), ry = rnd(), sz = 0.6 + rnd() * 0.6;
+        if (reduce) {
+          g.strokeStyle = 'rgba(255,232,170,0.4)';
+          g.lineWidth = Math.max(1.2, 1.8 * kk);
+          g.beginPath(); g.moveTo(w * 0.18, h * 0.14); g.lineTo(w * 0.3, h * 0.22); g.stroke();
+          g.fillStyle = 'rgba(255,244,206,0.6)';
+          g.beginPath(); g.arc(w * 0.3, h * 0.22, Math.max(1.4, 2 * kk), 0, Math.PI * 2); g.fill();
+          break;
+        }
+        const p = ((tm * 0.15 + i * 0.27) % 1);
+        if (p > 0.3) continue;
+        const q = p / 0.3;
+        const sx = w * (0.08 + rx * 0.66) + q * w * 0.22;
+        const sy = h * (0.05 + ry * 0.32) + q * h * 0.15;
+        const tailX = sx - w * 0.1 * sz, tailY = sy - h * 0.075 * sz;
+        const a = Math.sin(Math.PI * q) * 0.8;
+        const grad = g.createLinearGradient(tailX, tailY, sx, sy);
+        grad.addColorStop(0, 'rgba(255,224,150,0)');
+        grad.addColorStop(1, `rgba(255,244,206,${a.toFixed(3)})`);
+        g.strokeStyle = grad;
+        g.lineWidth = Math.max(1.2, 2 * kk * sz);
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(tailX, tailY); g.lineTo(sx, sy); g.stroke();
+        g.fillStyle = `rgba(255,250,228,${a.toFixed(3)})`;
+        g.beginPath(); g.arc(sx, sy, Math.max(1.4, 2.2 * kk * sz), 0, Math.PI * 2); g.fill();
+      }
+    } else if (ev.type === 'santa') {
+      const rnd = mulberry32(0x5a17a);
+      for (let i = 0; i < 10; i++) {
+        const x = rnd() * w, y = rnd() * h * 0.4;
+        const s = (1.6 + rnd() * 2) * kk;
+        const tw = reduce ? 0.75 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tm * 1.8 + i * 1.9));
+        g.globalAlpha = tw;
+        g.fillStyle = i % 2 ? '#ffe6b0' : '#ffb3bd';
+        star4(g, x, y, s, s * 0.3);
+      }
+      g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+
+  function drawBonusLabel(g, r, text, rgb, y) {
+    const fs = Math.max(8.5, 9.6 * k);
+    g.save();
+    g.font = `800 ${fs.toFixed(1)}px ${FONT_STACK}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const tw = g.measureText(text).width + 10 * k;
+    const th = fs + 6 * k;
+    g.fillStyle = 'rgba(4,14,24,0.8)';
+    roundRectPath(g, -tw / 2, y - th / 2, tw, th, th / 2);
+    g.fill();
+    g.strokeStyle = `rgba(${rgb},0.85)`;
+    g.lineWidth = Math.max(1, 1.2 * k);
+    g.stroke();
+    g.fillStyle = `rgb(${rgb})`;
+    g.fillText(text, 0, y + 0.5, tw - 4 * k);
+    g.restore();
+  }
+
+  function drawBonusTargets(g, time, reduce) {
+    if (!S.bonusTargets.length) return;
+    const tm = reduce ? 0 : time;
+    for (const b of S.bonusTargets) {
+      const c = bonusCenter(b);
+      const r = bonusRadius(b);
+      const pulse = reduce ? 1 : 1 + 0.06 * Math.sin(tm * 4 + b.seed);
+      g.save();
+      g.translate(c.x, c.y);
+      if (b.kind === 'meteor') {
+        // Golden comet trail pointing behind the motion.
+        const ang = reduce ? Math.PI * 0.88 : Math.atan2(b.vy * view.h, b.vx * view.w);
+        g.save();
+        g.rotate(ang + Math.PI);
+        g.globalCompositeOperation = 'lighter';
+        const tailLen = r * (reduce ? 2.3 : 3.4);
+        const tg = g.createLinearGradient(0, 0, tailLen, 0);
+        tg.addColorStop(0, 'rgba(255,226,140,0.85)');
+        tg.addColorStop(0.45, 'rgba(255,170,80,0.42)');
+        tg.addColorStop(1, 'rgba(255,150,60,0)');
+        g.fillStyle = tg;
+        g.beginPath();
+        g.moveTo(0, -r * 0.48);
+        g.quadraticCurveTo(tailLen * 0.55, -r * 0.26, tailLen, 0);
+        g.quadraticCurveTo(tailLen * 0.55, r * 0.26, 0, r * 0.48);
+        g.closePath();
+        g.fill();
+        g.restore();
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const halo = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.4 * pulse);
+        halo.addColorStop(0, 'rgba(255,232,160,0.75)');
+        halo.addColorStop(0.5, 'rgba(255,190,90,0.3)');
+        halo.addColorStop(1, 'rgba(255,170,70,0)');
+        g.fillStyle = halo;
+        g.beginPath(); g.arc(0, 0, r * 2.4 * pulse, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.save();
+        g.rotate(b.spin * 0.6);
+        g.fillStyle = '#ffe9a8';
+        star4(g, 0, 0, r * 0.86 * pulse, r * 0.34);
+        g.fillStyle = '#ffd166';
+        star4(g, 0, 0, r * 0.52 * pulse, r * 0.2);
+        g.fillStyle = '#fffdf0';
+        g.beginPath(); g.arc(-r * 0.08, -r * 0.1, r * 0.14, 0, Math.PI * 2); g.fill();
+        g.restore();
+        drawBonusLabel(g, r, '+SAO BĂNG', '255,213,138', r * 1.34);
+      } else {
+        const bob = reduce ? 0 : Math.sin(tm * 2.1 + b.seed) * r * 0.06;
+        g.translate(0, bob);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const halo = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.5);
+        halo.addColorStop(0, 'rgba(255,170,160,0.6)');
+        halo.addColorStop(0.55, 'rgba(255,120,130,0.22)');
+        halo.addColorStop(1, 'rgba(255,110,120,0)');
+        g.fillStyle = halo;
+        g.beginPath(); g.arc(0, 0, r * 2.5, 0, Math.PI * 2); g.fill();
+        g.restore();
+        // Gift sack.
+        const bag = g.createRadialGradient(-r * 0.3, -r * 0.1, r * 0.1, 0, r * 0.15, r * 1.05);
+        bag.addColorStop(0, '#ff7f8c');
+        bag.addColorStop(0.55, '#d7374e');
+        bag.addColorStop(1, '#8f1730');
+        g.fillStyle = bag;
+        g.beginPath();
+        g.moveTo(-r * 0.34, -r * 0.42);
+        g.bezierCurveTo(-r * 1.05, -r * 0.2, -r * 1.02, r * 0.92, -r * 0.16, r * 0.96);
+        g.quadraticCurveTo(0, r * 1.02, r * 0.16, r * 0.96);
+        g.bezierCurveTo(r * 1.02, r * 0.92, r * 1.05, -r * 0.2, r * 0.34, -r * 0.42);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(50,10,20,0.45)';
+        g.lineWidth = Math.max(1, r * 0.06);
+        g.stroke();
+        // Gold star emblem.
+        g.fillStyle = '#ffd166';
+        star4(g, 0, r * 0.24, r * 0.34, r * 0.14);
+        g.fillStyle = '#fff3c9';
+        star4(g, 0, r * 0.24, r * 0.16, r * 0.07);
+        // Fur cuff + little Santa hat.
+        g.fillStyle = '#fff8ea';
+        roundRectPath(g, -r * 0.46, -r * 0.62, r * 0.92, r * 0.3, r * 0.15);
+        g.fill();
+        g.strokeStyle = 'rgba(120,80,60,0.3)';
+        g.lineWidth = Math.max(0.8, r * 0.045);
+        g.stroke();
+        g.fillStyle = '#d7374e';
+        g.beginPath();
+        g.moveTo(-r * 0.44, -r * 0.62);
+        g.quadraticCurveTo(-r * 0.22, -r * 1.24, r * 0.28, -r * 1.02);
+        g.quadraticCurveTo(r * 0.5, -r * 0.92, r * 0.44, -r * 0.62);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(50,10,20,0.4)';
+        g.lineWidth = Math.max(0.8, r * 0.05);
+        g.stroke();
+        g.fillStyle = '#fff8ea';
+        roundRectPath(g, -r * 0.52, -r * 0.78, r * 1.04, r * 0.24, r * 0.12);
+        g.fill();
+        g.beginPath(); g.arc(r * 0.3, -r * 1.06, r * 0.16, 0, Math.PI * 2); g.fill();
+        drawBonusLabel(g, r, '+QUÀ · ♥', '255,190,196', r * 1.36);
+      }
+      g.restore();
+    }
+  }
+
   /* ------------------------------------------------------------- rendering -- */
   function draw() {
     if (destroyed || !ctx) return;
@@ -2595,6 +3441,7 @@ function createGame(root, shell) {
       sy = Math.cos(S.clock * 47) * a * 0.7;
     }
     g.setTransform(view.dpr, 0, 0, view.dpr, sx * view.dpr, sy * view.dpr);
+    drawEventSky(g, time, reduce);
     drawTwinkles(g, time, reduce);
     drawBossAurora(g, time, reduce);
     drawRibbon(g, time, reduce);
@@ -2603,6 +3450,8 @@ function createGame(root, shell) {
     for (let i = 0; i < TARGET_COUNT; i++) drawLanternRoleFx(g, i, time, reduce);
     drawSnowman(g, time, reduce);
     drawSnowfall(g, time, reduce);
+    drawEventFx(g, time, reduce);
+    drawBonusTargets(g, time, reduce);
     drawFlying(g, reduce);
     drawEffects(g, reduce);
     drawReticles(g, time, reduce);
@@ -2662,6 +3511,7 @@ function createGame(root, shell) {
     S.clock += dt;
     if (!reduce) S.time += dt;
     updateTargets(dt);
+    updateEvent(dt);
     updateFlight(dt);
     updateEffects(dt);
     if (S.pendingRelightAt && S.clock >= S.pendingRelightAt) { relightNow(); kickQueue(); }
@@ -2795,6 +3645,7 @@ function createGame(root, shell) {
 
   throwBtn.addEventListener('click', onThrowClick);
   resetBtn.addEventListener('click', onResetClick);
+  if (expandBtn) expandBtn.addEventListener('click', onExpandClick);
   for (const el of targetEls) el.addEventListener('click', onTargetClick);
   perkListEl.addEventListener('click', onPerkClick);
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -2802,6 +3653,7 @@ function createGame(root, shell) {
   canvas.addEventListener('pointerleave', onPointerLeave);
   canvas.addEventListener('pointercancel', onPointerLeave);
   root.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keydown', onWindowKeyDown);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('resize', onWindowResize, { passive: true });
   if (reducedQuery) {
@@ -2839,6 +3691,9 @@ function createGame(root, shell) {
   canvas.dataset.motion = prefersReduced() ? 'reduce' : 'full';
   computeLayout();
   updateTargets(0);
+  root.dataset.expanded = '0';
+  syncExpandUI();
+  syncEventUI();
   resetRound(true);
   resize();
   ensureLoop();
@@ -2847,12 +3702,18 @@ function createGame(root, shell) {
     if (destroyed) return;
     destroyed = true;
     if (rafId) cancelAnimationFrame(rafId);
+    if (expandRaf) cancelAnimationFrame(expandRaf);
+    expandRaf = 0;
     rafId = 0;
+    closeTopLayer();
+    removeDialogSemantics();
+    unlockScroll();
     if (io) io.disconnect();
     if (ro) ro.disconnect();
     if (motionObserver) motionObserver.disconnect();
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', onWindowResize);
+    window.removeEventListener('keydown', onWindowKeyDown);
     if (reducedQuery) {
       if (typeof reducedQuery.removeEventListener === 'function') reducedQuery.removeEventListener('change', onMotionChange);
       else if (typeof reducedQuery.removeListener === 'function') reducedQuery.removeListener(onMotionChange);
@@ -2864,15 +3725,18 @@ function createGame(root, shell) {
     root.removeEventListener('keydown', onKeyDown);
     throwBtn.removeEventListener('click', onThrowClick);
     resetBtn.removeEventListener('click', onResetClick);
+    if (expandBtn) expandBtn.removeEventListener('click', onExpandClick);
     perkListEl.removeEventListener('click', onPerkClick);
     for (const el of targetEls) el.removeEventListener('click', onTargetClick);
     const entry = MOUNTED.get(root);
     if (entry && entry.destroy === destroy) MOUNTED.delete(root);
+    try { root.classList.remove('is-expanded'); } catch { /* ignore */ }
     for (const attr of [
       'data-mounted', 'data-throws', 'data-hits', 'data-score', 'data-round-over', 'data-roundover',
       'data-targets', 'data-aim', 'data-best', 'data-combo', 'data-streak', 'data-multiplier',
       'data-wave', 'data-cycle', 'data-wave-throws', 'data-wave-target', 'data-lives', 'data-max-lives',
       'data-shield', 'data-misses', 'data-phase', 'data-roles', 'data-offers', 'data-perks', 'data-banner',
+      'data-expanded', 'data-event', 'data-event-mult', 'data-bonus',
     ]) root.removeAttribute(attr);
     if (root.firstElementChild === shell) root.replaceChildren();
     try { if (root.__snowball === api) delete root.__snowball; } catch { /* ignore */ }
@@ -2881,17 +3745,28 @@ function createGame(root, shell) {
 
   const api = {
     root, throwAtAim, reset: () => resetRound(false), moveAim, setAim, pointerThrowAt, forceMiss, selectPerk, destroy,
-    snapshot: () => ({
-      throws: S.throws, hits: S.hits, misses: S.misses, score: S.score, streak: S.streak, best: S.best,
-      combo: S.combo, mult: S.mult, roundOver: S.roundOver, phase: S.phase, aim: S.aim,
-      wave: S.wave, cycle: S.cycle, waveThrows: S.waveThrows, waveTarget: S.waveTarget,
-      lives: S.lives, maxLives: S.maxLives, shield: S.shield, offers: [...S.offers], perks: { ...S.perks },
-      roles: S.targets.map(t => t.role), hp: S.targets.map(t => t.hp),
-      hitsLit: S.targets.map(t => t.hit),
-      pos: S.targets.map(t => ({ x: Number(t.cx.toFixed(1)), y: Number(t.cy.toFixed(1)) })),
-      flying: S.flying.map(b => ({ auto: b.autoTarget, t: Number(b.t.toFixed(2)) })),
-      queue: S.queue.map(o => o.target), pendingRelight: !!S.pendingRelightAt,
-    }),
+    triggerEvent, clearEvent, setExpanded,
+    snapshot: () => {
+      const ev = S.event;
+      return {
+        throws: S.throws, hits: S.hits, misses: S.misses, score: S.score, streak: S.streak, best: S.best,
+        combo: S.combo, mult: S.mult, roundOver: S.roundOver, phase: S.phase, aim: S.aim,
+        wave: S.wave, cycle: S.cycle, waveThrows: S.waveThrows, waveTarget: S.waveTarget,
+        lives: S.lives, maxLives: S.maxLives, shield: S.shield, offers: [...S.offers], perks: { ...S.perks },
+        roles: S.targets.map(t => t.role), hp: S.targets.map(t => t.hp),
+        hitsLit: S.targets.map(t => t.hit),
+        pos: S.targets.map(t => ({ x: Number(t.cx.toFixed(1)), y: Number(t.cy.toFixed(1)) })),
+        flying: S.flying.map(b => ({ auto: b.autoTarget, t: Number(b.t.toFixed(2)) })),
+        queue: S.queue.map(o => o.target), pendingRelight: !!S.pendingRelightAt,
+        event: ev ? { type: ev.type, name: ev.name, blurb: ev.blurb, wave: ev.wave } : null,
+        eventType: ev ? ev.type : 'none',
+        eventMult: eventScoreMult(),
+        eventSway: eventSwayMult(),
+        bonus: S.bonusTargets.map(b => ({ kind: b.kind, x: Number(b.nx.toFixed(2)), y: Number(b.ny.toFixed(2)) })),
+        bonusCount: S.bonusTargets.length,
+        expanded: !!S.expanded,
+      };
+    },
   };
   // Optional handle for integration tests / manual debugging (not required by the UI).
   try { root.__snowball = api; } catch { /* ignore */ }

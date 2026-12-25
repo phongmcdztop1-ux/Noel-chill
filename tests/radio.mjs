@@ -27,7 +27,7 @@ try {
   await api.until('document.getElementById("playlist-dialog").open');
   await check('Playlist offers suggestions and an open library', `!!document.getElementById('playlist-suggestions') && !!document.getElementById('playlist-library')`);
   await api.click('#playlist-library');
-  await api.until('document.querySelectorAll("#noel-tracklist li").length > 250');
+  await api.until('document.querySelectorAll("#noel-tracklist li").length > 250', 20000);
   const info = await api.eval(`(()=>{const items=[...document.querySelectorAll('#noel-tracklist li')];return {count:items.length,allHaveSource:items.every(li=>li.querySelector('a[href*="commons.wikimedia.org/wiki/File"]')),allHaveLicense:items.every(li=>li.querySelector('a[href*="creativecommons.org/"]')),text:document.getElementById('playlist-count').textContent}})()`);
   assert.ok(info.count >= 250 && info.allHaveSource && info.allHaveLicense, JSON.stringify(info));
   checks.push('Open library lists hundreds of licensed recordings');

@@ -197,14 +197,66 @@
 #room .music-card .lyric-neighbor {
   max-width: 100%;
   margin: 0;
-  font-size: .72rem;
+  font-size: .78rem;
   line-height: 1.5;
-  color: #cbb9d2;
-  opacity: .72;
+  color: #d8c7de;
+  opacity: .8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   rotate: none;
+}
+
+/* Bộ chọn bài đóng gói sẵn — vẫn là select gốc, bàn phím và trình đọc màn hình dùng được. */
+#room .music-card .room-track-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 0;
+}
+
+#room .music-card .room-track-picker label {
+  flex: none;
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: #f6c9dc;
+}
+
+#room .music-card .room-track-picker select {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 34px 8px 13px;
+  border: 1px solid #f4d6d040;
+  border-radius: 14px;
+  background:
+    linear-gradient(45deg, transparent 50%, #f5c5d8 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, #f5c5d8 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat,
+    #ffffff0d;
+  color: #fff4dc;
+  font: 600 .76rem/1.3 var(--font, "Be Vietnam Pro", sans-serif);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  color-scheme: dark;
+  appearance: none;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+#room .music-card .room-track-picker select:hover {
+  border-color: #f6c9dc99;
+  background-color: #ffffff12;
+}
+
+#room .music-card .room-track-picker select option {
+  color: #fff4dc;
+  background: #172b36;
 }
 
 #room .music-card .lyric-neighbor:empty {
@@ -231,10 +283,11 @@
   width: auto;
   max-width: 100%;
   margin: 0;
-  font-size: clamp(1.02rem, 3cqw + .6rem, 1.6rem);
+  font-family: var(--display-sparkle, "Playfair Display", "Be Vietnam Pro", Georgia, serif);
+  font-size: clamp(1.06rem, 3.2cqw + .62rem, 1.72rem);
   font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -.012em;
+  line-height: 1.42;
+  letter-spacing: -.01em;
   color: #fff2d4;
   text-shadow: 0 0 18px #ffd7a747;
   text-wrap: balance;
@@ -243,9 +296,9 @@
 }
 
 #room .music-card .lyric-current.is-idle {
-  font-family: var(--script, "Dancing Script", cursive);
-  font-weight: 400;
-  font-size: clamp(1.05rem, 3.2cqw + .55rem, 1.55rem);
+  font-family: var(--lyric-script, "Dancing Script", var(--script, "Pattaya"), cursive);
+  font-weight: 500;
+  font-size: clamp(1.08rem, 3.2cqw + .6rem, 1.62rem);
   line-height: 1.5;
   color: #ffe9d6;
   text-shadow: 0 0 16px #f6c2d038;
@@ -259,14 +312,51 @@
 }
 
 #room .music-card .lyric-current .lyric-word {
-  color: #d3c2d8;
+  color: #cbb9d2;
+  opacity: .58;
   text-shadow: none;
-  transition: color .2s ease, text-shadow .2s ease;
+  transform-origin: 50% 80%;
+  transition: color .28s ease, opacity .28s ease, text-shadow .28s ease;
 }
 
 #room .music-card .lyric-current .lyric-word.is-lit {
-  color: #fff5c6;
-  text-shadow: 0 0 12px #ffde9d8c, 0 0 22px #ffc7df4d;
+  color: transparent;
+  opacity: 1;
+  background: linear-gradient(105deg, #f6c66b 0%, #fffdf2 28%, #ffe7b0 48%, #ffc9df 70%, #f6c66b 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 9px #ffde9d73);
+  animation: lyric-shimmer 3.4s linear infinite, lyric-word-rise .52s cubic-bezier(.16, 1, .3, 1) both;
+  animation-delay: calc(var(--word-delay, 0ms) * -0.01), var(--word-delay, 0ms);
+}
+
+#room .music-card .lyric-current.is-idle .lyric-word.is-lit {
+  background: none;
+  color: #ffe9d6;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  animation: lyric-word-rise .52s cubic-bezier(.16, 1, .3, 1) both;
+}
+
+@keyframes lyric-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 240% 50%; }
+}
+
+@keyframes lyric-word-rise {
+  0% { opacity: 0; transform: translateY(.26em) scale(.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (forced-colors: active) {
+  #room .music-card .lyric-current .lyric-word.is-lit {
+    background: none;
+    color: Highlight;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
 }
 
 /* Keep the lyric stage calm: decorative stars fade further into the glass. */
@@ -458,8 +548,12 @@ dialog.playlist-dialog .noel-playlist-all:focus-visible {
 /* ---------- Responsive internals (container = .music-card) ---------------- */
 @container music-card (max-height: 22.5rem) {
   #room .music-card .music-identity .mp-now-label,
-  #room .music-card .lyric-neighbor {
+  #room .music-card .lyric-neighbor,
+  #room .music-card .room-track-picker label {
     display: none;
+  }
+  #room .music-card .room-track-picker {
+    margin-top: 0;
   }
   #room .music-card .music-identity,
   #room .music-card .music-identity.has-cover-error {
@@ -1347,6 +1441,7 @@ html[data-motion="reduce"] #room .music-card .mp-playlist-button,
 html[data-motion="reduce"] #room .music-card .play-button,
 html[data-motion="reduce"] #room .music-card .music-options-button,
 html[data-motion="reduce"] #room .music-card .music-seek,
+html[data-motion="reduce"] #room .music-card .room-track-picker select,
 html[data-motion="reduce"] #room .music-card .lyric-word,
 html[data-motion="reduce"] dialog.playlist-dialog,
 html[data-motion="reduce"] dialog.playlist-dialog[open],
@@ -1359,10 +1454,11 @@ html[data-motion="reduce"] dialog.music-settings-dialog * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.playlist-dialog[open],
-  dialog.music-settings-dialog[open],
-  #room .music-card .mp-now-dot,
-  #room .music-card .lyric-word {
+  html:not([data-motion="full"]) dialog.playlist-dialog[open],
+  html:not([data-motion="full"]) dialog.music-settings-dialog[open],
+  html:not([data-motion="full"]) #room .music-card .mp-now-dot,
+  html:not([data-motion="full"]) #room .music-card .room-track-picker select,
+  html:not([data-motion="full"]) #room .music-card .lyric-word {
     animation: none !important;
     transition: none !important;
   }

@@ -95,11 +95,10 @@ winter-keepsakes{position:absolute;inset:0;pointer-events:none;z-index:2}
 :is(.pill-button,.winter-launch,.winter-panel button,.decor-choice,.decor-preset,.winter-check):is(:hover,:focus-visible,:focus-within){border-color:#e8c680;box-shadow:inset 0 0 12px #ffd28d24,0 0 9px #ffeabc12}
 #audio-volume,.winter-panel input[type=range]{accent-color:#e7c582;background:repeating-linear-gradient(90deg,#ffd78488 0 2px,transparent 2px 6px) center/100% 10px no-repeat}
 .tree-gift.is-opened .gift-badge{background:#ffe3a2;color:#62391b;box-shadow:0 0 10px #ffc452a8}
-.untying .tree-gift-art{animation:shake-box .16s ease-in-out}
+.untying .gift-rig{animation:shake-box .16s ease-in-out}
 .untying .gift-bow{transform-origin:center;transform-box:fill-box;animation:untie .16s .1s both}
-.untying :is(.gift-top,.gift-side-top,.gift-ribbon-top){animation:lift-lid .27s .19s both;transform-origin:8px 17px}
 .gift-shower{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#fff,#ffe38688 36%,transparent 70%);animation:burst-in .27s .24s both}
-.gift-shower i{position:absolute;font-style:normal;color:var(--gift-lid);animation:release .26s .25s both}
+.gift-shower i{position:absolute;font-style:normal;color:var(--gift-lid-color);animation:release .26s .25s both}
 #tree-gift-art-5 .gift-shower{background:conic-gradient(#ff8a8a,#ffecad,#a6ffd9,#bfc5ff,#ff8a8a);border-radius:50%;filter:blur(2px)}
 @keyframes shake-box{30%{rotate:12deg}70%{rotate:-14deg}}
 @keyframes untie{to{transform:scaleX(1.8) translateY(-8px);opacity:0}}

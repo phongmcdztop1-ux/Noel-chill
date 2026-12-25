@@ -8,7 +8,7 @@ mod tracks;
 mod wishes;
 
 pub use lyrics::{format_time, Lyric, LYRICS, LYRIC_OFFSET};
-pub use music::{MusicConfig, MUSIC_CONFIG};
+pub use music::{MusicConfig, BUNDLED_TRACKS, MUSIC_CONFIG};
 pub use parsing::{audio_filename, newly_complete, parse_opened};
 pub use story::INTRO_STORY;
 pub use tracks::{NoelTrack, NOEL_TRACKS};

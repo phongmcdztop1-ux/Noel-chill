@@ -16,7 +16,7 @@ pub fn svg_defs() -> Html {
                 </symbol>
                 <symbol id="gift" viewBox="0 0 60 66">
                     <path d="M6 29h48v31a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z" fill="var(--gift-color,#b3323f)"/>
-                    <path d="M3 24a3 3 0 0 1 3-3h48a3 3 0 0 1 3 3v9H3Z" fill="var(--gift-lid,#d34b55)"/>
+                    <path d="M3 24a3 3 0 0 1 3-3h48a3 3 0 0 1 3 3v9H3Z" fill="var(--gift-lid-color,#d34b55)"/>
                     <path d="M26 21h9v43h-9Z" fill="#f5d6a0"/>
                     <path d="M30 21C2 22 12-5 26 11l4 10Zm0 0C58 22 49-5 35 11l-5 10Z" fill="none" stroke="#f5d6a0" stroke-width="5"/>
                     <path d="M8 36h15v24H8Z" fill="#fff" opacity=".07"/>

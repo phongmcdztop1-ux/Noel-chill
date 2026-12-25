@@ -112,17 +112,25 @@ pub fn document_hidden() -> bool {
         .is_some_and(|d| d.hidden())
 }
 pub fn focus_id(id: &str) {
-    if let Some(el) = window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.get_element_by_id(id))
+    let Some(document) = window().and_then(|w| w.document()) else {
+        return;
+    };
+    // The kinetic film focuses its skip control when the stage mounts. The
+    // intro region effect runs after it on some loads, so never steal that
+    // focus back to the section.
+    if id == "intro"
+        && document
+            .active_element()
+            .is_some_and(|el| el.id() == "khe-uoc-skip")
+    {
+        return;
+    }
+    if let Some(el) = document
+        .get_element_by_id(id)
         .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
     {
         let _ = el.focus();
     }
-}
-
-pub fn text_reveal_duration(text: &str) -> u32 {
-    (glyph_count(text).saturating_sub(1) * 17).min(720) as u32 + 510
 }
 
 fn glyph_count(text: &str) -> usize {

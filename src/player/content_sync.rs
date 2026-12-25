@@ -1,4 +1,4 @@
-use super::context::PlayerContext;
+use super::{context::PlayerContext, track};
 use crate::{lyrics, model::MUSIC_CONFIG};
 use std::rc::Rc;
 use web_sys::{HtmlAudioElement, Url};
@@ -13,13 +13,14 @@ pub(super) fn use_content_sync(ctx: PlayerContext) {
         ctx.content.lyric_offset,
     );
     use_effect_with(deps, move |_| {
-        ctx.state.custom.set(false);
-        if let Some(audio) = ctx.audio_ref.cast::<HtmlAudioElement>() {
+        let audio = ctx.audio_ref.cast::<HtmlAudioElement>();
+        let first = *ctx.state.first_content_effect.borrow();
+        *ctx.state.first_content_effect.borrow_mut() = false;
+
+        if let Some(audio) = &audio {
             // Returning from the garden remounts the player: a local file may
             // still be playing from its blob URL. Keep it going on that first
             // run only; later content edits (settings, another file) replace it.
-            let first = *ctx.state.first_content_effect.borrow();
-            *ctx.state.first_content_effect.borrow_mut() = false;
             let current_src = audio.get_attribute("src").unwrap_or_default();
             if first
                 && current_src.starts_with("blob:")
@@ -27,6 +28,7 @@ pub(super) fn use_content_sync(ctx: PlayerContext) {
                 && audio.error().is_none()
             {
                 ctx.state.custom.set(true);
+                ctx.state.track.set(0);
                 ctx.state.name.set(
                     audio
                         .get_attribute("data-local-name")
@@ -37,6 +39,30 @@ pub(super) fn use_content_sync(ctx: PlayerContext) {
                 ctx.state.offset.set(0.0);
                 return;
             }
+
+            // The room can be remounted when coming back from the garden while
+            // the bundled second track is still playing. Restore that choice
+            // instead of snapping back to the default song.
+            if first {
+                let saved = track::saved_track();
+                if let Some(track_info) = crate::model::BUNDLED_TRACKS.get(saved) {
+                    if saved > 0 {
+                        if current_src == track_info.src {
+                            track::show_track(&ctx, saved);
+                            return;
+                        }
+                        track::apply_track(&ctx, saved, track::Autoplay::StayPaused);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Default configured track (or the user edited content settings).
+        track::remember_track(0);
+        ctx.state.track.set(0);
+        ctx.state.custom.set(false);
+        if let Some(audio) = &audio {
             if audio.get_attribute("src").as_deref() != Some(ctx.content.music_src.as_str()) {
                 let _ = audio.pause();
                 audio.set_src(&ctx.content.music_src);

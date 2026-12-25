@@ -1,0 +1,601 @@
+/* ==========================================================================
+   Phim chữ động "Khế ước" — phần mở đầu mới của Noël.
+   Nạp sau story.css để bố cục phim không phụ thuộc các khối chuyện cũ.
+   ========================================================================== */
+
+#intro.scene-intro.has-film,
+#intro.scene-intro[data-chapter="film"] {
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 36%, #1d454b 0%, #0f2b35 44%, #071722 100%);
+}
+
+#intro.has-film .site-header,
+#intro.has-film .intro-footer {
+  position: relative;
+  z-index: 6;
+}
+
+#intro .khe-uoc-film {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: #fff2d8;
+  isolation: isolate;
+}
+
+#intro .khe-uoc-stage {
+  --khe-a: #f6c879;
+  --khe-b: #fff7e3;
+  --khe-c: #ffc6dc;
+  --khe-glow: rgba(255, 214, 150, .34);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: clamp(4px, 1.2dvh, 12px);
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding:
+    clamp(10px, 2dvh, 24px)
+    max(clamp(16px, 4vw, 56px), env(safe-area-inset-right))
+    max(clamp(8px, 1.6dvh, 16px), env(safe-area-inset-bottom))
+    max(clamp(16px, 4vw, 56px), env(safe-area-inset-left));
+  overflow: hidden;
+  text-align: center;
+  isolation: isolate;
+}
+
+#intro .khe-uoc-stage[data-accent="rose"] {
+  --khe-a: #ffc0d6;
+  --khe-b: #fff2f7;
+  --khe-c: #f6c879;
+  --khe-glow: rgba(255, 170, 203, .34);
+}
+
+#intro .khe-uoc-stage[data-accent="mint"] {
+  --khe-a: #8ce9d5;
+  --khe-b: #f3fff9;
+  --khe-c: #f6c879;
+  --khe-glow: rgba(140, 233, 213, .32);
+}
+
+#intro .khe-uoc-stage[data-accent="cream"] {
+  --khe-a: #f3dfb4;
+  --khe-b: #fffaf0;
+  --khe-c: #ffd0e0;
+  --khe-glow: rgba(255, 232, 196, .3);
+}
+
+#intro .khe-uoc-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 54%, rgba(255, 224, 173, .12), transparent 66%),
+    radial-gradient(ellipse 55% 42% at 14% 20%, rgba(140, 233, 213, .13), transparent 72%),
+    radial-gradient(ellipse 55% 45% at 88% 78%, rgba(255, 160, 197, .11), transparent 72%),
+    linear-gradient(180deg, rgba(7, 19, 30, .08), rgba(4, 13, 22, .5));
+  pointer-events: none;
+}
+
+#intro .khe-uoc-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#intro .khe-uoc-aura {
+  position: absolute;
+  z-index: -1;
+  display: block;
+  width: min(70vw, 620px);
+  aspect-ratio: 1.7;
+  border-radius: 50%;
+  filter: blur(42px);
+  opacity: .42;
+  pointer-events: none;
+  animation: khe-uoc-aura-drift 10s ease-in-out infinite alternate;
+}
+
+#intro .khe-uoc-aura-one {
+  top: 6%;
+  left: -10%;
+  background: radial-gradient(ellipse at 50% 50%, #7fe0cf66, transparent 68%);
+}
+
+#intro .khe-uoc-aura-two {
+  right: -12%;
+  bottom: 4%;
+  background: radial-gradient(ellipse at 50% 50%, #ffb3cf59, transparent 68%);
+  animation-delay: -4s;
+  animation-duration: 12s;
+}
+
+#intro .khe-uoc-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .22;
+  background-image:
+    radial-gradient(circle at 20% 30%, #ffffff38 0 1px, transparent 1.5px),
+    radial-gradient(circle at 72% 62%, #ffe3b538 0 1px, transparent 1.5px);
+  background-size: 46px 44px, 62px 58px;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* ---------- Đầu phim ------------------------------------------------------ */
+#intro .khe-uoc-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, .7dvh, 7px);
+  max-width: 100%;
+  min-width: 0;
+}
+
+#intro .khe-uoc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  margin: 0;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .22em;
+  color: #f4d8a0;
+}
+
+#intro .khe-uoc-kicker b {
+  font-weight: 700;
+}
+
+#intro .khe-uoc-kicker i {
+  display: block;
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f4d8a0);
+}
+
+#intro .khe-uoc-kicker i:last-child {
+  background: linear-gradient(90deg, #f4d8a0, transparent);
+}
+
+#intro .khe-uoc-title {
+  margin: 0;
+  font-family: var(--lyric-script, "Dancing Script", var(--script, "Pattaya"), cursive);
+  font-size: clamp(2.4rem, min(7vw, 9.2dvh), 5.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  color: #ffe8b5;
+  text-wrap: balance;
+}
+
+#intro .khe-uoc-title span {
+  display: inline-block;
+  padding-inline: .08em .12em;
+  color: transparent;
+  background: linear-gradient(102deg, #f6c879 0%, #fff8e8 30%, #ffd0e2 58%, #f6c879 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255, 211, 143, .35));
+  animation: khe-uoc-title-shimmer 5.2s linear infinite;
+}
+
+#intro .khe-uoc-sub {
+  margin: 0;
+  font-size: .82rem;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .04em;
+  color: #d6e4dc;
+}
+
+/* ---------- Dải chữ trên đường cong ------------------------------------- */
+#intro .khe-uoc-marquee {
+  position: absolute;
+  top: 51%;
+  left: -6%;
+  z-index: 0;
+  width: 112%;
+  height: clamp(44px, 10dvh, 96px);
+  transform: translateY(-50%) rotate(-2.2deg);
+  opacity: .34;
+  pointer-events: none;
+  animation: khe-uoc-ribbon-drift 9s ease-in-out infinite alternate;
+}
+
+#intro .khe-uoc-ribbon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+#intro .khe-uoc-ribbon path {
+  stroke: none;
+}
+
+#intro .khe-uoc-ribbon text {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .26em;
+  fill: #ffd9e6;
+}
+
+/* ---------- Lời phim ----------------------------------------------------- */
+#intro .khe-uoc-lyrics {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(2px, .9dvh, 10px);
+  width: min(100%, 1160px);
+  min-width: 0;
+  min-height: 0;
+  padding-inline: clamp(0px, 1vw, 12px);
+}
+
+#intro .khe-uoc-line {
+  display: block;
+  align-self: center;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding-block: .08em .12em;
+  font-family: var(--display-sparkle, "Playfair Display", "Be Vietnam Pro", Georgia, serif);
+  font-size: clamp(1.55rem, min(5vw, 7.4dvh), 4.5rem);
+  font-weight: 700;
+  line-height: 1.34;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  filter: drop-shadow(0 0 20px var(--khe-glow));
+}
+
+#intro .khe-uoc-line:empty {
+  min-height: 1.34em;
+}
+
+#intro .khe-uoc-word {
+  display: inline-block;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#intro .khe-uoc-char {
+  display: inline-block;
+  min-width: 0;
+  color: var(--khe-b);
+  background: linear-gradient(112deg, var(--khe-a) 0%, var(--khe-b) 38%, var(--khe-c) 72%, var(--khe-a) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  will-change: transform, opacity, filter;
+  animation:
+    khe-uoc-char-in .72s cubic-bezier(.16, 1, .3, 1) both,
+    khe-uoc-char-shimmer 3.4s linear calc(var(--ci, 0) * 26ms + .55s) infinite;
+  animation-delay: calc(var(--ci, 0) * 26ms), calc(var(--ci, 0) * 26ms + .55s);
+}
+
+#intro .khe-uoc-ghost {
+  max-width: 100%;
+  margin: 0;
+  padding-inline: 8px;
+  font-family: var(--display-sparkle, "Playfair Display", Georgia, serif);
+  font-size: clamp(.78rem, 1.6vw + .35rem, 1.05rem);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .01em;
+  color: #d8cfd5;
+  opacity: .46;
+  text-wrap: balance;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+#intro .khe-uoc-ghost:empty {
+  visibility: hidden;
+}
+
+#intro .khe-uoc-prev {
+  align-self: end;
+  opacity: .34;
+}
+
+#intro .khe-uoc-next {
+  align-self: start;
+  color: #f7e7d0;
+  opacity: .68;
+}
+
+/* ---------- Điều khiển --------------------------------------------------- */
+#intro .khe-uoc-controls {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(10px, 2.2vw, 22px);
+  width: min(100%, 900px);
+  min-width: 0;
+}
+
+#intro .khe-uoc-meter {
+  position: relative;
+  height: 4px;
+  min-width: 30px;
+  border-radius: 999px;
+  background: rgba(255, 244, 222, .18);
+  overflow: hidden;
+}
+
+#intro .khe-uoc-meter span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6c879, #fff3d6 52%, #ffbfd6);
+  box-shadow: 0 0 14px rgba(255, 205, 150, .55);
+}
+
+#intro .khe-uoc-count {
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  color: #f3dfbd;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#intro .khe-uoc-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 224, 180, .52);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(255, 239, 210, .16), rgba(255, 222, 178, .06));
+  color: #fff4df;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(2, 10, 18, .28);
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s ease, background-color .2s ease;
+}
+
+#intro .khe-uoc-skip span {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+#intro .khe-uoc-skip:hover {
+  transform: translateY(-1px);
+  border-color: #ffe2b3;
+  background-color: rgba(255, 228, 190, .14);
+}
+
+#intro .khe-uoc-skip:active {
+  transform: translateY(0) scale(.98);
+}
+
+#intro .khe-uoc-skip:focus-visible {
+  outline: 3px solid #ffd98f;
+  outline-offset: 3px;
+}
+
+/* ---------- Keyframes ---------------------------------------------------- */
+@keyframes khe-uoc-char-in {
+  0% {
+    opacity: 0;
+    transform: translateY(.62em) rotate(2.2deg) scale(.94);
+    filter: blur(9px);
+    clip-path: inset(0 0 1.05em 0);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+    filter: blur(0);
+    clip-path: inset(-.16em -.06em -.18em -.06em);
+  }
+}
+
+@keyframes khe-uoc-char-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+@keyframes khe-uoc-title-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+@keyframes khe-uoc-aura-drift {
+  0% { transform: translate3d(-2%, -1%, 0) scale(.96); opacity: .32; }
+  100% { transform: translate3d(3%, 2%, 0) scale(1.06); opacity: .5; }
+}
+
+@keyframes khe-uoc-ribbon-drift {
+  0% { transform: translate3d(-1.4%, -50%, 0) rotate(-2.2deg); }
+  100% { transform: translate3d(1.4%, -50%, 0) rotate(-1.4deg); }
+}
+
+/* ---------- Màn hình thấp / hẹp ----------------------------------------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  #intro .khe-uoc-stage {
+    gap: 2px;
+    padding-top: 4px;
+    padding-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  #intro .khe-uoc-sub {
+    display: none;
+  }
+  #intro .khe-uoc-title {
+    font-size: clamp(1.8rem, 9dvh, 2.6rem);
+  }
+  #intro .khe-uoc-line {
+    font-size: clamp(1.18rem, 6.6dvh, 2rem);
+    line-height: 1.26;
+  }
+  #intro .khe-uoc-ghost {
+    display: none;
+  }
+  #intro .khe-uoc-lyrics {
+    grid-template-rows: minmax(0, 1fr);
+    align-content: center;
+  }
+  #intro .khe-uoc-skip {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+  #intro .khe-uoc-marquee {
+    display: none;
+  }
+}
+
+@media (max-height: 420px) {
+  #intro .khe-uoc-kicker {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  #intro .khe-uoc-stage {
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+  #intro .khe-uoc-line {
+    font-size: clamp(1.42rem, 7.2vw, 1.85rem);
+  }
+  #intro .khe-uoc-controls {
+    gap: 8px;
+  }
+  #intro .khe-uoc-skip {
+    padding-inline: 13px;
+    font-size: .78rem;
+  }
+}
+
+/* ---------- Giảm chuyển động -------------------------------------------- */
+html[data-motion="reduce"] #intro .khe-uoc-canvas,
+html[data-motion="reduce"] #intro .khe-uoc-aura,
+html[data-motion="reduce"] #intro .khe-uoc-marquee {
+  display: none;
+}
+
+html[data-motion="reduce"] #intro .khe-uoc-char,
+html[data-motion="reduce"] #intro .khe-uoc-title span,
+html[data-motion="reduce"] #intro .khe-uoc-aura,
+html[data-motion="reduce"] #intro .khe-uoc-marquee,
+html[data-motion="reduce"] #intro .khe-uoc-line,
+html[data-motion="reduce"] #intro .khe-uoc-skip {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion="reduce"] #intro .khe-uoc-char {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: none;
+}
+
+html[data-motion="reduce"] #intro .khe-uoc-line {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) #intro .khe-uoc-canvas,
+  html:not([data-motion="full"]) #intro .khe-uoc-aura,
+  html:not([data-motion="full"]) #intro .khe-uoc-marquee {
+    display: none;
+  }
+  html:not([data-motion="full"]) #intro .khe-uoc-char,
+  html:not([data-motion="full"]) #intro .khe-uoc-title span,
+  html:not([data-motion="full"]) #intro .khe-uoc-line,
+  html:not([data-motion="full"]) #intro .khe-uoc-skip {
+    animation: none !important;
+    transition: none !important;
+  }
+  html:not([data-motion="full"]) #intro .khe-uoc-char {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    clip-path: none;
+  }
+}
+
+/* ---------- Tương phản cao / chế độ màu cưỡng bức ----------------------- */
+@media (prefers-contrast: more) {
+  #intro .khe-uoc-char {
+    background: none;
+    -webkit-text-fill-color: #fffdf5;
+    color: #fffdf5;
+  }
+  #intro .khe-uoc-title span {
+    background: none;
+    -webkit-text-fill-color: #ffe4ad;
+    color: #ffe4ad;
+    filter: none;
+  }
+  #intro .khe-uoc-ghost {
+    opacity: .85;
+  }
+  #intro .khe-uoc-skip {
+    border-width: 2px;
+  }
+}
+
+@media (forced-colors: active) {
+  #intro .khe-uoc-char,
+  #intro .khe-uoc-title span {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+  #intro .khe-uoc-skip {
+    border: 2px solid ButtonText;
+    color: ButtonText;
+    background: ButtonFace;
+  }
+}

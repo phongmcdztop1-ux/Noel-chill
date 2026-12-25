@@ -29,7 +29,10 @@ async function reloadRoom() {
 async function openEditor() {
   await api.click('#decor-room-open');
   await api.until('document.getElementById("room-decor-dialog")?.open === true', 6000);
-  await delay(140);
+  // Measure the settled dialog, not a mid-entrance transform that is briefly
+  // scaled/translated beyond the viewport.
+  await api.eval(`(async () => { const d = document.getElementById('room-decor-dialog'); await Promise.all(d.getAnimations({ subtree: false }).map(a => a.finished.catch(() => {}))); })()`);
+  await delay(80);
 }
 
 async function check(name, expression, timeout = 8000) {

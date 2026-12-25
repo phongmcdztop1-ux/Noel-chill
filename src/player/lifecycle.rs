@@ -1,4 +1,4 @@
-use super::{audio::a_add, context::PlayerContext};
+use super::{audio::a_add, context::PlayerContext, track};
 use crate::util;
 use gloo_timers::callback::Interval;
 use wasm_bindgen::{closure::Closure, JsCast};
@@ -152,6 +152,7 @@ pub(super) fn use_audio_lifecycle(ctx: PlayerContext) {
                 }
             }
             if !keep {
+                track::forget();
                 if let Some(url) = ctx.state.object_url.borrow_mut().take() {
                     let _ = Url::revoke_object_url(&url);
                 }

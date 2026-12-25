@@ -146,9 +146,9 @@ export async function launch() {
       else if (m.method === 'Browser.downloadProgress') { const item = downloads.find(d => d.guid === m.params.guid); if (item) Object.assign(item, m.params); }
       else if (m.method === 'Page.frameNavigated' && !m.params.frame.parentId) navigation++;
     };
-    const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const send = (method, params = {}, timeout = cdpTimeout) => new Promise((resolve, reject) => {
       const n = ++id;
-      const timer = setTimeout(() => { pending.delete(n); reject(Error(`CDP timeout: ${method}`)); }, cdpTimeout);
+      const timer = setTimeout(() => { pending.delete(n); const label = method === 'Runtime.evaluate' ? `Runtime.evaluate(` + String(params.expression ?? '').replace(/\\s+/g, ' ').slice(0, 140) + ')' : method; reject(Error(`CDP timeout: ${label}`)); }, timeout);
       pending.set(n, { resolve, reject, timer });
       ws.send(JSON.stringify({ id: n, method, params }));
     });
@@ -168,7 +168,19 @@ export async function launch() {
       async keyup(key, code = key, keyCode = 0) { await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode }); },
       async fill(selector, text) { await api.run(s => { const el = document.querySelector(s); el.focus(); el.select(); }, selector); await send('Input.insertText', { text }); await delay(60); },
       async file(selector, path) { const { root } = await send('DOM.getDocument'); const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector }); await send('DOM.setFileInputFiles', { nodeId, files: [path] }); await delay(180); },
-      async shot(path) { await api.eval('document.fonts.ready'); const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); writeFileSync(path, Buffer.from(data, 'base64')); },
+      async shot(path) {
+        await api.eval('document.fonts.ready');
+        // Headless captureScreenshot can stall while media is playing; pause the main song
+        // for the capture and resume it afterwards so playback assertions still hold.
+        const resume = await api.eval(`(() => { const a = document.getElementById('audio'); if (a && !a.paused) { a.pause(); return true; } return false; })()`);
+        try {
+          // A full-motion room can take well over 20 s to rasterize on a busy GPU.
+          const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true }, 60000);
+          writeFileSync(path, Buffer.from(data, 'base64'));
+        } finally {
+          if (resume) { try { await api.eval(`(async () => { const a = document.getElementById('audio'); if (a) { try { await a.play(); } catch {} } })()`); } catch {} }
+        }
+      },
       async close() { for (const p of pending.values()) clearTimeout(p.timer); const graceful = ws.readyState === WebSocket.OPEN; if (graceful) ws.send(JSON.stringify({ id: ++id, method: 'Browser.close' })); ws.close(); await stop(graceful); }
     };
     try { await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Performance.enable'].map(s => send(s))); }

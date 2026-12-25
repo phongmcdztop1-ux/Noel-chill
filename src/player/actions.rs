@@ -1,5 +1,6 @@
 use super::{
-    context::PlayerContext, library, lyrics_actions, playlist_actions, settings_actions, transport,
+    context::PlayerContext, library, lyrics_actions, playlist_actions, settings_actions, track,
+    transport,
 };
 use web_sys::{Event, InputEvent};
 use yew::prelude::*;
@@ -23,6 +24,7 @@ pub(super) struct PlayerActions {
     pub settings_closed: Callback<Event>,
     pub open_playlist: Callback<MouseEvent>,
     pub play_radio: Callback<usize>,
+    pub track_change: Callback<Event>,
 }
 
 pub(super) fn player_actions(ctx: &PlayerContext) -> PlayerActions {
@@ -45,5 +47,6 @@ pub(super) fn player_actions(ctx: &PlayerContext) -> PlayerActions {
         settings_closed: settings_actions::settings_closed(),
         open_playlist: playlist_actions::open_playlist(ctx),
         play_radio: playlist_actions::play_radio(ctx),
+        track_change: track::on_change(ctx),
     }
 }

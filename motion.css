@@ -191,12 +191,12 @@ html[data-motion="reduce"] :is(.pill-button, .primary-button, .album-wish, .deco
 [data-lite] .sparkle-burst i { box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  body { animation: none; }
-  .motion-reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
-  .scene::after { animation: none !important; will-change: auto; }
-  .sparkle-burst { display: none; }
-  :is(.pill-button, .primary-button)::after { display: none; animation: none !important; }
-  :is(.music-card, .album-wish, .decor-choice, .decor-preset):is(:hover, :focus-visible) { transform: none; }
-  .tree-gift:hover { translate: none; }
-  :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
+  html:not([data-motion="full"]) body { animation: none; }
+  html:not([data-motion="full"]) .motion-reveal { opacity: 1 !important; animation: none !important; translate: none !important; }
+  html:not([data-motion="full"]) .scene::after { animation: none !important; will-change: auto; }
+  html:not([data-motion="full"]) .sparkle-burst { display: none; }
+  html:not([data-motion="full"]) :is(.pill-button, .primary-button)::after { display: none; animation: none !important; }
+  html:not([data-motion="full"]) :is(.music-card, .album-wish, .decor-choice, .decor-preset):is(:hover, :focus-visible) { transform: none; }
+  html:not([data-motion="full"]) .tree-gift:hover { translate: none; }
+  html:not([data-motion="full"]) :is(.pill-button, .primary-button, .album-wish, .decor-choice, .decor-preset, .tree-gift, .decor-next, .decor-back):active { scale: 1; }
 }

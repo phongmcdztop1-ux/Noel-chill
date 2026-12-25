@@ -8,6 +8,7 @@
 // No npm packages: Chrome DevTools Protocol through tests/cdp.mjs (Node 22+).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launch, delay } from './cdp.mjs';
+import { finishStory } from './story.mjs';
 
 const base = process.env.NOEL_URL || 'http://127.0.0.1:8081/';
 const outDir = 'artifacts';
@@ -554,36 +555,11 @@ async function roomRegions() {
   })()`);
 }
 
-// Advance the opening story until the hold-to-open gift appears. The story is
-// driven with real Enter presses; a studio preview that opens mid-story is closed.
-async function advanceToGift(maxPresses = 70) {
-  for (let i = 0; i < maxPresses; i++) {
-    const state = await api.eval(`({
-      gift: !!document.getElementById('open-gift'),
-      intro: !!document.getElementById('intro'),
-      decor: !!document.getElementById('decor-dialog')?.open,
-      room: !!document.getElementById('room'),
-    })`);
-    if (state.gift || state.room) return state;
-    if (state.decor) {
-      const clicked = await api.eval(`(() => {
-        const btn = document.getElementById('decor-close');
-        if (btn && !btn.disabled) { btn.click(); return true; }
-        return false;
-      })()`);
-      if (!clicked) await api.key('Escape', 'Escape', 27);
-      await delay(220);
-      continue;
-    }
-    if (state.intro) {
-      await api.eval(`document.getElementById('intro')?.focus(); void 0`);
-      await api.key('Enter', 'Enter', 13);
-      await delay(120);
-    } else {
-      await delay(140);
-    }
-  }
-  throw Error('open-gift did not appear after advancing the story');
+// Skip the opening kinetic film and wait until the hold-to-open gift appears.
+async function advanceToGift() {
+  const state = await finishStory(api);
+  if (state.gift || state.room) return state;
+  throw Error('open-gift did not appear after the opening film');
 }
 
 async function run() {
@@ -591,7 +567,9 @@ async function run() {
 
   api = await launch();
   await api.viewport(1440, 900, false);
-  await api.goto(base);
+  // Freeze the film clock at 0 during the long audit so it cannot complete
+  // halfway through a layout pass; skipping still emits noel:film-done.
+  await api.goto(base + '?film_t=0');
   const ready = await check('Page boots (appReady) without leaving the recovery screen', async () => {
     await api.until('document.readyState !== "loading" && document.documentElement.dataset.appReady === "true"', 30000);
     const state = await api.eval(`({
@@ -875,7 +853,7 @@ async function run() {
         name: animation.animationName || animation.transitionProperty || 'animation',
         target: animation.effect?.target ? (animation.effect.target.id || String(animation.effect.target.className).slice(0, 30) || animation.effect.target.tagName) : '',
       }));
-      const samples = ['.tiny-motion', '.sparkle-field span', '.scene', '#intro', '.story-line'].map(selector => {
+      const samples = ['.tiny-motion', '.sparkle-field span', '.scene', '#intro', '.khe-uoc-line', '.khe-uoc-word'].map(selector => {
         const el = document.querySelector(selector);
         if (!el) return null;
         const cs = getComputedStyle(el);
