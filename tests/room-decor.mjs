@@ -65,12 +65,35 @@ try {
   await check('Live decor layer stays behind room content and ignores pointers', `(() => { const live = document.getElementById('room-decor-live'); if (!live) return false; const s = getComputedStyle(live); const z = Number(s.zIndex); const content = document.querySelector('.room-content') || document.querySelector('.room-heading'); const cz = content ? Number(getComputedStyle(content).zIndex) : NaN; return (s.pointerEvents === 'none' || Number(s.opacity) === 0) && (s.zIndex === 'auto' || Number.isNaN(z) || Number.isNaN(cz) || z <= cz); })()`);
 
   await openEditor();
-  await check('Decorator opens as a modal dialog with 220 models and 5 category filters', dec(`d.dialog.open && d.dialog.dataset.ready === '1' && d.querySelectorAll('.room-decor-model').length === 220 && d.querySelectorAll('.room-decor-cat').length === 6 && document.getElementById('room-decor-model-count').textContent.includes('220') && document.getElementById('room-decor-catalog-grid').querySelectorAll('svg').length === 220`));
+  await check('Decorator opens with 220 models, all, recent and five categories', dec(`d.dialog.open && d.dialog.dataset.ready === '1' && d.querySelectorAll('.room-decor-model').length === 220 && d.querySelectorAll('.room-decor-cat').length === 7 && ['all','recent','furniture','lighting','textiles','decor','festive'].every(id => d.chips.some(c => c.dataset.category === id)) && d.countEl.textContent.includes('220') && d.gridEl.querySelectorAll('svg').length === 220`));
   await check('Catalog model cards are real 44px+ buttons with names and inline SVG art', dec(`(() => { const b = [...d.querySelectorAll('.room-decor-model')]; const sizes = b.map(x => x.getBoundingClientRect()); return b.every((x, i) => x.tagName === 'BUTTON' && x.querySelector('svg') && x.querySelector('.room-decor-model-name').textContent.trim().length >= 2 && sizes[i].width >= 44 && sizes[i].height >= 44) && new Set(b.map(x => x.dataset.modelId)).size === 220; })()`));
   await check('Catalog has no interactive or external content inside its SVG art', dec(`(() => { const svgs = [...d.querySelectorAll('.room-decor-model svg')]; return svgs.every(s => !s.querySelector('script,foreignObject,image,a[href],use[href^="http"]') && ![...s.querySelectorAll('*')].some(n => [...n.attributes].some(a => /^on/i.test(a.name) || /^https?:/i.test(a.value) && a.name !== 'xmlns'))); })()`));
   await api.shot(`${out}/room-decor-desktop.png`);
 
   // Filtering and search
+  const recentSelector = '.room-decor-cat[data-category="recent"]';
+  const search = '#room-decor-search';
+  const visibleIds = `[...d.gridEl.querySelectorAll('.room-decor-model:not([hidden])')].map(b => b.dataset.modelId)`;
+  const lamp = 'lighting-table-moon', pine = 'festive-mini-pine';
+  await api.click(recentSelector);
+  await check('Empty recent category shows how to use it', dec(`!d.emptyEl.hidden && d.emptyEl.textContent.includes('Tất cả') && !${visibleIds}.length`));
+  await api.click('.room-decor-cat[data-category="all"]');
+  for (const [query, id] of [['  ĐÈN  mặt  TRĂNG  '.normalize('NFD'), lamp], ['mini   cay thong', pine]]) {
+    await api.fill(search, query);
+    await check(`Vietnamese search selects only ${id}`, dec(`${visibleIds}.join() === '${id}' && d.countEl.textContent === '1 / 220 mẫu'`));
+    await api.click(`.room-decor-model[data-model-id="${id}"]`);
+  }
+  await api.click(recentSelector);
+  await check('Recent respects the active query', dec(`${visibleIds}.join() === '${pine}' && d.searchEl.value === 'mini   cay thong'`));
+  await api.fill(search, ' ');
+  await check('Recent starts with the last item used', dec(`${visibleIds}.join() === '${pine},${lamp}'`));
+  await api.click(`.room-decor-model[data-model-id="${lamp}"]`);
+  await check('Reusing a model moves it to the front without losing focus or duplicating cards', dec(`${visibleIds}.join() === '${lamp},${pine}' && document.activeElement === d.gridEl.firstElementChild && d.draft.length === 3 && d.modelButtons.size === 220`));
+  await api.fill(search, 'private-query-check-482');
+  await api.click('#room-decor-close');
+  await check('Closing drops the query and the unsaved draft without writing browser storage', dec(`!d.searchEl.value && !d.draft.length && !localStorage.getItem('${KEY}') && !JSON.stringify([localStorage,sessionStorage]).includes('private-query-check-482')`));
+  await openEditor();
+  await check('Catalog returns to original DOM order and keeps recent IDs in memory', dec(`d.category === 'all' && d.recent.join() === '${lamp},${pine}' && ${visibleIds}.join() === [...d.byId.keys()].join()`));
   await api.click('.room-decor-cat[data-category="festive"]');
   await check('Category chip filters to 44 festive models', dec(`(() => { const vis = [...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden); return vis.length === 44 && vis.every(x => d.byId.get(x.dataset.modelId).category === 'festive') && d.querySelector('.room-decor-cat[data-category="festive"]').getAttribute('aria-pressed') === 'true' && document.getElementById('room-decor-model-count').textContent.includes('44 / 220'); })()`));
   await api.eval(`(() => { const s = document.getElementById('room-decor-search'); s.value = 'thông'; s.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -178,6 +201,8 @@ try {
 
   // Blocked storage honesty
   await openEditor();
+  await api.click(recentSelector);
+  await check('Reload derives up to eight recent cards from saved v1 items', dec(`${visibleIds}.length === 8 && ${visibleIds}.join() === d.saved.slice(-8).reverse().map(i => i.id).join()`));
   await api.eval(`window.__decorSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === ${JSON.stringify(KEY)}) throw new DOMException('blocked', 'SecurityError'); return window.__decorSetItem.call(this, k, v); };`);
   await api.click('.room-decor-preset[data-preset="festive"]');
   await api.click('#room-decor-save');
@@ -243,6 +268,10 @@ try {
     await api.eval(`document.querySelector('.room-decor-cat[data-category="all"]').click()`);
     await api.click('.room-decor-model:not([hidden])');
     assert.ok(await api.eval(dec(`d.draft.length === 1 && !!d.querySelector('.room-decor-placed-item.is-selected')`)), `add model at ${width}×${height}`);
+    if (width <= 390 || height <= 390) {
+      await api.click(recentSelector);
+      await check(`Recent cards are reachable at ${width}×${height}`, dec(`d.category === 'recent' && ${visibleIds}[0] === d.draft[0].id && d.gridEl.clientHeight >= 44 && d.gridEl.scrollTop === 0`));
+    }
     for (const name of ['cozy', 'festive', 'minimal']) {
       await api.click(`.room-decor-preset[data-preset="${name}"]`);
       const layout = await api.eval(dec(`(() => {

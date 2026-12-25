@@ -135,13 +135,22 @@ export function applyPlacedStyle(el, item, { live = false } = {}) {
   el.style.transform = `translate(-50%, -50%) rotate(${normalizeRotation(item.rotation)}deg) scaleX(${item.flip ? -1 : 1})`;
 }
 
-export function filterModels({ category = 'all', query = '' } = {}) {
-  const needle = normalizeSearch(query);
-  return ROOM_MODELS.filter(model => {
-    if (category && category !== 'all' && model.category !== category) return false;
-    if (!needle) return true;
-    const haystack = normalizeSearch([model.name, model.id, ...(model.tags || [])].join(' '));
-    return haystack.includes(needle);
+// Normalize the static catalog once; never cache user input.
+const searchIndex = new Map(ROOM_MODELS.map(model => [model.id,
+  normalizeSearch([model.name, model.id, ...(model.tags || [])].join(' ')),
+]));
+
+export function recentModelIds(ids) {
+  return [...new Set(ids.filter(id => MODEL_BY_ID.has(id)))].slice(0, 8);
+}
+
+export function filterModels({ category = 'all', query = '', recent = [] } = {}) {
+  const terms = normalizeSearch(query).split(' ').filter(Boolean);
+  const models = category === 'recent' ? recentModelIds(recent).map(id => MODEL_BY_ID.get(id)) : ROOM_MODELS;
+  return models.filter(model => {
+    if (category && category !== 'all' && category !== 'recent' && model.category !== category) return false;
+    const text = searchIndex.get(model.id);
+    return terms.every(term => text.includes(term));
   });
 }
 

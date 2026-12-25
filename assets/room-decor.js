@@ -2,7 +2,7 @@
 import { ROOM_MODELS, ROOM_CATEGORIES } from './room-models.js';
 import {
   DraftHistory, MAX_ITEMS, SCALE_MIN, SCALE_MAX, clamp, normalizeRotation, cloneItems, sanitizeItems,
-  loadSavedItems, saveItems, createPlacedItem, modelFor, applyPlacedStyle, filterModels, createPreset,
+  loadSavedItems, saveItems, createPlacedItem, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
 } from './room-decor-state.js';
 
 const STORAGE_OK_NOTE = 'Bố cục được lưu riêng trên trình duyệt này.';
@@ -41,11 +41,14 @@ const TEMPLATE = `
     <div class="room-decor-main">
       <aside class="room-decor-catalog" aria-label="Danh mục món đồ">
         <label class="room-decor-search-label" for="room-decor-search">Tìm món đồ</label>
-        <input id="room-decor-search" class="room-decor-search" type="search" placeholder="Ví dụ: đèn, thông, thảm…" autocomplete="off" spellcheck="false" />
-        <div class="room-decor-cats" role="group" aria-label="Lọc theo nhóm món đồ"><button type="button" class="room-decor-cat is-active" data-category="all" aria-pressed="true">Tất cả</button></div>
+        <input id="room-decor-search" class="room-decor-search" type="search" placeholder="Thử: đèn bàn, cay thong…" autocomplete="off" spellcheck="false" />
+        <div class="room-decor-cats" role="group" aria-label="Lọc theo nhóm món đồ">
+          <button type="button" class="room-decor-cat is-active" data-category="all" aria-pressed="true">Tất cả</button>
+          <button type="button" class="room-decor-cat" data-category="recent" aria-pressed="false">Đã dùng gần đây</button>
+        </div>
         <p id="room-decor-model-count" class="room-decor-model-count" aria-live="polite"></p>
         <div id="room-decor-catalog-grid" class="room-decor-catalog-grid"></div>
-        <p id="room-decor-catalog-empty" class="room-decor-empty" hidden>Không tìm thấy món đồ phù hợp. Thử từ khóa khác nhé.</p>
+        <p id="room-decor-catalog-empty" class="room-decor-empty" hidden></p>
       </aside>
       <div class="room-decor-stage-wrap">
         <div class="room-decor-canvas" tabindex="0" role="group" aria-label="Khung phòng để đặt món đồ"><div class="room-decor-items"></div></div>
@@ -69,12 +72,14 @@ const TEMPLATE = `
 
 class RoomDecorator extends HTMLElement {
   history = new DraftHistory();
+  recent = []; showingRecent = false;
   saved = []; draft = []; selectedUid = null; built = false; category = 'all'; drag = null; ctrl = null;
   observer = null; liveEl = null; modelButtons = new Map(); byId = new Map(); tools = {}; chips = []; presetBtns = [];
   connectedCallback() {
     this.build();
     liveDecorators.add(this);
     this.saved = loadSavedItems();
+    this.recent = recentModelIds(this.saved.map(item => item.id).reverse());
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
     if (this.searchEl) this.searchEl.value = '';
@@ -201,6 +206,7 @@ class RoomDecorator extends HTMLElement {
     this.history.clear();
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
+    this.catsEl.scrollLeft = 0;
     if (this.searchEl) this.searchEl.value = '';
     this.resetStorageNote(); this.applyFilter(); this.renderAll(); this.setStatus('');
     if (!dialog.open) {
@@ -221,6 +227,7 @@ class RoomDecorator extends HTMLElement {
     if (this.dialog?.open) return; // a queued close event from an older session must not wipe a reopened draft
     this.history.clear();
     this.drag = null; this.selectedUid = null; this.draft = cloneItems(this.saved);
+    this.searchEl.value = '';
     this.renderAll(); // stage mirrors the saved layout again as soon as the dialog closes
     const opener = document.getElementById('decor-room-open');
     if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch { /* ignore */ } }
@@ -262,14 +269,33 @@ class RoomDecorator extends HTMLElement {
 
   /* ---------- Catalog ---------- */
 
+  rememberModel(id) {
+    this.recent = recentModelIds([id, ...this.recent]);
+    if (this.category === 'recent') this.applyFilter();
+  }
   applyFilter() {
     const query = this.searchEl ? this.searchEl.value : '';
-    const list = filterModels({ category: this.category, query });
+    const list = filterModels({ category: this.category, query, recent: this.recent });
+    const recent = this.category === 'recent';
+    // Keep keyboard traversal in the same order as the cards. Reuse SVG nodes.
+    if (recent) {
+      const focused = document.activeElement;
+      const buttons = list.map(model => this.modelButtons.get(model.id));
+      if (buttons.some((btn, i) => this.gridEl.children[i] !== btn)) {
+        this.gridEl.prepend(...buttons);
+        if (buttons.includes(focused)) focused.focus({ preventScroll: true });
+      }
+    } else if (this.showingRecent) {
+      this.gridEl.replaceChildren(...this.modelButtons.values());
+    }
+    this.showingRecent = recent;
+    this.gridEl.hidden = list.length === 0;
     const visible = new Set(list.map(model => model.id));
     for (const [id, btn] of this.modelButtons) {
-      const show = visible.has(id);
-      btn.hidden = !show; btn.style.display = show ? '' : 'none';
+      const hidden = !visible.has(id);
+      if (btn.hidden !== hidden) btn.hidden = hidden;
     }
+    this.gridEl.scrollTop = 0;
     const filtered = this.category !== 'all' || query.trim() !== '';
     if (this.countEl) this.countEl.textContent = filtered ? `${list.length} / ${ROOM_MODELS.length} mẫu` : `${ROOM_MODELS.length} mẫu`;
     for (const chip of this.chips) {
@@ -278,7 +304,10 @@ class RoomDecorator extends HTMLElement {
     }
     if (this.emptyEl) {
       const empty = list.length === 0;
-      this.emptyEl.hidden = !empty; this.emptyEl.style.display = empty ? '' : 'none';
+      this.emptyEl.hidden = !empty;
+      if (empty) this.emptyEl.textContent = recent && !this.recent.length
+        ? 'Chọn món từ Tất cả để dùng lại ở đây.'
+        : 'Không tìm thấy món phù hợp. Thử từ khóa hoặc nhóm khác nhé.';
     }
   }
 
@@ -361,6 +390,7 @@ class RoomDecorator extends HTMLElement {
     if (!item) return;
     this.history.record(this);
     this.draft.push(item); this.selectedUid = item.uid;
+    this.rememberModel(item.id);
     this.renderAll();
     this.setStatus(`Đã thêm ${model.name}. Kéo để đặt hoặc dùng phím mũi tên.`);
   }
@@ -405,6 +435,7 @@ class RoomDecorator extends HTMLElement {
     if (!copy || this.drag) return;
     this.history.record(this);
     this.draft.push(copy); this.selectedUid = copy.uid; this.renderAll();
+    this.rememberModel(copy.id);
     this.setStatus(`Đã nhân bản ${model.name}.`);
   }
   deleteSelected(focusCanvas = false) {
