@@ -206,7 +206,7 @@ html.snowball-expanded-lock .snowball-card{min-height:var(--snowball-hold-h,0px)
 /* Trình duyệt chưa có Popover API: nút phóng to dùng position:fixed bên trong
    .outdoor-card (overflow:hidden + backdrop-filter tạo containing block). Gỡ
    kẹp đó khi mở rộng để lớp phủ thực sự phủ viewport thay vì bị cắt theo thẻ. */
-html.snowball-expanded-lock .outdoor-card.snowball-card{overflow:visible;backdrop-filter:none}
+html.snowball-expanded-lock #outdoor .outdoor-card.snowball-card{overflow:visible!important;backdrop-filter:none!important}
 #snowball-game.snowball-game.is-expanded{
   position:fixed;inset:0;z-index:var(--ds-z-dialog,50);margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
   border-radius:0;border:0;
