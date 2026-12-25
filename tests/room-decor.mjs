@@ -215,10 +215,22 @@ try {
   await api.click('.room-decor-preset[data-preset="festive"]');
   await api.click('#room-decor-save');
   await check('Blocked storage still applies the 14-item festive layout for this visit and says so', `(() => { const d = document.querySelector('room-decorator'); return !d.dialog.open && d.dialog.dataset.stored === '0' && d.saved.length === 14 && document.querySelectorAll('#room-decor-live .room-decor-live-item').length === 14 && JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})).items.length === 12 && document.getElementById('room-decor-storage-note').textContent.includes('chặn lưu') && document.getElementById('room-decor-storage-note').textContent.includes('chỉ giữ trong lần xem này'); })()`);
+  await check('After closing, a visible room status warns that the layout is temporary', `(() => {
+    const status = [...document.querySelectorAll('[role="status"]')].find(el => el.innerText.includes('chỉ giữ trong lần xem này') && el.getClientRects().length);
+    if (!status) return false;
+    const r = status.getBoundingClientRect(), style = getComputedStyle(status);
+    return style.visibility === 'visible' && +style.opacity > .9 && r.top >= 0 && r.left >= 0 &&
+      r.bottom <= innerHeight && r.right <= innerWidth && document.activeElement.id === 'decor-room-open';
+  })()`, 3000);
   await openEditor();
   await check('Editor reopens on the session-only draft after blocked storage', dec(`d.dialog.open && d.draft.length === 14 && document.getElementById('room-decor-placed').textContent.includes('14 món')`));
-  await api.click('#room-decor-close');
+  await check('Reopened editor keeps the storage warning visible until a successful save', dec(`d.storageNoteEl.innerText.includes('chặn lưu') && d.storageNoteEl.offsetWidth > 1`));
   await api.eval(`Storage.prototype.setItem = window.__decorSetItem; delete window.__decorSetItem;`);
+  await api.click('#room-decor-save');
+  await check('Retry writes the session layout to v1 storage', dec(`!d.dialog.open && d.dialog.dataset.stored === '1' && JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})).items.length === 14`));
+  await openEditor();
+  await check('Successful retry removes the warning', dec(`!d.storageNoteEl.innerText.includes('chặn lưu') && !d.warningEl.getClientRects().length`));
+  await api.click('#room-decor-close');
 
   // Corrupt and hostile stored data
   await api.eval(`localStorage.setItem(${JSON.stringify(KEY)}, '{not json')`);

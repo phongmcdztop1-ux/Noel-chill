@@ -20,7 +20,8 @@ async function room(shape){
   await api.until('!!document.getElementById("open-gift")');
   await api.eval('document.getElementById("open-gift").focus()');
   await api.keydown(' ','Space',32);await delay(1750);await api.keyup(' ','Space',32);
-  await api.until('!!document.querySelector("#room .tree-canvas").dataset.needles');
+  // Completing the hold starts the transition; the room mounts on a later frame.
+  await api.until('!!document.querySelector("#room .tree-canvas")?.dataset.needles');
   await api.until('document.querySelector(".tree-gifts")?.dataset.treeShape === '+JSON.stringify(String(shape)));
   await delay(120);
 }

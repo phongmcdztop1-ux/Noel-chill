@@ -71,7 +71,8 @@ const TEMPLATE = `
       <button id="room-decor-save" class="room-decor-save primary-button" type="button">Lưu &amp; áp dụng</button>
     </footer>
   </div>
-</dialog>`;
+</dialog>
+<div class="toast" id="room-decor-warning" role="status" popover="manual"></div>`;
 
 class RoomDecorator extends HTMLElement {
   history = new DraftHistory();
@@ -96,6 +97,7 @@ class RoomDecorator extends HTMLElement {
   }
   disconnectedCallback() {
     this.editing = false;
+    this.hideStorageWarning();
     this.exportJob?.abort();
     this.history.clear();
     liveDecorators.delete(this);
@@ -119,6 +121,7 @@ class RoomDecorator extends HTMLElement {
     Object.assign(this.itemsEl.style, { position: 'absolute', inset: '0' }); // overlay matches the canvas box
     this.selectedNameEl = q('room-decor-selected-name'); this.statusEl = q('room-decor-status');
     this.placedEl = q('room-decor-placed'); this.storageNoteEl = q('room-decor-storage-note');
+    this.warningEl = q('room-decor-warning');
     this.saveBtn = q('room-decor-save'); this.exportBtn = q('room-decor-export');
     this.undoBtn = q('room-decor-undo'); this.redoBtn = q('room-decor-redo');
     this.presetBtns = [...this.querySelectorAll('.room-decor-preset')];
@@ -252,7 +255,7 @@ class RoomDecorator extends HTMLElement {
     this.selectedUid = null; this.drag = null; this.category = 'all';
     this.setCatalogFocus(null);
     if (this.searchEl) this.searchEl.value = '';
-    this.resetStorageNote(); this.applyFilter(); this.renderAll(); this.setStatus('');
+    this.hideStorageWarning(); this.applyFilter(); this.renderAll(); this.setStatus('');
     try { dialog.showModal(); } catch {
       try { dialog.show(); } catch { dialog.setAttribute('open', ''); }
     }
@@ -289,6 +292,21 @@ class RoomDecorator extends HTMLElement {
     if (this.storageNoteEl) this.storageNoteEl.textContent = stored ? STORAGE_OK_NOTE : STORAGE_BLOCKED_NOTE;
     this.renderLive();
     this.closeDialog();
+    // The footer is now hidden. Announce the failed write in the room too,
+    // keeping the footer warning for the next visit to this draft.
+    if (!stored) {
+      const warning = this.warningEl;
+      warning.classList.add('is-visible');
+      try { warning.showPopover?.(); } catch { warning.removeAttribute('popover'); }
+      warning.textContent = STORAGE_BLOCKED_NOTE;
+      this.warningTimer = setTimeout(() => this.hideStorageWarning(), 6500);
+    }
+  }
+  hideStorageWarning() {
+    clearTimeout(this.warningTimer);
+    if (this.warningEl.hidePopover && this.warningEl.matches(':popover-open')) this.warningEl.hidePopover();
+    this.warningEl.classList.remove('is-visible');
+    this.warningEl.textContent = '';
   }
   async exportDraft() {
     if (this.exportJob || !this.dialog.open) return;

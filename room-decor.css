@@ -1291,6 +1291,7 @@ room-decorator { display: contents; }
     text-overflow: ellipsis;
   }
   #room-decor-dialog .room-decor-storage-note::before { display: none; }
+  #room-decor-dialog[data-stored="0"] .room-decor-storage-note { white-space: normal; }
   #room-decor-dialog .room-decor-status { font-size: .62rem; }
   #room-decor-dialog .room-decor-status:empty { display: none; }
   #room-decor-dialog .room-decor-placed { padding: 4px 10px; font-size: .66rem; }
@@ -1314,7 +1315,7 @@ room-decorator { display: contents; }
   #room-decor-dialog .room-decor-tools { grid-template-columns: 1fr; }
 }
 @media (max-height: 350px) {
-  #room-decor-dialog .room-decor-storage-note,
+  #room-decor-dialog:not([data-stored="0"]) .room-decor-storage-note,
   #room-decor-dialog .room-decor-model-count {
     position: absolute;
     width: 1px;

@@ -194,6 +194,32 @@ try {
   const song = await api.eval(`({same:window.song===document.querySelector('#audio'),paused:song.paused,elapsed:song.currentTime-startTime,events:audioEvents})`);
   console.log('Room audio',JSON.stringify(song));
   check('Return to the room preserves continuous music',song.same && !song.paused && song.elapsed>1 && !song.events.length);
+  await api.eval(`window.originalWrite=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
+    if(k==='noel-room-decor-v1') throw new DOMException('quota','QuotaExceededError');
+    return window.originalWrite.call(this,k,v);
+  }`);
+  for (const [w,h] of [[320,480],[568,320]]) {
+    await viewport(w,h); await open();
+    const count=await read('d.draft.length');
+    await tap('.room-decor-model');
+    const draft=await read('d.draft');
+    assert.equal(draft.length,count+1);
+    await tap('#room-decor-save');
+    await until(`!d.dialog.open && d.warningEl.innerText.includes('chỉ giữ trong lần xem này') && +getComputedStyle(d.warningEl).opacity > .9`);
+    check(`Storage warning fits the room at ${w}×${h}`,await read(`(() => {
+      const r=d.warningEl.getBoundingClientRect();
+      return r.width>0 && r.height>0 && r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight && !localStorage.getItem('noel-room-decor-v1');
+    })()`));
+    await open();
+    assert.deepEqual(await read('d.draft'),draft);
+    check(`Temporary layout and untruncated warning survive reopening at ${w}×${h}`,await read(`(() => {
+      const e=d.storageNoteEl;
+      return e.innerText.includes('chặn lưu') && e.offsetWidth>1 && e.scrollWidth<=e.clientWidth+1 && e.scrollHeight<=e.clientHeight+1 &&
+        !d.warningEl.getClientRects().length && d.gridEl.clientHeight>=44;
+    })()`));
+    await tap('#room-decor-close');
+  }
+  await api.eval(`Storage.prototype.setItem=window.originalWrite;delete window.originalWrite`);
   assert.deepEqual(api.errors,[]);
   console.log(`PASS ${passed} room mobile checks; no runtime exceptions`);
 } finally { await api.close(); }
