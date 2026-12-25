@@ -183,7 +183,12 @@ export async function launch() {
       },
       async close() { for (const p of pending.values()) clearTimeout(p.timer); const graceful = ws.readyState === WebSocket.OPEN; if (graceful) ws.send(JSON.stringify({ id: ++id, method: 'Browser.close' })); ws.close(); await stop(graceful); }
     };
-    try { await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Performance.enable'].map(s => send(s))); }
+    try {
+      await Promise.all(['Page.enable', 'Runtime.enable', 'Network.enable', 'Performance.enable'].map(s => send(s)));
+      // Use a deterministic initial OS preference before WASM reads it. Motion
+      // tests explicitly override this for first visits and saved settings.
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    }
     catch (error) { await api.close(); throw error; }
     return api;
   } catch (error) {

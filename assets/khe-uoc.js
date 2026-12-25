@@ -24,7 +24,7 @@ function parseLrc(raw) {
       times.push(Number(match[1]) * 60 + seconds);
     }
     if (!times.length || !text) continue;
-    for (const at of times) result.push({ at, text, accent: 'gold' });
+    for (const at of times) result.push({ at, text: text.normalize('NFC') });
   }
   result.sort((a, b) => a.at - b.at);
   return result.filter((line, i) => i === 0 || line.at > result[i - 1].at).slice(0, 200);
@@ -50,7 +50,7 @@ function makeStage(container) {
     <span class="khe-uoc-grain" aria-hidden="true"></span>
     <header class="khe-uoc-head">
       <span class="khe-uoc-kicker"><i></i><b></b><i></i></span>
-      <h2 class="khe-uoc-title" aria-label="Khế ước"><span></span></h2>
+      <h1 class="khe-uoc-title" aria-label="Khế ước"><span></span></h1>
       <p class="khe-uoc-sub"></p>
     </header>
     <div class="khe-uoc-marquee" aria-hidden="true">
@@ -68,6 +68,7 @@ function makeStage(container) {
       <div class="khe-uoc-meter" aria-hidden="true"><span id="khe-uoc-bar"></span></div>
       <span id="khe-uoc-count" class="khe-uoc-count" aria-hidden="true">01 / 01</span>
       <button id="khe-uoc-skip" class="khe-uoc-skip" type="button" aria-label="Bỏ qua phần mở đầu">Bỏ qua <span aria-hidden="true">→</span></button>
+      <button id="khe-uoc-sound" class="khe-uoc-skip" type="button" hidden>Bật nhạc</button>
     </footer>
   `;
   stage.querySelector('.khe-uoc-kicker b').textContent = KHE_UOC_FILM.kicker;
@@ -86,7 +87,7 @@ export function mountKheUocFilm(container) {
 
   const originalLines = KHE_UOC_FILM.lines.map(line => ({ ...line }));
   let lines = originalLines;
-  let duration = KHE_UOC_FILM.duration;
+  const duration = KHE_UOC_FILM.duration;
   let state = 'playing';
   let reason = '';
   let finished = false;
@@ -98,6 +99,10 @@ export function mountKheUocFilm(container) {
   let destroyed = false;
   let audio = null;
   let audioActive = false;
+  let audioUrl = '';
+  let lrcLoaded = false;
+  let timer = 0;
+  const pending = new AbortController();
   let kheUocApi = null;
   // Độ trễ tích lũy khi tab bị ẩn (chỉ dùng cho đồng hồ nội bộ, không dùng khi audio đang phát).
   let clockShift = 0;
@@ -106,7 +111,7 @@ export function mountKheUocFilm(container) {
   const rawFrozen = params.get('film_t');
   const frozenValue = rawFrozen === null ? NaN : Number(rawFrozen);
   const frozen = Number.isFinite(frozenValue);
-  const initialTime = frozen ? clamp(frozenValue, 0, duration) : Math.min(lines[0]?.at ?? 0, duration);
+  const initialTime = frozen ? clamp(frozenValue, 0, duration) : 0;
   currentTime = initialTime;
 
   const stage = makeStage(container);
@@ -116,6 +121,7 @@ export function mountKheUocFilm(container) {
   const barEl = stage.querySelector('#khe-uoc-bar');
   const countEl = stage.querySelector('#khe-uoc-count');
   const skipEl = stage.querySelector('#khe-uoc-skip');
+  const soundEl = stage.querySelector('#khe-uoc-sound');
   const canvas = stage.querySelector('#khe-uoc-canvas');
   const ctx = canvas.getContext('2d', { alpha: true });
 
@@ -142,7 +148,7 @@ export function mountKheUocFilm(container) {
   }
 
   function currentSeconds() {
-    if (state !== 'playing') return currentTime;
+    if (state !== 'playing' || frozen || pausedAt) return currentTime;
     if (audio && audioActive && !audio.paused && !audio.ended && audio.error === null) {
       return clamp(audio.currentTime, 0, duration);
     }
@@ -167,7 +173,8 @@ export function mountKheUocFilm(container) {
       wordEl.className = 'khe-uoc-word';
       wordEl.style.setProperty('--wi', String(wordIndex));
       wordEl.setAttribute('aria-hidden', 'true');
-      for (const char of word) {
+      // Keep connected script letters together so the font can shape the word.
+      for (const char of line.accent === 'rose' ? [word] : word) {
         const charEl = document.createElement('span');
         charEl.className = 'khe-uoc-char';
         charEl.style.setProperty('--ci', String(charIndex));
@@ -186,7 +193,7 @@ export function mountKheUocFilm(container) {
   }
 
   function activeAt(time) {
-    let found = -1;
+    let found = 0; // Show the first line during the short pickup.
     for (let i = 0; i < lines.length; i++) {
       if (lines[i].at <= time + 1e-6) found = i;
       else break;
@@ -210,8 +217,10 @@ export function mountKheUocFilm(container) {
 
   function clearCanvas() {
     if (!ctx) return;
+    ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
   }
 
   function drawCanvas(time, dt) {
@@ -244,6 +253,18 @@ export function mountKheUocFilm(container) {
       ctx.beginPath();
       ctx.arc(star.x * w, star.y * h, star.r, 0, Math.PI * 2);
       ctx.fill();
+      // Four-point glints answer the downbeat of each three-beat bar.
+      if (star.r > 1.75) {
+        const x = star.x * w, y = star.y * h;
+        const ray = star.r * (2.4 + 1.8 * Math.cos((time - .4) * Math.PI + star.phase));
+        ctx.beginPath();
+        ctx.moveTo(x, y - ray * 1.7);
+        ctx.quadraticCurveTo(x, y, x + ray, y);
+        ctx.quadraticCurveTo(x, y, x, y + ray * 1.7);
+        ctx.quadraticCurveTo(x, y, x - ray, y);
+        ctx.quadraticCurveTo(x, y, x, y - ray * 1.7);
+        ctx.fill();
+      }
     }
     // Tuyết nhẹ trôi.
     for (const p of particles) {
@@ -280,6 +301,8 @@ export function mountKheUocFilm(container) {
       track: {
         enabled: hasAudioTrack,
         active: audioActive,
+        lrcLoaded,
+        muted: !audioActive || audio?.muted,
         title: hasAudioTrack && KHE_UOC_TRACK.title ? KHE_UOC_TRACK.title : '',
         credit: hasAudioTrack && KHE_UOC_TRACK.credit ? KHE_UOC_TRACK.credit : '',
       },
@@ -294,33 +317,61 @@ export function mountKheUocFilm(container) {
       paintLine(index);
       stage.dataset.line = String(index);
       container.dataset.line = String(index);
+      countEl.textContent = `${String(index + 1).padStart(2, '0')} / ${String(lines.length).padStart(2, '0')}`;
     }
     const ratio = duration > 0 ? clamp(currentTime / duration, 0, 1) : 0;
     barEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
     barEl.style.setProperty('--khe-progress', ratio.toFixed(4));
-    countEl.textContent = `${String(Math.max(0, index) + 1).padStart(2, '0')} / ${String(lines.length).padStart(2, '0')}`;
     stage.dataset.progress = ratio.toFixed(3);
     stage.dataset.time = currentTime.toFixed(2);
     container.dataset.progress = ratio.toFixed(3);
   }
 
   function removeListeners() {
+    clearTimeout(timer);
+    pending.abort();
+    soundEl.removeEventListener('click', toggleSound);
     document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', onResize);
     skipEl.removeEventListener('click', onSkipClick);
   }
 
-  function onAudioLoadedMetadata() {
-    if (audio && Number.isFinite(audio.duration) && audio.duration > 4) duration = audio.duration;
+  function updateSound() {
+    soundEl.hidden = !audio || !!audio.error;
+    soundEl.textContent = audioActive && !audio.muted ? 'Tắt nhạc' : 'Bật nhạc';
+  }
+
+  function playAudio() {
+    if (!audio || finished) return;
+    if (document.hidden) { resumeAudio = true; return; }
+    audio.currentTime = currentSeconds();
+    audio.play().catch(updateSound);
+  }
+
+  function toggleSound() {
+    if (!audio) return;
+    if (!audio.volume) audio.volume = .42;
+    audio.muted = audioActive && !audio.muted;
+    if (!audioActive) playAudio();
+    updateSound();
   }
 
   function onAudioPlaying() {
-    if (audio) audioActive = true;
+    if (!audio || audio.paused) return;
+    const time = currentSeconds();
+    if (!audioActive && Math.abs(audio.currentTime - time) > .1) audio.currentTime = time;
+    audioActive = true;
+    updateSound();
   }
 
   function onAudioInactive() {
+    if (audioActive && audio) {
+      currentTime = audio.error ? currentTime : audio.currentTime;
+      clockShift = (pausedAt || nowMs()) - clockStart - currentTime * 1000;
+    }
     audioActive = false;
+    updateSound();
   }
 
   function releaseAudio() {
@@ -328,7 +379,7 @@ export function mountKheUocFilm(container) {
     if (!audio) return;
     const media = audio;
     audio = null;
-    media.removeEventListener('loadedmetadata', onAudioLoadedMetadata);
+    URL.revokeObjectURL(audioUrl);
     media.removeEventListener('playing', onAudioPlaying);
     media.removeEventListener('pause', onAudioInactive);
     media.removeEventListener('ended', onAudioInactive);
@@ -344,7 +395,7 @@ export function mountKheUocFilm(container) {
   }
 
   function destroy() {
-    if (destroyed) return;
+    if (destroyed || finished) return;
     destroyed = true;
     finished = true;
     state = 'destroyed';
@@ -391,29 +442,35 @@ export function mountKheUocFilm(container) {
       finish('complete');
       return;
     }
-    raf = requestAnimationFrame(frame);
+    if (isReduced()) timer = setTimeout(() => frame(nowMs()), 100);
+    else raf = requestAnimationFrame(frame);
   }
 
   function onKeyDown(event) {
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.isComposing || event.keyCode === 229 || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     // A skip link, logo link or the motion switch must keep its own keyboard
     // activation. Only film keys on the stage/body or the film's skip button
     // finish the film.
     const control = event.target?.closest?.('a[href], button, input, select, textarea, summary, [contenteditable="true"]');
-    if (control && control !== skipEl) return;
+    if (control && control !== skipEl && !(control === soundEl && event.key === 'Escape')) return;
     if (event.code === 'Escape' || event.code === 'Enter' || event.code === 'Space' || event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       finish('skip');
     }
   }
 
+  let resumeAudio = false;
   function onVisibility() {
-    if (audioActive) return;
     if (document.hidden) {
+      if (pausedAt) return;
+      currentTime = currentSeconds();
       pausedAt = nowMs();
+      resumeAudio = !!audio && !audio.paused;
+      audio?.pause();
     } else if (pausedAt) {
-      clockShift += nowMs() - pausedAt;
+      clockShift = nowMs() - clockStart - currentTime * 1000;
       pausedAt = 0;
+      if (resumeAudio) playAudio();
     }
   }
 
@@ -433,34 +490,45 @@ export function mountKheUocFilm(container) {
   skipEl.addEventListener('click', onSkipClick);
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('visibilitychange', onVisibility);
+  if (document.hidden) onVisibility();
   window.addEventListener('resize', onResize);
 
-  // Phụ đề/LRC và audio chỉ dùng khi người dùng chủ động bật cổng cắm hợp pháp.
-  if (hasAudioTrack) {
+  if (hasAudioTrack && !frozen) {
+    soundEl.addEventListener('click', toggleSound);
     (async () => {
       try {
-        const response = await fetch(KHE_UOC_TRACK.lrc, { cache: 'no-cache' });
+        const response = await fetch(KHE_UOC_TRACK.lrc, { signal: pending.signal });
         if (!response.ok) return;
         const parsed = parseLrc(await response.text());
-        if (!destroyed && parsed.length >= 2 && state === 'playing') {
-          lines = parsed;
-          lineIndex = -2;
-          render(currentSeconds());
+        if (!finished && parsed.length === originalLines.length && parsed.every(l => l.at < duration)) {
+          lines = parsed.map((line, i) => ({ ...line, accent: originalLines[i].accent }));
+          lrcLoaded = true;
+          if (lines.some((l, i) => l.text !== originalLines[i].text)) lineIndex = -2;
         }
-      } catch { /* không có LRC hợp pháp: giữ lời nguyên bản */ }
+      } catch { /* Khi không tải được LRC, giữ lời tích hợp. */ }
     })();
-    try {
-      audio = new Audio();
-      audio.preload = 'auto';
-      audio.src = KHE_UOC_TRACK.audio;
-      audio.addEventListener('loadedmetadata', onAudioLoadedMetadata);
-      audio.addEventListener('playing', onAudioPlaying);
-      audio.addEventListener('pause', onAudioInactive);
-      audio.addEventListener('ended', onAudioInactive);
-      audio.addEventListener('error', onAudioInactive);
-      const started = audio.play();
-      if (started && typeof started.catch === 'function') started.catch(() => { audioActive = false; });
-    } catch { releaseAudio(); }
+    // A complete, small file can be served offline without intercepting Range requests.
+    (async () => {
+      try {
+        const response = await fetch(KHE_UOC_TRACK.audio, { signal: pending.signal });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (finished) return;
+        audio = new Audio();
+        audioUrl = URL.createObjectURL(blob);
+        audio.src = audioUrl;
+        let volume = .42;
+        try { volume = Number(localStorage.getItem('noel-volume-v1') ?? .42); } catch { /* private storage */ }
+        audio.volume = volume >= 0 && volume <= 1 ? volume : .42;
+        audio.muted = !audio.volume;
+        audio.addEventListener('playing', onAudioPlaying);
+        audio.addEventListener('pause', onAudioInactive);
+        audio.addEventListener('ended', onAudioInactive);
+        audio.addEventListener('error', onAudioInactive);
+        updateSound();
+        if (!audio.muted) playAudio();
+      } catch { releaseAudio(); updateSound(); }
+    })();
   }
 
   kheUocApi = {
@@ -468,7 +536,7 @@ export function mountKheUocFilm(container) {
       const t = Number(value);
       if (!Number.isFinite(t)) return snapshot();
       const clamped = clamp(t, 0, duration);
-      if (audio && audioActive) audio.currentTime = clamped;
+      if (audio) audio.currentTime = clamped;
       clockShift = nowMs() - clockStart - clamped * 1000;
       currentTime = clamped;
       render(clamped);
@@ -506,13 +574,19 @@ export function mountKheUocFilm(container) {
 }
 
 let observer = null;
+let mounted = null;
 function scanForFilm() {
   if (typeof document === 'undefined') return;
   const container = document.querySelector('#khe-uoc-film');
+  if (mounted && (mounted.container !== container || !mounted.stage.isConnected)) {
+    mounted.film.destroy();
+    mounted = null;
+  }
   // The intro can mount again after returning from the room. Keep watching
   // for a fresh film container instead of mounting only once per page.
   if (!container || container.querySelector(':scope > .khe-uoc-stage')) return;
-  mountKheUocFilm(container);
+  const film = mountKheUocFilm(container);
+  if (film) mounted = { container, stage: container.querySelector('.khe-uoc-stage'), film };
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

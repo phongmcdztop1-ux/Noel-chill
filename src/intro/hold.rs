@@ -1,14 +1,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use gloo_timers::callback::{Interval, Timeout};
+use gloo_timers::callback::Timeout;
 use web_sys::{Element, HtmlElement};
 use yew::events::{FocusEvent, KeyboardEvent, PointerEvent};
 use yew::prelude::*;
 
 use super::gift::GiftBindings;
 use super::input;
-use crate::util::now;
 
 /// Hai chặng của trang mở đầu: phim chữ động và màn hình giữ hộp quà.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,9 +25,16 @@ impl StoryMoment {
 const HOLD_DURATION: f64 = 1650.0;
 const RING_LENGTH: f64 = 697.44;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum HoldSource {
+    Pointer(i32),
+    Space,
+    Enter,
+}
+
 struct HoldState {
-    started: f64,
-    interval: Option<Interval>,
+    source: Option<HoldSource>,
+    hint: Option<Timeout>,
     timeout: Option<Timeout>,
     finished: bool,
 }
@@ -51,14 +57,11 @@ fn label_text(label: &NodeRef, text: &str) {
 fn stop_holding(core: &HoldCore) {
     {
         let mut s = core.state.borrow_mut();
-        if s.finished {
+        if s.finished || s.source.take().is_none() {
             return;
         }
-        s.interval.take();
+        s.hint.take();
         s.timeout.take();
-    }
-    if !*core.holding {
-        return;
     }
     core.holding.set(false);
     ring_style(
@@ -76,7 +79,7 @@ fn finish_holding(core: &HoldCore) {
             return;
         }
         s.finished = true;
-        s.interval.take();
+        s.hint.take();
         s.timeout.take();
     }
     core.holding.set(false);
@@ -99,25 +102,24 @@ pub(super) struct HoldCore {
 }
 
 impl HoldCore {
-    pub(super) fn button_ref(&self) -> &NodeRef {
-        &self.button_ref
-    }
-
-    pub(super) fn begin_hold(&self) {
+    pub(super) fn begin_hold(&self, source: HoldSource) {
         if !self.moment.is_gift() {
             return;
         }
         {
-            let s = self.state.borrow();
-            if s.finished || *self.holding {
+            let mut s = self.state.borrow_mut();
+            if s.finished || s.source.is_some() {
                 return;
             }
+            s.source = Some(source);
         }
         if let Some(btn) = self.button_ref.cast::<HtmlElement>() {
+            if let HoldSource::Pointer(id) = source {
+                let _ = btn.set_pointer_capture(id);
+            }
             let _ = btn.focus();
         }
         self.onmusicstart.emit(());
-        self.state.borrow_mut().started = now();
         self.holding.set(true);
         ring_style(&self.ring_ref, "none", RING_LENGTH);
         // Commit the starting stroke before the browser interpolates the hold.
@@ -127,18 +129,10 @@ impl HoldCore {
         ring_style(&self.ring_ref, "stroke-dashoffset 1.65s linear", 0.0);
         label_text(&self.label_ref, "ĐANG GÓI GHÉM MỘT CHÚT YÊU THƯƠNG…");
 
-        let interval_core = self.clone();
-        let interval = Interval::new(100, move || {
-            let started = interval_core.state.borrow().started;
-            let progress = ((now() - started) / HOLD_DURATION).min(1.0);
-            if progress > 0.4 {
-                label_text(
-                    &interval_core.label_ref,
-                    "SẮP ĐẾN RỒI, GIỮ THÊM MỘT CHÚT NHÉ…",
-                );
-            }
-        });
-        self.state.borrow_mut().interval = Some(interval);
+        let label = self.label_ref.clone();
+        self.state.borrow_mut().hint = Some(Timeout::new(700, move || {
+            label_text(&label, "SẮP ĐẾN RỒI, GIỮ THÊM MỘT CHÚT NHÉ…");
+        }));
 
         let timeout_core = self.clone();
         let timeout = Timeout::new(HOLD_DURATION as u32, move || {
@@ -147,8 +141,10 @@ impl HoldCore {
         self.state.borrow_mut().timeout = Some(timeout);
     }
 
-    pub(super) fn end_hold(&self) {
-        stop_holding(self);
+    pub(super) fn end_hold(&self, source: HoldSource) {
+        if self.state.borrow().source == Some(source) {
+            stop_holding(self);
+        }
     }
 
     fn release_callback(&self) -> Callback<()> {
@@ -182,7 +178,7 @@ impl HoldController {
 
     pub(super) fn clear_timers(&self) {
         let mut s = self.core.state.borrow_mut();
-        s.interval.take();
+        s.hint.take();
         s.timeout.take();
     }
 
@@ -227,8 +223,8 @@ pub(super) fn use_hold_controller(
     let button_ref = use_node_ref();
     let state: Rc<RefCell<HoldState>> = use_ref(|| {
         RefCell::new(HoldState {
-            started: 0.0,
-            interval: None,
+            source: None,
+            hint: None,
             timeout: None,
             finished: false,
         })
@@ -247,7 +243,7 @@ pub(super) fn use_hold_controller(
     let stop = core.release_callback();
     HoldController {
         on_pointer_down: input::pointer_down(&core),
-        stop_pointer: input::stop_pointer(&stop),
+        stop_pointer: input::stop_pointer(&core),
         stop_focus: input::stop_focus(&stop),
         on_key_down: input::key_down(&core),
         on_key_up: input::key_up(&core),

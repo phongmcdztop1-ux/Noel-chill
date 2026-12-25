@@ -6,7 +6,7 @@ hoặc ngay khi người dùng bỏ qua — hiện màn hình giữ hộp quà h
 phòng. Xưởng “Decor my tree” không còn tự bật ở bước 7; nó vẫn mở từ phòng
 bằng nút `#decor-open`.
 
-## 1. Bản quyền & cổng cắm bản thu hợp pháp
+## 1. Nhạc phim và cách dựng lại
 
 - Bài hát “Khế ước” (The Flob / CHIN) và bản thu trên mạng là tác phẩm **có
   bản quyền**. Dự án **không tải, không chép lời, không nhúng** bản thu hay lời
@@ -14,31 +14,32 @@ bằng nút `#decor-open`.
 - 16 dòng lời trong `assets/khe-uoc-data.js` là lời **nguyên bản** của dự án,
   cùng chủ đề lời hẹn mùa đông giữa Tiny và người nhận; không trích dẫn lời bài
   hát có bản quyền.
-- Nếu người dùng tự có quyền sử dụng hợp pháp một bản thu + lời (ví dụ tự thu,
-  hoặc có giấy phép), có thể bật cổng cắm trong `assets/khe-uoc-track.js`:
-  ```js
-  export const KHE_UOC_TRACK = {
-    enabled: true,
-    audio: './assets/khe-uoc.mp3',
-    lrc: './assets/khe-uoc.lrc',
-    title: 'Khế ước',
-    credit: '…nguồn/giấy phép…',
-  };
-  ```
-  rồi đặt `assets/khe-uoc.mp3` + `assets/khe-uoc.lrc` hợp pháp vào thư mục
-  `assets/`. Khi bật, phim thử phát audio và đồng bộ thời gian/lời theo
-  `audio.currentTime`; nếu trình duyệt chặn tự phát hoặc thiếu tệp, phim vẫn
-  chạy bằng đồng hồ nội bộ (với lời LRC đã nạp nếu có, nếu không thì lời nguyên
-  bản). Mặc định `enabled: false` — không có yêu cầu mạng nào cho tệp này;
-  `assets/khe-uoc-track.js` trong mã hiện tại giữ nguyên `enabled: false`.
-- Không có tệp MP3/LRC “Khế ước” nào được đóng gói sẵn trong kho lúc phát hành.
+- `assets/audio/khe-uoc.mp3` và `khe-uoc.lrc` đi kèm thiệp. Sau 0,4 giây lấy đà,
+  mỗi câu ứng với một ô nhịp 3/4, 90 BPM. Piano, cello, celesta và dàn dây đệm
+  cho bè ngân nguyên âm tổng hợp. Lời Việt hiển thị trên màn hình. Xem nguồn
+  và giấy phép ở [ATTRIBUTION.md](../assets/audio/ATTRIBUTION.md).
+- Phim thử phát với âm lượng đã lưu (mặc định 42%). Khi trình duyệt chặn tự phát,
+  chọn **Bật nhạc** để nghe từ câu hiện tại. **Tắt nhạc** giữ đồng bộ thời gian.
+  Khi thiếu nhạc, phim vẫn chạy 32,4 giây; khi thiếu LRC, phim dùng lời tích hợp.
+  Chế độ `?film_t=` bỏ qua cả hai yêu cầu của bộ phát.
+
+Để dựng lại, chuẩn bị mã nguồn [mcp-music-studio](https://github.com/linxule/mcp-music-studio)
+0.16.0 ở thư mục riêng, cài Bun, Node và FFmpeg có libmp3lame. Trong thư mục Studio:
+
+```sh
+bun install --frozen-lockfile
+node scripts/build-reader.mjs
+```
+
+Từ thư mục gốc Noël, chạy `bun tools/render-khe-uoc.mjs <thư-mục-Studio> [đường-dẫn-ffmpeg]`.
+Lệnh ghi lại MP3 và LRC. Không cần cài các công cụ này để xem thiệp hay build bằng Trunk.
 
 ## 2. Tệp và tích hợp
 
 | Tệp | Vai trò |
 | --- | --- |
 | `assets/khe-uoc-data.js` | Dữ liệu phim: tiêu đề, 16 dòng lời + mốc `at`, phụ đề, dải chữ, thời lượng 32,4 s |
-| `assets/khe-uoc-track.js` | Cổng cắm bản thu hợp pháp (`KHE_UOC_TRACK`, mặc định tắt) |
+| `assets/khe-uoc-track.js` | `KHE_UOC_TRACK`, mặc định bật nhạc phim nguyên bản |
 | `assets/khe-uoc.js` | Bộ phát phim: canvas tuyết/cực quang, chia ký tự, đồng hồ, bỏ qua, hook test, tự dọn sau khi xong và mount lại khi quay về màn đầu |
 | `khe-uoc.css` | Bố cục phim, kinetic typography, responsive 320→1440, reduced-motion, forced-colors |
 | `src/intro.rs` | `Intro` hai chặng Phim → Quà; lắng nghe `noel:film-done`; gỡ listener khi unmount |
@@ -56,9 +57,8 @@ bằng nút `#decor-open`.
    - `<script type="module" src="./assets/khe-uoc.js"></script>` (script tự dò
      `#khe-uoc-film` do Rust render và mount phim; không cần gọi thủ công).
 2. `sw.js`: đã thêm `./assets/khe-uoc.js`, `./assets/khe-uoc-data.js`,
-   `./assets/khe-uoc-track.js` vào `CORE_ASSETS` và nâng `VERSION` lên
-   `noel-shell-v3-2026-12-25-aurora-4`. Không thêm `khe-uoc.mp3`/`khe-uoc.lrc`
-   vì đó là cổng cắm tuỳ chọn.
+   `./assets/khe-uoc-track.js`, MP3 và LRC mở đầu vào `CORE_ASSETS`.
+   Phim tải MP3 nguyên tệp và phát qua URL Blob; các yêu cầu Range vẫn đi thẳng ra mạng.
 3. Không còn module `src/intro/story.rs` / `src/intro/nav.rs` (đã xoá).
    `INTRO_STORY`/`TREE_STORY_STEP` không còn được intro dùng. `story.css` vẫn
    còn trong `index.html` như CSS cũ chưa dọn.
@@ -66,15 +66,16 @@ bằng nút `#decor-open`.
 ## 3. Luồng & hành vi
 
 - **Tự phát:** sau khi WASM render `#intro`, `assets/khe-uoc.js` mount phim,
-  chạy rAF + `performance.now()` (hoặc `audio.currentTime` nếu bật cổng cắm).
+  chạy theo `audio.currentTime` khi nhạc phát, nếu không dùng `performance.now()`.
   Dòng hiện tại đổi theo mốc `at`; mỗi dòng được dựng lại thành các
-  `.khe-uoc-word` và `.khe-uoc-char` để chạy mask-reveal/blur-in theo ký tự.
+  `.khe-uoc-word` và `.khe-uoc-char`. Câu màu hồng dùng Dancing Script, hiện theo
+  từng từ để giữ nét nối; câu khác dùng Playfair Display và hiện theo ký tự.
 - **Bỏ qua:** nút `#khe-uoc-skip` (≥ 48 px, còn 44 px ở màn ngang thấp
   `orientation: landscape` ≤ 520 px cao; `aria-label="Bỏ qua phần mở đầu"`)
   hoặc phím `Escape` / `Enter` / `Space`. Phím tắt chỉ áp dụng khi focus ở
   thân trang/phim hoặc chính `#khe-uoc-skip`; nếu đang focus trên điều khiển
   khác (skip link, logo, nút chuyển chuyển động…) thì điều khiển đó giữ phím
-  của mình. Bỏ qua khi đang gõ IME hoặc giữ Alt/Ctrl/Meta. Bấm bỏ qua phát
+  của mình. Phím tắt bị vô hiệu khi gõ IME hoặc giữ Shift/Alt/Ctrl/Meta. Bấm bỏ qua phát
   `noel:film-done` với `detail.reason='skip'`.
 - **Hết phim:** đồng hồ chạm 32,4 s tự phát `noel:film-done`
   (`detail.reason='complete'`), hủy rAF và gỡ toàn bộ listener.
@@ -86,11 +87,8 @@ bằng nút `#decor-open`.
 - **Giảm chuyển động:** `data-motion="reduce"` (nút `#intro-motion-toggle` hoặc
   Kỷ niệm → Âm và hình, ghi `localStorage['noel-motion-v1']`) tắt animation/
   transition của ký tự, ẩn canvas/aura/marquee; dòng vẫn đổi theo mốc và hiện
-  tĩnh, chữ giữ tương phản. `@media (prefers-reduced-motion: reduce)` trong
-  `khe-uoc.css` chỉ áp dụng khi `html` **không** mang `data-motion="full"`;
-  `index.html` luôn đặt `data-motion` là `full` hoặc `reduce`, nên lựa chọn
-  trong app đang quyết định (chưa tự bật theo hệ điều hành). `assets/khe-uoc.js`
-  kiểm cùng điều kiện qua `isReduced()`.
+  tĩnh, chữ giữ tương phản. Lần đầu lấy `prefers-reduced-motion` của hệ điều hành;
+  lựa chọn đã lưu có ưu tiên cao hơn. Chế độ giảm chuyển động cập nhật mỗi 100 ms.
 - **Hook kiểm thử:** `?film_t=12.5` đóng băng phim tại 12,5 s (không tự chạy
   tiếp, không tự kết thúc); `window.__kheUoc = { seek(t), snapshot(), complete(),
   skip(), destroy() }`.
@@ -127,6 +125,7 @@ bằng nút `#decor-open`.
 
 ## 5. Kiểm thử
 
+- `tests/opening-audio.mjs`: tự phát bị chặn, bật/tắt, 16 câu, tự kết thúc, phát ngoại tuyến và gỡ phim giữa chừng.
 - `tests/story.mjs` cung cấp `finishStory(api)` (bấm `#khe-uoc-skip` nếu phim
   còn), `enterRoom(api)` (giữ quà 1,75 s) và `openStudio(api)` (vào phòng rồi
   bấm `#decor-open`) để các luồng cũ dùng lại. `tests/gift-hold.mjs` cũng bỏ

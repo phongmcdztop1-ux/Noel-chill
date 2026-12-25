@@ -475,6 +475,8 @@ async function runLayoutAudit(stage, viewport, screenshot = true) {
   await delay(350);
   await api.eval('document.fonts.ready.then(() => true)');
   await delay(120);
+  // Let ResizeObserver reproject the six gift targets before hit testing.
+  await api.eval('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
   const label = `${stage} ${width}x${height}`;
   let data = null;
   const measuredAt = Date.now();

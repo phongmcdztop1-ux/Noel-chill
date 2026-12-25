@@ -108,7 +108,8 @@ export function applyPlacedStyle(el, item, { live = false } = {}) {
   el.style.left = `${clamp(item.x, 0, 100)}%`;
   el.style.top = `${clamp(item.y, 0, 100)}%`;
   el.style.width = `${width}%`;
-  el.style.zIndex = String((item.layer === 'front' ? 30 : 10) + (live ? 0 : 0));
+  el.style.zIndex = String(item.layer === 'front' ? 30 : 10);
+  if (!live) el.style.setProperty('--prop-width', `${width}cqw`);
   el.style.transform = `translate(-50%, -50%) rotate(${normalizeRotation(item.rotation)}deg) scaleX(${item.flip ? -1 : 1})`;
 }
 
@@ -122,30 +123,52 @@ export function filterModels({ category = 'all', query = '' } = {}) {
   });
 }
 
-/** Picks real catalog ids by keyword, falling back to the first matching category items. */
-export function pickModels(keywords, fallbackCategory, count) {
-  const picked = [];
-  const seen = new Set();
-  const add = model => {
-    if (!model || seen.has(model.id)) return;
-    seen.add(model.id);
-    picked.push(model);
-  };
-  const all = ROOM_MODELS;
-  for (const word of keywords) {
-    const w = normalizeSearch(word);
-    const found = all.find(model => !seen.has(model.id)
-      && normalizeSearch(`${model.name} ${model.id} ${(model.tags || []).join(' ')}`).includes(w));
-    if (found) add(found);
-    if (picked.length >= count) break;
-  }
-  for (const model of all) {
-    if (picked.length >= count) break;
-    if (model.category === fallbackCategory) add(model);
-  }
-  for (const model of all) {
-    if (picked.length >= count) break;
-    add(model);
-  }
-  return picked;
+// Centres in the 16:10 room. The window occupies x=57–78, y=9–42;
+// the floor starts at 67%. Paint rugs first and tabletop objects last.
+const layouts = {
+  cozy: [
+    ['textiles-rug-persian-burgundy', 48, 79, 2.4],
+    ['decor-picture-frame-winter', 30, 29, 1.55],
+    ['lighting-sconce-candle', 47, 34, .98],
+    ['festive-wreath-bow', 87, 21, 1.3],
+    ['lighting-floor-reading', 11, 56, 2.04],
+    ['furniture-bookcase-tall', 86, 54, 2.23],
+    ['furniture-sofa-velvet', 30, 61, 2.4],
+    ['decor-fiddle-leaf', 70, 63, 1.48],
+    ['textiles-cushion-knit-cream', 34, 60, .66, -9, 'front'],
+    ['decor-cat-bed', 63, 83, 1.22, 0, 'front'],
+    ['furniture-coffee-table-oak', 45, 75, 1.72, 0, 'front'],
+    ['decor-floral-tea-set', 45, 70, .74, 0, 'front'],
+  ],
+  festive: [
+    ['textiles-rug-braided-round', 49, 79, 2.4],
+    ['lighting-string-lights', 25, 19, 2.08],
+    ['festive-wreath-bow', 46, 31, 1.63],
+    ['festive-bells', 87, 20, 1.11],
+    ['textiles-stocking-knit-red', 16, 36, .92, -8],
+    ['lighting-floor-globe', 58, 59, 1.64],
+    ['furniture-sofa-loveseat', 33, 60, 2.3],
+    ['festive-mini-pine', 79, 55, 2.4],
+    ['festive-nutcracker', 12, 67, 1.46, 0, 'front'],
+    ['festive-gift-tower', 71, 72, 1.22, 0, 'front'],
+    ['festive-gift-box-gold', 83, 78, 1.04, 4, 'front'],
+    ['festive-toy-train', 60, 84, 1.44, -4, 'front'],
+    ['furniture-coffee-table-round', 44, 76, 1.68, 0, 'front'],
+    ['festive-gingerbread-house', 44, 70, .8, 0, 'front'],
+  ],
+  minimal: [
+    ['textiles-rug-shag-cream', 43, 79, 2.35],
+    ['decor-round-rattan-mirror', 30, 31, 1.62],
+    ['lighting-floor-tripod', 14, 57, 1.96],
+    ['furniture-armchair-scandi', 31, 63, 2.1],
+    ['decor-snake-plant', 82, 65, 1.52],
+    ['furniture-coffee-table-round', 48, 74, 1.52, 0, 'front'],
+    ['decor-open-book-cocoa', 48, 69, .77, 0, 'front'],
+  ],
+};
+
+export function createPreset(key) {
+  if (!Object.hasOwn(layouts, key)) return [];
+  return layouts[key].map(([id, x, y, scale, rotation = 0, layer = 'back']) =>
+    createPlacedItem(MODEL_BY_ID.get(id), x, y, { scale, rotation, layer })).filter(Boolean);
 }

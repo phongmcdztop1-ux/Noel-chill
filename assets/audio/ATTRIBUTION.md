@@ -1,6 +1,14 @@
-# Âm thanh có giấy phép — Silent Night
+# Nguồn âm thanh
 
-## Bản thu đi kèm
+## Khế ước — Một ô cửa sáng đèn
+
+- `khe-uoc.mp3` (649.449 byte, 32,4 giây, stereo 44,1 kHz, 160 kbps) và `khe-uoc.lrc` là nhạc và lời nguyên bản tạo cho thiệp Noël. Bè ngân tổng hợp không phát âm lời Việt. Không dùng mẫu thu âm, giọng người thật hay giai điệu có sẵn.
+- Tổng phổ `tools/khe-uoc.abc`: 16 ô nhịp 3/4, 90 BPM. [mcp-music-studio 0.16.0](https://github.com/linxule/mcp-music-studio) đọc, phối và tính 227 sự kiện nốt cho piano, cello, celesta, dàn dây và bè ngân. `tools/render-khe-uoc.mjs` tổng hợp âm sắc, dùng bộ xuất WAV của Studio và mã hoá MP3 bằng FFmpeg/libmp3lame. Lời và mốc LRC lấy từ `assets/khe-uoc-data.js`.
+- Giấy phép phần mềm Studio: **AGPL-3.0-or-later**. Thiệp không phân phối mã Studio. Nhạc, tổng phổ và lời dùng cho dự án Noël; chưa công bố giấy phép riêng cho việc tái sử dụng ngoài dự án.
+
+## Silent Night
+
+### Bản thu đi kèm
 
 - **Tệp:** `assets/audio/silent-night.mp3` (6.729.692 byte, MP3 320 kbps, 44,1 kHz, stereo, thời lượng 115,91 giây).
 - **Tên trên Wikimedia Commons:** `File:Silent Night (1990) - Singing Sergeants - United States Air Force Band.mp3`.
@@ -23,4 +31,4 @@
 ## Ghi chú bản quyền khác
 
 - Không tải, không chép lời và không nhúng bản thu/bài hát có bản quyền “Khế ước” (The Flob / CHIN). Phim mở đầu dùng lời nguyên bản của dự án; xem `docs/KHE-UOC.md`.
-- Các tệp âm thanh khác trong `assets/` (ví dụ `dang-xinh.mp3`) giữ nguyên nguồn và giấy phép đã có của dự án.
+- `assets/dang-xinh.mp3` và lời trong phòng có từ phiên bản cũ. Kho chưa có tài liệu xác nhận quyền phân phối các nội dung đó.

@@ -2,7 +2,7 @@
 import { ROOM_MODELS, ROOM_CATEGORIES } from './room-models.js';
 import {
   MAX_ITEMS, SCALE_MIN, SCALE_MAX, clamp, normalizeRotation, cloneItems, sanitizeItems,
-  loadSavedItems, saveItems, createPlacedItem, modelFor, applyPlacedStyle, filterModels, pickModels,
+  loadSavedItems, saveItems, createPlacedItem, modelFor, applyPlacedStyle, filterModels, createPreset,
 } from './room-decor-state.js';
 
 const STORAGE_OK_NOTE = 'Bố cục được lưu riêng trên trình duyệt này.';
@@ -19,14 +19,6 @@ const TOOLS = [
   ['room-decor-clear', '⌫', 'Xóa tất cả', true],
 ];
 const SELECTION_TOOLS = TOOLS.filter(tool => !tool[3]).map(tool => tool[0]);
-const PRESETS = {
-  cozy: { label: 'Ấm cúng', target: 12, columns: 4, fallback: 'textiles',
-    keywords: ['ghe banh', 'tham', 'den san', 'ke sach', 'tra', 'meo', 'chan', 'tranh', 'cay', 'goi'] },
-  festive: { label: 'Lễ hội', target: 14, columns: 5, fallback: 'festive',
-    keywords: ['thong', 'ong gia', 'qua', 'vong', 'den long', 'tuan loc', 'ngoi sao', 'chuyen xe', 'tuan', 'chuong'] },
-  minimal: { label: 'Tối giản', target: 7, columns: 4, fallback: 'decor',
-    keywords: ['den', 'cay', 'tranh', 'ghe', 'banner', 'tham'] },
-};
 const round1 = value => Math.round(value * 10) / 10;
 const round2 = value => Math.round(value * 100) / 100;
 const asElement = target => (target && typeof target.closest === 'function' ? target : null);
@@ -173,7 +165,7 @@ class RoomDecorator extends HTMLElement {
     };
     for (const [id, run] of Object.entries(handlers)) on(this.tools[id], 'click', run);
     on(this.clearBtn, 'click', () => this.clearDraft(true));
-    for (const btn of this.presetBtns) on(btn, 'click', () => this.applyPreset(btn.dataset.preset));
+    for (const btn of this.presetBtns) on(btn, 'click', () => this.applyPreset(btn.dataset.preset, btn.textContent));
   }
   observe() {
     if (typeof MutationObserver !== 'function' || !document.body) return;
@@ -392,23 +384,13 @@ class RoomDecorator extends HTMLElement {
 
   /* ---------- Presets ---------- */
 
-  applyPreset(key) {
-    const preset = PRESETS[key]; if (!preset) return;
-    const models = pickModels(preset.keywords, preset.fallback, preset.target);
-    if (!models.length) return;
-    const cols = preset.columns, rows = Math.ceil(models.length / cols);
+  applyPreset(key, label) {
+    const items = createPreset(key);
+    if (!items.length) return;
     this.drag = null; this.selectedUid = null;
-    this.draft = models.map((model, i) => {
-      const col = i % cols, row = Math.floor(i / cols);
-      const baseX = cols === 1 ? 50 : 16 + (col * 68) / (cols - 1);
-      const baseY = rows === 1 ? 67 : 52 + (row * 30) / (rows - 1);
-      const x = clamp(baseX + (((i * 3) % 5) - 2) * 0.6, 16, 84);
-      const y = clamp(baseY + (((i * 7) % 5) - 2) * 0.5, 52, 82);
-      const scale = round2(0.85 + ((i * 3) % 7) * 0.05), rotation = ((i * 5) % 9) - 4;
-      return createPlacedItem(model, x, y, { scale, rotation, flip: false, layer: i % 2 === 0 ? 'back' : 'front' });
-    }).filter(Boolean);
+    this.draft = items;
     this.renderAll();
-    this.setStatus(`Đã bày ${this.draft.length} món theo bộ ${preset.label} (chưa lưu).`);
+    this.setStatus(`Đã bày ${this.draft.length} món theo bộ ${label} (chưa lưu).`);
   }
 
   /* ---------- Pointer interactions ---------- */

@@ -42,9 +42,8 @@ async function pressShiftTab() {
   await api.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
 }
 
-// The default film must run on its own clock with the optional licensed track
-// gate off: no KHE_UOC_TRACK, no audio activation and no khe-uoc.mp3/lrc requests.
-async function checkSilentFilm(tag) {
+async function checkOpeningTrack(tag) {
+  await api.until(`window.__kheUoc.snapshot().track.lrcLoaded && !document.querySelector('#khe-uoc-sound').hidden`, 8000);
   const state = await api.eval(`(async () => {
     const { KHE_UOC_TRACK } = await import('./assets/khe-uoc-track.js');
     const snap = window.__kheUoc.snapshot();
@@ -60,14 +59,12 @@ async function checkSilentFilm(tag) {
       trackRequests: resources.filter(name => /khe-uoc\\.(mp3|lrc)(?:[?#]|$)/i.test(name)),
     };
   })()`);
-  assert.equal(state.gateEnabled, false, `${tag}: KHE_UOC_TRACK.enabled must stay false by default`);
-  assert.equal(state.enabled, false, `${tag}: film snapshot must report track disabled`);
-  assert.equal(state.active, false, `${tag}: film must not activate an audio track`);
-  assert.equal(state.title, '', `${tag}: disabled track must expose no title`);
-  assert.equal(state.credit, '', `${tag}: disabled track must expose no credit`);
-  assert.equal(state.source, 'clock', `${tag}: default film must use its internal clock`);
+  assert.ok(state.gateEnabled && state.enabled, tag);
+  assert.equal(state.title, 'Khế ước');
+  assert.match(state.credit, /mcp-music-studio/);
+  assert.equal(state.source, state.active ? 'audio' : 'clock');
   assert.equal(state.domTrackAudio, 0, `${tag}: no khe-uoc audio element may be mounted`);
-  assert.deepEqual(state.trackRequests, [], `${tag}: no khe-uoc.mp3/lrc resource request may be made`);
+  for (const ext of ['mp3', 'lrc']) assert.ok(state.trackRequests.some(name => name.endsWith(`/assets/audio/khe-uoc.${ext}`)));
   return state;
 }
 
@@ -300,12 +297,15 @@ async function holdPointer(base, times, { touch = false } = {}) {
   const pending = startSampler(times);
   await delay(25);
   const t0 = Date.now();
-  if (touch) await api.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-  else await api.mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
-  const samples = await pending;
+  // Schedule release independently of Chrome returning the last DOM snapshot.
+  // On a busy GPU that round trip can take longer than the 1.65 s hold.
+  const press = touch ? api.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] })
+    : api.mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
+  await delay(times.at(-1) + 100);
   const holdMs = Date.now() - t0;
-  if (touch) await api.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  else await api.mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
+  const release = touch ? api.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    : api.mouse('mouseReleased', x, y, { button: 'left', clickCount: 1 });
+  const [samples] = await Promise.all([pending, press, release]);
   const waitAfter = 1950 - (Date.now() - t0);
   if (waitAfter > 0) await delay(waitAfter);
   const after = await snapshot();
@@ -316,10 +316,10 @@ async function holdKey(base, key, code, keyCode, times) {
   const pending = startSampler(times);
   await delay(25);
   const t0 = Date.now();
-  await api.keydown(key, code, keyCode);
-  const samples = await pending;
+  const press = api.keydown(key, code, keyCode);
+  await delay(times.at(-1) + 100);
   const holdMs = Date.now() - t0;
-  await api.keyup(key, code, keyCode);
+  const [samples] = await Promise.all([pending, press, api.keyup(key, code, keyCode)]);
   const waitAfter = 1950 - (Date.now() - t0);
   if (waitAfter > 0) await delay(waitAfter);
   const after = await snapshot();
@@ -357,9 +357,8 @@ try {
   await fullMotion();
   await filmReady();
 
-  // Default film: silent/licensed track gate off, and keyboard skip flow.
-  const silentFilm = await checkSilentFilm('default film');
-  ok('Default film is silent: KHE_UOC_TRACK gate is off, timing uses the internal clock and no khe-uoc.mp3/lrc is requested', silentFilm.enabled === false && silentFilm.source === 'clock' && silentFilm.trackRequests.length === 0);
+  const track = await checkOpeningTrack('default film');
+  ok('Original MP3 and LRC load with credits and a synchronized clock', track.enabled);
   await checkFilmKeyboard('Keyboard film');
   await api.key('Enter', 'Enter', 13);
   await giftReady();
@@ -386,6 +385,27 @@ try {
   await fullMotion();
   await delay(100);
   await settleGift();
+
+  await api.keydown(' ', 'Space', 32);
+  await api.key('Enter', 'Enter', 13);
+  await delay(100);
+  ok('Releasing a second key keeps the Space hold active', await api.eval(`!!document.querySelector('.is-holding')`));
+  await api.keyup(' ', 'Space', 32);
+  await settleGift();
+
+  const primary = await api.center('#open-gift');
+  await api.mouse('mousePressed', primary.x, primary.y, { button: 'left', clickCount: 1 });
+  await api.until(`!!document.querySelector('#intro.is-holding')`);
+  await api.eval(`(() => {
+    const gift = document.getElementById('open-gift');
+    for (const type of ['pointerdown', 'pointerup', 'lostpointercapture']) {
+      gift.dispatchEvent(new PointerEvent(type, {bubbles:true, pointerId:99, pointerType:'touch'}));
+    }
+  })()`);
+  await delay(100);
+  ok('Another pointer cannot cancel the first hold', await api.eval(`!!document.querySelector('#intro.is-holding')`));
+  await api.mouse('mouseReleased', primary.x, primary.y, { button: 'left', clickCount: 1 });
+  await api.until(`!document.querySelector('#intro.is-holding')`);
 
   for (const vp of viewports) {
     const tag = `${vp.w}×${vp.h}`;

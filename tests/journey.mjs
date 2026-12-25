@@ -13,7 +13,7 @@ try {
   await check('Legacy chapter story is replaced by the Khế ước kinetic film',`!!document.querySelector('#khe-uoc-film') && !document.querySelector('.story-layer,.story-meta') && window.__kheUoc.snapshot().lineCount === 16 && window.__kheUoc.snapshot().state === 'playing'`);
   await check('Modified keys and IME input leave the film playing',`(()=>{
     const line=document.getElementById('khe-uoc-line');
-    [{altKey:true},{isComposing:true},{ctrlKey:true},{metaKey:true}].forEach(options=>
+    [{altKey:true},{isComposing:true},{ctrlKey:true},{metaKey:true},{shiftKey:true},{keyCode:229}].forEach(options=>
       document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true,...options}))
     );
     return window.__kheUoc.snapshot().state === 'playing' && !!line.textContent.trim();

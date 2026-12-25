@@ -452,6 +452,7 @@ room-decorator { display: contents; }
 
 /* ---------- Stage canvas: cozy interior painted with CSS only -------------- */
 #room-decor-dialog .room-decor-canvas {
+  container-type: inline-size;
   position: relative;
   isolation: isolate;
   flex: none;
@@ -562,6 +563,11 @@ room-decorator { display: contents; }
   overflow: hidden;
   pointer-events: none;
 }
+/* The room hints disappear when real furniture is placed. */
+#room-decor-dialog .room-decor-items:not(:empty)::before,
+#room-decor-dialog .room-decor-items:not(:empty)::after,
+#room-decor-dialog .room-decor-canvas:has([data-item-id^="textiles-rug-"])::after { display: none; }
+#room-decor-dialog [data-item-id^="textiles-rug-"] svg { transform: scale(1.65, .62); }
 /* Sofa silhouette hint on the left */
 #room-decor-dialog .room-decor-items::before {
   content: "";
@@ -634,6 +640,8 @@ room-decorator { display: contents; }
 #room-decor-dialog .room-decor-placed-item > svg {
   display: block;
   width: 100%;
+  width: min(100%, var(--prop-width));
+  margin: auto;
   height: auto;
   max-width: none;
   pointer-events: none;

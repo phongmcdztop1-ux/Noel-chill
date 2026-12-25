@@ -59,7 +59,7 @@ pub(super) fn gift_content(bindings: GiftBindings) -> Html {
                     </svg>
                     { present_art() }
                 </button>
-                <p class="hold-hint" id="hold-hint"><span class="hold-dot"></span><span ref={label_ref} id="hold-label">{"GIỮ MỘT CHÚT, ĐIỀU KỲ DIỆU ĐANG ĐẾN"}</span></p>
+                <p class="hold-hint" id="hold-hint" role="status"><span class="hold-dot"></span><span ref={label_ref} id="hold-label">{"GIỮ MỘT CHÚT, ĐIỀU KỲ DIỆU ĐANG ĐẾN"}</span></p>
             </div>
             <p class="intro-note">{"Có những món quà không cần gói bằng giấy."}<br/>{"Chỉ cần một chút yêu thương."}</p>
         </>

@@ -1,0 +1,6 @@
+Khế ước — Một ô cửa sáng đèn · Noël
+Nhạc và lời nguyên bản cho phim mở đầu, 32,4 giây.
+Piano, cello, celesta, dàn dây, bè ngân tổng hợp không lời. Lời Việt đồng bộ bằng LRC.
+Tổng phổ: tools/khe-uoc.abc. Tạo âm: tools/render-khe-uoc.mjs.
+Công cụ: mcp-music-studio 0.16.0 (AGPL-3.0-or-later), FFmpeg/libmp3lame.
+Nguồn và điều kiện sử dụng: assets/audio/ATTRIBUTION.md.

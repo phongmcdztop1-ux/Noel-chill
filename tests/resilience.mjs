@@ -134,10 +134,13 @@ try {
   ok('Editing configured music replaces local track and releases its URL', await api.eval(
     'document.getElementById("track-name").textContent==="Bản nhạc của Linh" && !document.getElementById("audio").src.startsWith("blob:") && localURLs.size===0'));
   await api.file('#audio-file', out + '/lifecycle.wav');
+  await api.until(`localURLs.has(document.getElementById('audio').src)`);
+  await api.eval(`window.roomURL = document.getElementById('audio').src`);
   await api.click('#back-button'); await api.until('!!document.getElementById("intro")');
   ok('Leaving room releases local media URL and pauses audio', await api.eval(
-    'localURLs.size===0 && document.getElementById("audio").paused'));
+    '!localURLs.has(roomURL) && document.getElementById("audio").paused'));
   await enter();
+  ok('Re-entering the room also revokes the opening film URL', await api.eval('localURLs.size===0'));
   ok('Second hold starts configured music from beginning', await api.eval(
     'document.getElementById("track-name").textContent==="Bản nhạc của Linh" && document.getElementById("audio").currentTime<4 && !document.getElementById("audio").paused'));
 

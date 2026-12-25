@@ -195,6 +195,8 @@ try {
     await api.viewport(width, height, width < 600);
     await delay(180);
     await openEditor();
+    // The last viewport may have left the scrollable panel at its presets.
+    await api.eval(`document.querySelector('.room-decor-model:not([hidden])').scrollIntoView({ block: 'center', behavior: 'instant' })`);
     const metrics = await api.eval(`(() => { const dlg = document.getElementById('room-decor-dialog'); const r = dlg.getBoundingClientRect(); const save = document.getElementById('room-decor-save').getBoundingClientRect(); const close = document.getElementById('room-decor-close').getBoundingClientRect(); const stage = document.querySelector('.room-decor-canvas').getBoundingClientRect(); const hint = document.querySelector('.room-decor-hint'); const model = document.querySelector('.room-decor-model:not([hidden])'); const m = model ? model.getBoundingClientRect() : null; dlg.querySelector('#room-decor-search').scrollIntoView({ block: 'nearest' }); const search = dlg.querySelector('#room-decor-search').getBoundingClientRect(); const cat = dlg.querySelector('.room-decor-cat').getBoundingClientRect(); const inside = box => box.left >= r.left - 1 && box.right <= r.right + 1 && box.top >= r.top - 1 && box.bottom <= r.bottom + 1; const scroller = [...dlg.querySelectorAll('*')].some(el => { const s = getComputedStyle(el); return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 2; }); return { open: dlg.open, r: { l: r.left, t: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom }, vw: innerWidth, vh: innerHeight, docW: document.documentElement.scrollWidth, inViewport: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, save: inside(save), close: inside(close), stageW: stage.width, stageH: stage.height, model: m ? { w: m.width, h: m.height, inside: inside(m) } : null, search: inside(search), cat: inside(cat), scroller }; })()`);
     assert.ok(metrics.open && metrics.inViewport, `dialog fits ${width}×${height}: ${JSON.stringify(metrics)}`);
     assert.ok(metrics.docW <= width + 1, `no page overflow at ${width}×${height}: ${metrics.docW}`);
@@ -209,6 +211,20 @@ try {
     await api.eval(`document.querySelector('.room-decor-cat[data-category="all"]').click()`);
     await api.click('.room-decor-model:not([hidden])');
     assert.ok(await api.eval(dec(`d.draft.length === 1 && !!d.querySelector('.room-decor-placed-item.is-selected')`)), `add model at ${width}×${height}`);
+    for (const name of ['cozy', 'festive', 'minimal']) {
+      await api.click(`.room-decor-preset[data-preset="${name}"]`);
+      const layout = await api.eval(dec(`(() => {
+        const frame = d.canvasEl.getBoundingClientRect();
+        const shapes = [...d.querySelectorAll('.room-decor-placed-item > svg')].map(el => el.getBoundingClientRect());
+        const table = shapes.at(-2), top = shapes.at(-1);
+        return {
+          inside: shapes.every(r => r.width > 0 && r.left >= frame.left && r.right <= frame.right && r.top >= frame.top && r.bottom <= frame.bottom),
+          onTable: top.width < table.width && Math.abs(top.x + top.width/2 - table.x - table.width/2) < 1 && Math.abs(top.bottom - table.y - table.height/2) < table.height * .14,
+        };
+      })()`));
+      assert.ok(layout.inside && layout.onTable, `${name} ${width}×${height}: ${JSON.stringify(layout)}`);
+    }
+    checks.push(`All three presets keep their artwork inside the stage and objects on tables at ${width}×${height}`);
     await api.click('#room-decor-close');
     await api.until('!document.getElementById("room-decor-dialog").open');
   }

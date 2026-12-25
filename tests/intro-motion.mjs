@@ -19,7 +19,12 @@ try {
   await api.goto(base);
   await ready();
   await filmReady();
-  await check('Full motion starts even with OS reduction; intro has an explicit control', `document.documentElement.dataset.motion === 'full' && !!document.querySelector('#intro-motion-toggle') && !!document.querySelector('#khe-uoc-film')`);
+  await check('First visit respects reduced motion', `document.documentElement.dataset.motion === 'reduce' && window.__kheUoc.snapshot().reduced`);
+  await api.click('#intro-motion-toggle');
+  await api.reload();
+  await ready();
+  await filmReady();
+  await check('Explicit in-app choice overrides system motion setting', `document.documentElement.dataset.motion === 'full'`);
   assert.ok(await api.eval(`window.__kheUoc.snapshot().state === 'playing' && window.__kheUoc.snapshot().lineCount === 16`));
   checks.push('Kinetic film mounts with 16 original lines'); console.log('PASS Kinetic film mounts with 16 original lines');
   await check('Film title, kicker and skip control are present and skip is at least 44px', `(() => { const t = document.querySelector('.khe-uoc-title'), s = document.querySelector('#khe-uoc-skip'), r = s.getBoundingClientRect(); return t.getAttribute('aria-label') === 'Khế ước' && t.textContent.trim() === 'Khế ước' && document.querySelector('.khe-uoc-kicker b').textContent.includes('PHIM') && r.height >= 44 && r.width >= 44 && document.activeElement === s; })()`);
@@ -27,12 +32,12 @@ try {
   await delay(900);
   const t1 = await api.eval('window.__kheUoc.snapshot().time');
   assert.ok(t1 > t0 + 0.45, `film should auto-advance (${t0} -> ${t1})`);
-  checks.push('Film advances on its own internal clock'); console.log('PASS Film advances on its own internal clock');
+  checks.push('Film advances automatically'); console.log('PASS Film advances automatically');
   await check('Line is split into animated character spans with full aria-label and decorative pieces hidden', `(() => { const line = document.getElementById('khe-uoc-line'), chars = [...line.querySelectorAll('.khe-uoc-char')], words = [...line.querySelectorAll('.khe-uoc-word')]; return !!line.getAttribute('aria-label') && line.getAttribute('role') === 'group' && chars.length >= 12 && words.length >= 4 && words.every(w => w.getAttribute('aria-hidden') === 'true') && chars.every(c => c.getAnimations().some(a => a.playState === 'running' || a.playState === 'finished')); })()`);
   await api.eval('window.__kheUoc.seek(12.7)');
-  await check('Seeking updates the active line, accent and progress hairline', `(() => { const s = window.__kheUoc.snapshot(), line = document.getElementById('khe-uoc-line'), stage = document.querySelector('.khe-uoc-stage'), bar = document.getElementById('khe-uoc-bar'); return s.lineIndex === 6 && line.getAttribute('aria-label') === 'Bạn hứa ôm trọn niềm vui, cả khi mong manh' && line.textContent === 'Bạn hứa ôm trọn niềm vui, cả khi mong manh' && stage.dataset.accent === 'gold' && s.progress > .38 && s.progress < .42 && bar.style.transform.includes('scaleX'); })()`);
+  await check('Seeking updates the active line, accent and progress hairline', `(() => { const s = window.__kheUoc.snapshot(), line = document.getElementById('khe-uoc-line'), stage = document.querySelector('.khe-uoc-stage'), bar = document.getElementById('khe-uoc-bar'); return s.lineIndex === 6 && line.getAttribute('aria-label') === 'Hôm nào cậu cạn lời,' && line.textContent === s.line && stage.dataset.accent === 'gold' && s.progress > .38 && s.progress < .42 && bar.style.transform.includes('scaleX'); })()`);
   await api.eval('window.__kheUoc.seek(14.7)');
-  await check('Switching lines changes the accent without rebuilding the film', `window.__kheUoc.snapshot().line === 'Tiny hứa giữ giùm bạn một chút ấm' && document.querySelector('.khe-uoc-stage').dataset.accent === 'rose' && document.querySelector('.khe-uoc-prev').textContent.includes('Bạn hứa') && document.querySelector('.khe-uoc-next').textContent.includes('Khi ngoài kia')`);
+  await check('Switching lines changes the accent without rebuilding the film', `window.__kheUoc.snapshot().line === 'cứ gửi tớ một vì sao.' && document.querySelector('.khe-uoc-stage').dataset.accent === 'rose' && document.querySelector('.khe-uoc-prev').textContent.includes('Hôm nào') && document.querySelector('.khe-uoc-next').textContent.includes('Tớ sẽ')`);
   await api.shot('./artifacts/intro-film-desktop.png');
 
   // ?film_t freezes on a deterministic mid-film frame for inspection.
@@ -40,9 +45,9 @@ try {
   await ready();
   await filmReady();
   await delay(350);
-  await check('?film_t freezes the film at the requested frame', `(() => { const s = window.__kheUoc.snapshot(); return s.frozen === true && s.time === 12.5 && s.lineIndex === 5 && s.line === 'Mà bằng những mùa đông mình đã đi qua' && s.progress > .38 && s.progress < .39; })()`);
+  await check('?film_t freezes the film at the requested frame without audio', `(() => { const s = window.__kheUoc.snapshot(); return s.frozen && !s.track.active && !s.track.lrcLoaded && s.time === 12.5 && s.lineIndex === 6 && s.line === 'Hôm nào cậu cạn lời,' && s.progress > .38 && s.progress < .39; })()`);
   await delay(500);
-  await check('Frozen film stays on the same frame', `window.__kheUoc.snapshot().time === 12.5 && window.__kheUoc.seek(24.8).line === 'Món quà không nằm trong hộp'`);
+  await check('Frozen film stays on the same frame', `window.__kheUoc.snapshot().time === 12.5 && window.__kheUoc.seek(24.8).line === 'Kìa, ô kính đã trong veo.'`);
   await api.shot('./artifacts/intro-film-frozen.png');
 
   // Motion toggle + persistence.

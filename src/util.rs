@@ -50,9 +50,7 @@ pub fn scroll_top() {
     }
 }
 
-/// Full motion is the default so the story always feels alive. Only the explicit
-/// in-app toggle (`noel-motion-v1=reduce`, mirrored on `<html data-motion="reduce">`)
-/// slows animations down.
+/// The page sets data-motion from the saved preference or the system setting.
 pub fn reduced_motion() -> bool {
     window()
         .and_then(|w| w.document())

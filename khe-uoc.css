@@ -43,7 +43,7 @@
   min-width: 0;
   min-height: 0;
   padding:
-    clamp(10px, 2dvh, 24px)
+    max(clamp(10px, 2dvh, 24px), env(safe-area-inset-top))
     max(clamp(16px, 4vw, 56px), env(safe-area-inset-right))
     max(clamp(8px, 1.6dvh, 16px), env(safe-area-inset-bottom))
     max(clamp(16px, 4vw, 56px), env(safe-area-inset-left));
@@ -179,9 +179,9 @@
 #intro .khe-uoc-title {
   margin: 0;
   font-family: var(--lyric-script, "Dancing Script", var(--script, "Pattaya"), cursive);
-  font-size: clamp(2.4rem, min(7vw, 9.2dvh), 5.4rem);
+  font-size: clamp(2.8rem, min(9vw, 10dvh), 6rem);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.24;
   letter-spacing: -.01em;
   color: #ffe8b5;
   text-wrap: balance;
@@ -218,7 +218,7 @@
   width: 112%;
   height: clamp(44px, 10dvh, 96px);
   transform: translateY(-50%) rotate(-2.2deg);
-  opacity: .34;
+  opacity: .17;
   pointer-events: none;
   animation: khe-uoc-ribbon-drift 9s ease-in-out infinite alternate;
 }
@@ -265,13 +265,19 @@
   margin: 0;
   padding-block: .08em .12em;
   font-family: var(--display-sparkle, "Playfair Display", "Be Vietnam Pro", Georgia, serif);
-  font-size: clamp(1.55rem, min(5vw, 7.4dvh), 4.5rem);
-  font-weight: 700;
-  line-height: 1.34;
+  font-size: clamp(1.7rem, min(4.7vw, 7.1dvh), 4.5rem);
+  font-weight: 580;
+  line-height: 1.45;
   letter-spacing: -.015em;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  filter: drop-shadow(0 0 20px var(--khe-glow));
+  filter: drop-shadow(0 2px 4px #06121c) drop-shadow(0 0 18px var(--khe-glow));
+}
+
+#intro .khe-uoc-stage[data-accent="rose"] .khe-uoc-line {
+  font-family: var(--lyric-script);
+  font-weight: 700;
+  letter-spacing: .01em;
 }
 
 #intro .khe-uoc-line:empty {
@@ -294,11 +300,12 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  will-change: transform, opacity, filter;
+  padding: .12em .05em;
+  margin: -.12em -.05em;
   animation:
-    khe-uoc-char-in .72s cubic-bezier(.16, 1, .3, 1) both,
-    khe-uoc-char-shimmer 3.4s linear calc(var(--ci, 0) * 26ms + .55s) infinite;
-  animation-delay: calc(var(--ci, 0) * 26ms), calc(var(--ci, 0) * 26ms + .55s);
+    khe-uoc-char-in .44s cubic-bezier(.16, 1, .3, 1) both,
+    khe-uoc-char-shimmer 2s ease-out both;
+  animation-delay: calc(var(--wi) * 45ms + var(--ci) * 4ms), calc(var(--wi) * 60ms);
 }
 
 #intro .khe-uoc-ghost {
@@ -340,7 +347,7 @@
   position: relative;
   z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: clamp(10px, 2.2vw, 22px);
   width: min(100%, 900px);
@@ -400,6 +407,14 @@
   transition: transform .2s cubic-bezier(.16, 1, .3, 1), border-color .2s ease, background-color .2s ease;
 }
 
+#intro #khe-uoc-sound[hidden] { display: none; }
+#intro #khe-uoc-sound {
+  min-width: 7em;
+  color: var(--khe-b);
+  border-color: var(--khe-a);
+  background-color: #112d36;
+}
+
 #intro .khe-uoc-skip span {
   font-size: 1rem;
   line-height: 1;
@@ -436,7 +451,7 @@
     opacity: 1;
     transform: translateY(0) rotate(0) scale(1);
     filter: blur(0);
-    clip-path: inset(-.16em -.06em -.18em -.06em);
+    clip-path: inset(-.45em);
   }
 }
 
@@ -464,8 +479,8 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #intro .khe-uoc-stage {
     gap: 2px;
-    padding-top: 4px;
-    padding-bottom: max(5px, env(safe-area-inset-bottom));
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
   }
   #intro .khe-uoc-sub {
     display: none;
@@ -500,6 +515,8 @@
 }
 
 @media (max-width: 380px) {
+  #intro .khe-uoc-count { display: none; }
+  #intro .khe-uoc-controls { grid-template-columns: minmax(0, 1fr) auto auto; }
   #intro .khe-uoc-stage {
     padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
   }

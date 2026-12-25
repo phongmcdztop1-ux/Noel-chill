@@ -770,6 +770,7 @@ html[data-motion="reduce"] #room .journey-stars button { transition: none; }
   filter: drop-shadow(0 8px 14px #020c0e80);
 }
 #room .room-decor-live-item svg { width: 100%; height: auto; display: block; }
+#room .room-decor-live-item[data-item-id^="textiles-rug-"] svg { transform: scale(1.65, .62); }
 room-decorator { display: contents; }
 
 /* ---------- Winter fullscreen tree view (kept from winter.css) ------------ */

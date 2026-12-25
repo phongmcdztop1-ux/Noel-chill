@@ -4,7 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
   <script>
-    (() => { try { document.documentElement.dataset.motion = localStorage.getItem('noel-motion-v1') === 'reduce' ? 'reduce' : 'full'; } catch { document.documentElement.dataset.motion = 'full'; } })();
+    (() => {
+      let motion;
+      try { motion = localStorage.getItem('noel-motion-v1'); } catch { /* private storage */ }
+      document.documentElement.dataset.motion = ['reduce', 'full'].includes(motion) ? motion
+        : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full';
+    })();
   </script>
   <meta name="theme-color" content="#142e2b">
   <meta name="color-scheme" content="dark">

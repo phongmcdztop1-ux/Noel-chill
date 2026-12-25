@@ -9,8 +9,8 @@
  *    offline notice when no shell was ever stored.
  *  - Fingerprinted build files (Trunk hashes), fonts and images:
  *    stale-while-revalidate, because their names change when content changes.
- *    Audio (MP3/M4A/OGG/WAV) is never intercepted: it is large, fetched with
- *    Range for seeking and left to the browser/runtime cache.
+ *    Only the short opening is cached as a complete file. Room tracks and
+ *    Range requests stay with the browser/runtime cache.
  *  - Unhashed same-origin scripts/styles/manifest: network first, cache as an
  *    offline fallback only — so a fresh deploy never pairs new HTML with old JS.
  *  - Never intercepted: non-GET, cross-origin, Range requests (audio seeking),
@@ -18,12 +18,11 @@
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-25-aurora-4';
+const VERSION = 'noel-shell-v3-2026-12-25-khe-uoc-1';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)
-// is discovered from the shell HTML at install time; audio (MP3) is intentionally
-// left to the browser/runtime cache because it is large and usually fetched with Range.
+// is discovered from the shell HTML at install time.
 const CORE_ASSETS = [
   './manifest.webmanifest',
   './assets/icon.svg',
@@ -76,6 +75,8 @@ const CORE_ASSETS = [
   './assets/khe-uoc.js',
   './assets/khe-uoc-data.js',
   './assets/khe-uoc-track.js',
+  './assets/audio/khe-uoc.mp3',
+  './assets/audio/khe-uoc.lrc',
   './assets/tree-card.js',
   './assets/room-decor.js',
   './assets/room-decor-state.js',
@@ -140,7 +141,7 @@ self.addEventListener('install', event => {
           if (!await remember(dependency, { cache: 'reload' })) throw Error('Missing module: ' + dependency);
         }
       }),
-      ...CORE_ASSETS.map(url => remember(url)),
+      ...CORE_ASSETS.map(url => remember(url, { cache: 'reload' })),
     ]);
     await self.skipWaiting();
   })());
@@ -210,7 +211,10 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === SW_PATH) return;
   // Large media streams stay out of the service worker cache on purpose.
-  if (MEDIA_AUDIO.test(url.pathname)) return;
+  if (MEDIA_AUDIO.test(url.pathname)) {
+    if (PROTECTED.has(url.href)) handleStaleWhileRevalidate(event, request);
+    return;
+  }
 
   if (request.mode === 'navigate' || request.destination === 'document') {
     handleNavigation(event, request);
