@@ -1,6 +1,7 @@
 /* Noël — "Xưởng căn phòng": decorate the room with catalog props and keep the layout on this device. */
 import { ROOM_MODELS, ROOM_CATEGORIES } from './room-models.js';
 import { placeModel } from './room-placement.js';
+import { downloadBlob, pngBlob } from './room-export.js';
 import {
   DraftHistory, MAX_ITEMS, SCALE_MIN, SCALE_MAX, clamp, normalizeRotation, cloneItems, sanitizeItems,
   loadSavedItems, saveItems, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
@@ -66,6 +67,7 @@ const TEMPLATE = `
     <footer class="room-decor-footer">
       <div class="room-decor-footer-info"><p id="room-decor-storage-note" class="room-decor-storage-note">${STORAGE_OK_NOTE}</p><p id="room-decor-status" class="room-decor-status" role="status" aria-live="polite"></p></div>
       <p id="room-decor-placed" class="room-decor-placed">0 món</p>
+      <button id="room-decor-export" class="room-decor-export" type="button" title="Tải bưu thiếp từ bản nháp về máy">Lưu PNG</button>
       <button id="room-decor-save" class="room-decor-save primary-button" type="button">Lưu &amp; áp dụng</button>
     </footer>
   </div>
@@ -76,6 +78,7 @@ class RoomDecorator extends HTMLElement {
   recent = []; showingRecent = false;
   saved = []; draft = []; selectedUid = null; built = false; category = 'all'; drag = null; ctrl = null;
   observer = null; liveEl = null; modelButtons = new Map(); byId = new Map(); tools = {}; chips = []; presetBtns = [];
+  exportJob = null;
   connectedCallback() {
     this.build();
     liveDecorators.add(this);
@@ -90,6 +93,7 @@ class RoomDecorator extends HTMLElement {
     this.observe();
   }
   disconnectedCallback() {
+    this.exportJob?.abort();
     this.history.clear();
     liveDecorators.delete(this);
     if (this.ctrl) { this.ctrl.abort(); this.ctrl = null; }
@@ -111,7 +115,8 @@ class RoomDecorator extends HTMLElement {
     this.catsEl = this.querySelector('.room-decor-cats'); this.toolsEl = this.querySelector('.room-decor-tools');
     Object.assign(this.itemsEl.style, { position: 'absolute', inset: '0' }); // overlay matches the canvas box
     this.selectedNameEl = q('room-decor-selected-name'); this.statusEl = q('room-decor-status');
-    this.placedEl = q('room-decor-placed'); this.storageNoteEl = q('room-decor-storage-note'); this.saveBtn = q('room-decor-save');
+    this.placedEl = q('room-decor-placed'); this.storageNoteEl = q('room-decor-storage-note');
+    this.saveBtn = q('room-decor-save'); this.exportBtn = q('room-decor-export');
     this.undoBtn = q('room-decor-undo'); this.redoBtn = q('room-decor-redo');
     this.presetBtns = [...this.querySelectorAll('.room-decor-preset')];
     this.dialog.dataset.ready = '1';
@@ -152,6 +157,7 @@ class RoomDecorator extends HTMLElement {
     on(this.dialog, 'close', () => this.finishClose());
     on(this.closeBtn, 'click', () => this.closeDialog());
     on(this.saveBtn, 'click', () => this.saveDraft());
+    on(this.exportBtn, 'click', () => { void this.exportDraft(); });
     on(this.undoBtn, 'click', () => this.restoreEdit(false));
     on(this.redoBtn, 'click', () => this.restoreEdit(true));
     on(this.dialog, 'keydown', event => this.onHistoryKey(event));
@@ -226,6 +232,7 @@ class RoomDecorator extends HTMLElement {
   }
   finishClose() {
     if (this.dialog?.open) return; // a queued close event from an older session must not wipe a reopened draft
+    this.exportJob?.abort();
     this.history.clear();
     this.drag = null; this.selectedUid = null; this.draft = cloneItems(this.saved);
     this.searchEl.value = '';
@@ -241,6 +248,31 @@ class RoomDecorator extends HTMLElement {
     if (this.storageNoteEl) this.storageNoteEl.textContent = stored ? STORAGE_OK_NOTE : STORAGE_BLOCKED_NOTE;
     this.renderLive();
     this.closeDialog();
+  }
+  async exportDraft() {
+    if (this.exportJob || !this.dialog.open) return;
+    if (this.drag) { this.setStatus('Thả món đồ trước khi lưu ảnh nhé.'); return; }
+    const job = new AbortController();
+    const hadFocus = document.activeElement === this.exportBtn;
+    this.exportJob = job;
+    this.exportBtn.disabled = true;
+    this.exportBtn.setAttribute('aria-busy', 'true');
+    this.setStatus('Đang vẽ bưu thiếp PNG…');
+    try {
+      const blob = await pngBlob(cloneItems(this.draft), job.signal);
+      if (job.signal.aborted || !this.dialog.open) return;
+      downloadBlob(blob);
+      this.setStatus('Đã tạo bưu thiếp PNG. Hãy kiểm tra mục tải xuống.');
+    } catch {
+      if (!job.signal.aborted) this.setStatus('Không tạo được ảnh PNG. Bản nháp vẫn còn, bạn thử lại nhé.');
+    } finally {
+      this.exportJob = null;
+      this.exportBtn.disabled = false;
+      this.exportBtn.removeAttribute('aria-busy');
+      if (hadFocus && this.dialog.open && !job.signal.aborted && document.activeElement === document.body) {
+        this.exportBtn.focus({ preventScroll: true });
+      }
+    }
   }
   resetStorageNote() {
     if (this.dialog) delete this.dialog.dataset.stored;
