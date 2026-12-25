@@ -11,14 +11,14 @@
  *    stale-while-revalidate, because their names change when content changes.
  *    Only the short opening is cached as a complete file. Room tracks and
  *    Range requests stay with the browser/runtime cache.
- *  - Unhashed same-origin scripts/styles/manifest: network first, cache as an
- *    offline fallback only — so a fresh deploy never pairs new HTML with old JS.
+ *  - Unhashed same-origin scripts/styles/manifest: network first, fall back to
+ *    cache on network errors, 5xx or an HTML page served instead of an asset.
  *  - Never intercepted: non-GET, cross-origin, Range requests (audio seeking),
  *    no-store requests, and this worker script itself.
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-26-room-storage';
+const VERSION = 'noel-shell-v3-2026-12-26-offline-update';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)
@@ -105,49 +105,51 @@ const FRESH_FIRST = /\.(?:js|mjs|css|json|webmanifest|lrc)$/i;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    const pending = new Map();
-    // Tolerant single-file precache: one missing optional file must not abort the install.
-    const remember = async (url, init) => {
-      let key;
-      try {
-        const resolved = new URL(url, self.location.href);
-        resolved.hash = '';
-        key = resolved.href;
-      } catch { return null; }
-      // A modulepreload and a JS import can request the same file concurrently.
-      if (!pending.has(key)) pending.set(key, (async () => {
-        try {
-          const response = await fetch(new Request(key, init));
-          if (!isCacheable(response)) return null;
-          await cache.put(key, response.clone());
-          return response;
-        } catch { return null; }
-      })());
-      return pending.get(key);
-    };
-    // 1. Current shell HTML (bypass HTTP cache so a fresh deploy is picked up).
-    const shell = await remember(NAV_KEY, { cache: 'reload' });
-    // 2. Fingerprinted JS/CSS/WASM referenced by that HTML (Trunk names are unknown here).
-    if (!shell || !isHtml(shell)) throw Error('Missing Noël shell');
-    const shellAssets = extractShellAssets(await shell.text());
-    // 3. Stable core files: manifest, icons, fonts, room art and the unhashed module chain.
-    await Promise.all([
-      ...shellAssets.map(async url => {
-        const file = await remember(url, { cache: 'reload' });
-        if (!SWR_HASHED.test(url)) return;
-        if (!file) throw Error('Missing build file: ' + url);
-        if (!url.endsWith('.js')) return;
-        // Also support builds without modulepreload links.
-        for (const dependency of moduleFiles(await file.text(), url)) {
-          if (!await remember(dependency, { cache: 'reload' })) throw Error('Missing module: ' + dependency);
-        }
-      }),
-      ...CORE_ASSETS.map(url => remember(url, { cache: 'reload' })),
-    ]);
+    const existing = await caches.has(VERSION);
+    try {
+      await precache(await caches.open(VERSION));
+    } catch (error) {
+      // A failed install leaves the prior worker in control. Never delete a
+      // cache that was already in use when this worker started installing.
+      if (!existing) await caches.delete(VERSION).catch(() => false);
+      throw error;
+    }
     await self.skipWaiting();
   })());
 });
+
+async function precache(cache) {
+  const pending = new Map();
+  const remember = url => {
+    const key = new URL(url, self.location.href).href;
+    // A modulepreload and an import can request the same file concurrently.
+    if (!pending.has(key)) pending.set(key, (async () => {
+      try {
+        const response = await fetch(new Request(key, { cache: 'reload' }));
+        if (!isCacheable(response) || isHtml(response) !== (key === NAV_URL)) return null;
+        await cache.put(key, response.clone());
+        return response;
+      } catch { return null; }
+    })());
+    return pending.get(key);
+  };
+  const shell = await remember(NAV_KEY);
+  if (!shell) throw Error('Missing Noël shell');
+  const files = new Set([...extractShellAssets(await shell.text()), ...PROTECTED]);
+  // A single missing static import prevents its entire module from loading.
+  // Art, icons and fonts can fall back independently. Finish all writes before
+  // discarding a failed cache, including imports discovered in Trunk's entry.
+  const results = await Promise.allSettled([...files].map(async url => {
+    const file = await remember(url);
+    if (!file && /\.(?:js|css|wasm|mp3|lrc)$/i.test(url)) throw Error('Missing offline file: ' + url);
+    if (!file || !SWR_HASHED.test(url) || !url.endsWith('.js')) return;
+    for (const dependency of moduleFiles(await file.text(), url)) {
+      if (!await remember(dependency)) throw Error('Missing module: ' + dependency);
+    }
+  }));
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
+}
 
 function moduleFiles(source, entry) {
   const modules = new Set();
@@ -325,7 +327,7 @@ function handleNavigation(event, request) {
 function handleStaleWhileRevalidate(event, request) {
   const cachePromise = caches.open(VERSION).catch(() => null);
   const network = fetch(request).then(async response => {
-    if (isCacheable(response)) {
+    if (isCacheable(response) && !isHtml(response)) {
       const cache = await cachePromise;
       if (cache) await store(cache, request, response.clone());
     }
@@ -351,7 +353,12 @@ function handleNetworkFirst(event, request) {
     try { cache = await caches.open(VERSION); } catch { cache = null; }
     try {
       const response = await fetch(request);
-      if (cache && isCacheable(response)) {
+      // A transient deployment error must not break a cached module graph.
+      // Preserve actual client errors (including 404), even on HTML error pages.
+      if (cache && (response.status >= 500 || (response.ok && isHtml(response)))) {
+        const cached = await cache.match(request).catch(() => undefined);
+        if (cached) return cached;
+      } else if (cache && isCacheable(response)) {
         await store(cache, request, response.clone());
       }
       return response;

@@ -24,6 +24,7 @@ Thiệp Giáng sinh chạy hoàn toàn trên trình duyệt, viết bằng Rust 
   - Khi thêm hoặc nhân bản, xưởng chọn chỗ theo tường, sàn và cửa sổ. Thử thêm bàn rồi bộ ấm trà, hoặc sofa rồi gối. Nếu mặt bàn đã có đồ hay bị xoay, món mới có thể được đặt ở chỗ trống khác. Bản sao giữ kích thước, góc xoay, hướng lật và lớp của bản gốc. Các món có sẵn giữ nguyên vị trí. Khi phòng chật, một số món vẫn có thể chồng lên nhau; bạn có thể kéo để chỉnh lại.
 - Giao diện theo hệ thống thiết kế **Aurora & Clay**: `design-system.css` nạp trước `styles.css`, hiến chương ở `docs/DESIGN-SYSTEM.md`, báo cáo soát tĩnh ở `docs/GUI-AUDIT.md` và kiểm tra tự động bằng `node tools/ds-audit.mjs`.
 - Ứng dụng dùng WebGL và có phương án Canvas2D. Service worker lưu giao diện, JS/CSS/WASM, MP3 và LRC mở đầu để mở lại khi mất mạng. Nhạc phòng, radio và liên kết bên ngoài vẫn có thể cần mạng.
+  - Nếu quá trình cập nhật thiếu tệp mã, kiểu dáng hoặc âm thanh/lời phim bắt buộc, trình duyệt giữ bản ngoại tuyến đang hoạt động. Kết nối lại và mở trang để trình duyệt kiểm tra cập nhật. Khi thấy **Đã có bản mới của Noël**, hãy lưu bố cục trước khi chọn **Tải lại**.
 
 ## Chạy trên Linux / macOS
 
@@ -69,6 +70,7 @@ node tools/check-models.mjs                 # 220 mẫu phòng, 44 mẫu mỗi n
 node tests/room-history.mjs                 # hoàn tác, làm lại và giới hạn lịch sử bản nháp
 node tests/room-search.mjs                  # tìm kiếm tiếng Việt và danh sách gần đây
 node tests/room-placement.mjs               # cửa sổ, mặt bàn, sàn, bản sao và đồ đã lưu
+node tests/offline-update.mjs              # gián đoạn cập nhật, giữ bản cũ và thử lại
 node tests/species-geometry.mjs
 NOEL_GPU=1 node tests/winter-baseline.mjs after   # tùy chọn, đo lại baseline FPS/CPU của phòng
 ```
