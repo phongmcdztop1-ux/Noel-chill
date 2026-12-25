@@ -31,6 +31,28 @@ export function cloneItems(items) {
   return (Array.isArray(items) ? items : []).map(item => ({ ...item }));
 }
 
+// Keep only plain placement data in memory. Neither SVG nodes nor the saved room
+// belong in the draft history. Selection is restored but isn't itself an edit.
+export class DraftHistory {
+  #past = [];
+  #future = [];
+  get canUndo() { return this.#past.length > 0; }
+  get canRedo() { return this.#future.length > 0; }
+  clear() { this.#past.length = this.#future.length = 0; }
+  record({ draft, selectedUid }) {
+    this.#future.length = 0;
+    this.#past.push({ draft: cloneItems(draft), selectedUid });
+    if (this.#past.length > 50) this.#past.shift();
+  }
+  #move(from, to, { draft, selectedUid }) {
+    if (!from.length) return null;
+    to.push({ draft: cloneItems(draft), selectedUid });
+    return from.pop();
+  }
+  undo(state) { return this.#move(this.#past, this.#future, state); }
+  redo(state) { return this.#move(this.#future, this.#past, state); }
+}
+
 /** Accepts either an array or a `{version, items}` payload and drops anything invalid. */
 export function sanitizeItems(raw, { keepUids = true } = {}) {
   const source = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);

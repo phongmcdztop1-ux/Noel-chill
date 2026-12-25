@@ -166,6 +166,25 @@ room-decorator { display: contents; }
   line-height: 1.55;
   text-wrap: pretty;
 }
+#room-decor-dialog .room-decor-history {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  margin-left: auto;
+}
+#room-decor-dialog .room-decor-history .room-decor-tool {
+  justify-content: center;
+  padding: 4px 9px;
+  font-size: .75rem;
+}
+#room-decor-dialog .room-decor-history [aria-hidden] {
+  color: var(--rd-gold-strong);
+  font: 1.55rem/1 system-ui, sans-serif;
+}
+@media (max-width: 640px) {
+  #room-decor-dialog .room-decor-history span:last-child { display: none; }
+  #room-decor-dialog .room-decor-history .room-decor-tool { padding: 0; }
+}
 #room-decor-dialog .room-decor-close {
   position: relative;
   flex: none;

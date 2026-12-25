@@ -10,6 +10,13 @@ const checks = [];
 const KEY = 'noel-room-decor-v1';
 const dec = expr => `(() => { const d = document.querySelector('room-decorator'); return ${expr}; })()`;
 
+async function shortcut(key, modifiers = 2) {
+  const code = `Key${key.toUpperCase()}`;
+  for (const type of ['keyDown', 'keyUp']) {
+    await api.send('Input.dispatchKeyEvent', { type, key, code, modifiers, windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) });
+  }
+}
+
 async function enterRoom() {
   await finishStory(api);
   const gift = await api.center('#open-gift');
@@ -78,6 +85,7 @@ try {
   await check('Clearing search and category restores all 220 models', dec(`[...d.querySelectorAll('.room-decor-model')].filter(x => !x.hidden).length === 220 && d.querySelector('.room-decor-cat[data-category="all"]').getAttribute('aria-pressed') === 'true'`));
 
   // Add, select, tools
+  await check('New draft has empty history', dec(`d.undoBtn.disabled && d.redoBtn.disabled`));
   await api.click('.room-decor-model[data-model-id]');
   await check('Clicking a model places it in the draft stage and selects it', dec(`d.draft.length === 1 && d.dialog.dataset.items === '1' && document.getElementById('room-decor-placed').textContent.includes('1 món') && !!d.querySelector('.room-decor-placed-item.is-selected') && document.getElementById('room-decor-selected-name').textContent === d.byId.get(d.draft[0].id).name && !document.getElementById('room-decor-scale-up').disabled`));
   await check('Placed item is a 44px+ button showing the model art inside the room canvas', dec(`(() => { const el = d.querySelector('.room-decor-placed-item.is-selected'); const r = el.getBoundingClientRect(), c = d.canvasEl.getBoundingClientRect(); return el.tagName === 'BUTTON' && el.querySelector('svg') && r.width >= 44 && r.height >= 44 && r.left >= c.left - 2 && r.right <= c.right + 2 && r.top >= c.top - 2 && r.bottom <= c.bottom + 2; })()`));
@@ -110,6 +118,13 @@ try {
   console.log('PASS', checks.at(-1));
 
   // Keyboard on stage
+  await shortcut('z');
+  await check('One Ctrl+Z restores the whole drag and keeps keyboard focus on the stage', dec(`d.getSelected()?.x === ${before.x} && d.getSelected().y === ${before.y} && d.canvasEl.contains(document.activeElement) && !d.redoBtn.disabled`));
+  await shortcut('Z', 10);
+  await check('Ctrl+Shift+Z restores the final drop point', dec(`d.getSelected()?.x === ${after.x} && d.getSelected().y === ${after.y} && d.redoBtn.disabled`));
+  await api.fill('#room-decor-search', 'thông');
+  await shortcut('z');
+  await check('Text undo belongs to the search field', dec(`d.searchEl.value === '' && d.getSelected()?.x === ${after.x} && d.redoBtn.disabled`));
   const kbBefore = await api.eval(dec(`({ x: d.draft[0].x, y: d.draft[0].y, s: d.draft[0].scale, r: d.draft[0].rotation })`));
   await api.eval(dec(`(() => { const b = d.querySelector('.room-decor-placed-item.is-selected'); b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true })); b.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true, cancelable: true })); })()`));
   await check('Keyboard arrows, Shift+arrow, + and [ nudge, resize and rotate the selection', dec(`(() => { const i = d.draft[0]; return Math.abs(i.x - (${kbBefore.x} - 1)) < 0.001 && Math.abs(i.y - (${kbBefore.y} - 3)) < 0.001 && Math.abs(i.scale - (${kbBefore.s} + 0.12)) < 0.001 && i.rotation === ${kbBefore.r} - 15; })()`));
@@ -121,12 +136,21 @@ try {
   await check('Delete tool removes the selected item and disables selection tools', dec(`d.draft.length === 1 && d.selectedUid === null && document.getElementById('room-decor-scale-up').disabled && document.getElementById('room-decor-delete').disabled && d.querySelectorAll('.room-decor-placed-item.is-selected').length === 0`));
 
   // Presets and clear
+  await api.click('#room-decor-undo');
+  await check('Undoing delete restores the selected duplicate', dec(`d.draft.length === 2 && d.selectedUid === d.draft[1].uid && !d.redoBtn.disabled`));
+  await shortcut('y');
+  await check('Ctrl+Y redoes deletion', dec(`d.draft.length === 1 && !d.selectedUid && d.redoBtn.disabled`));
   await api.click('.room-decor-preset[data-preset="cozy"]');
   await check('Cozy preset lays out 12 distinct models on the stage', dec(`d.draft.length === 12 && new Set(d.draft.map(i => i.id)).size === 12 && d.dialog.dataset.items === '12' && d.querySelectorAll('.room-decor-placed-item').length === 12 && document.getElementById('room-decor-status').textContent.includes('Ấm cúng')`));
   await check('Preset items remain inside the stage bounds and do not overlap completely', dec(`(() => { const items = [...d.querySelectorAll('.room-decor-placed-item')]; const c = d.canvasEl.getBoundingClientRect(); return items.every(el => { const r = el.getBoundingClientRect(); return r.left >= c.left - 4 && r.right <= c.right + 4 && r.top >= c.top - 4 && r.bottom <= c.bottom + 4; }) && new Set(items.map(el => el.style.left + '|' + el.style.top)).size === 12; })()`));
   await api.shot(`${out}/room-decor-preset.png`);
 
   // Save cozy preset → live layer
+  const cozy = await api.eval(dec('d.draft'));
+  await api.click('#room-decor-undo');
+  await check('Undoing a preset restores the previous draft without persisting', dec(`d.draft.length === 1 && d.saved.length === 0 && localStorage.getItem('${KEY}') === null`));
+  await api.click('#room-decor-redo');
+  assert.deepEqual(await api.eval(dec('d.draft')), cozy);
   await api.click('#room-decor-save');
   await check('Save closes the dialog and applies the 12 saved items to the room behind it', `(() => { const d = document.querySelector('room-decorator'); const saved = JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})); const live = [...document.querySelectorAll('#room-decor-live .room-decor-live-item')]; return d.dialog.open === false && saved.version === 1 && saved.items.length === 12 && live.length === 12 && document.getElementById('room-decor-live').dataset.count === '12' && live.every(el => el.dataset.itemId && el.querySelector('svg') && getComputedStyle(el).position === 'absolute'); })()`);
   await check('Saved live items are decorative only and never block the room controls', `(() => { const live = document.getElementById('room-decor-live'); return getComputedStyle(live).pointerEvents === 'none' && [...live.children].every(el => el.getAttribute('aria-hidden') === 'true' && getComputedStyle(el).pointerEvents === 'none') && !!document.getElementById('decor-room-open') && !!document.getElementById('open-outdoor'); })()`);
@@ -135,9 +159,13 @@ try {
   // Reopen: draft starts from saved; clear + minimal preset + blocked storage
   await openEditor();
   await check('Reopening the editor loads the saved 12 items as the draft', dec(`d.draft.length === 12 && d.selectedUid === null && d.dialog.dataset.items === '12' && d.querySelectorAll('.room-decor-placed-item').length === 12`));
+  await check('Saving discards history', dec('d.undoBtn.disabled && d.redoBtn.disabled'));
   await api.click('#room-decor-clear');
   await check('Clear removes every draft item and disables Clear', dec(`d.draft.length === 0 && document.getElementById('room-decor-clear').disabled && d.querySelectorAll('.room-decor-placed-item').length === 0 && d.dialog.dataset.items === '0'`));
+  await api.click('#room-decor-undo');
+  await check('Undoing Clear restores the saved layout as a single step', dec(`JSON.stringify(d.draft) === JSON.stringify(d.saved) && d.undoBtn.disabled && !d.redoBtn.disabled`));
   await api.click('.room-decor-preset[data-preset="minimal"]');
+  await check('A new edit drops the redo branch', dec('d.redoBtn.disabled'));
   await check('Minimal preset lays out 7 models', dec(`d.draft.length === 7 && new Set(d.draft.map(i => i.id)).size === 7 && document.getElementById('room-decor-status').textContent.includes('Tối giản')`));
 
   // Close without saving discards draft
@@ -204,6 +232,10 @@ try {
     assert.ok(metrics.stageW >= 200 && metrics.stageH >= 120, `stage has usable size at ${width}×${height}: ${metrics.stageW}×${metrics.stageH}`);
     assert.ok(metrics.model && metrics.model.w >= 44 && metrics.model.h >= 44 && metrics.model.inside, `catalog card fits and is 44px+ at ${width}×${height}: ${JSON.stringify(metrics.model)}`);
     assert.ok(metrics.scroller, `dialog has a scrollable area at ${width}×${height}`);
+    assert.ok(await api.eval(dec(`[d.undoBtn, d.redoBtn].every(b => {
+      const r = b.getBoundingClientRect();
+      return b.disabled && r.width >= 44 && r.height >= 44 && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2)?.closest('button') === b;
+    })`)), `history controls fit and reset at ${width}×${height}`);
     checks.push(`Decorator dialog fits ${width}×${height} with accessible controls and a ${Math.round(metrics.stageW)}×${Math.round(metrics.stageH)} stage`);
     console.log('PASS', checks.at(-1));
     if (width <= 390 || height <= 390) await api.shot(`${out}/room-decor-${width}x${height}.png`);
