@@ -373,6 +373,10 @@ room-decorator { display: contents; }
 }
 #room-decor-dialog .room-decor-model {
   position: relative;
+  /* Reserve the artwork and two lines of text while off-screen. Keep every
+     card available to keyboard navigation and the accessibility tree. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(61px + 1.73rem);
   display: grid;
   grid-template-rows: 56px auto;
   justify-items: center;
@@ -1102,7 +1106,7 @@ room-decorator { display: contents; }
 }
 
 /* ==========================================================================
-   <= 640px: single column flow — stage, panel, catalog. Touch-friendly.
+   <= 640px: single column flow — catalog, stage, panel. Touch-friendly.
    ========================================================================== */
 @media (max-width: 640px) {
   #room-decor-dialog[open] {
@@ -1127,6 +1131,9 @@ room-decorator { display: contents; }
     grid-template-rows: max-content max-content max-content;
     grid-template-areas: "catalog" "stage" "panel";
     align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     gap: 10px;
     padding: 10px;
   }
@@ -1135,7 +1142,7 @@ room-decorator { display: contents; }
     font-size: .62rem;
     line-height: 1.5;
   }
-  #room-decor-dialog .room-decor-panel { padding: 10px; }
+  #room-decor-dialog .room-decor-panel { padding: 10px; overflow: visible; }
   #room-decor-dialog .room-decor-catalog {
     height: auto;
     max-height: none;
@@ -1144,7 +1151,7 @@ room-decorator { display: contents; }
   }
   #room-decor-dialog .room-decor-catalog-grid {
     flex: none;
-    height: min(26dvh, 180px);
+    height: clamp(118px, 26dvh, 180px);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1197,7 +1204,7 @@ room-decorator { display: contents; }
    Short landscape (phones sideways, 844x390 and similar): compact chrome,
    scrolling body, stage capped to ~52dvh, dialog always inside the viewport.
    ========================================================================== */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 520px) {
   #room-decor-dialog[open] {
     width: calc(100vw - 12px);
     max-width: none;
@@ -1274,7 +1281,8 @@ room-decorator { display: contents; }
     overscroll-behavior: contain;
   }
   #room-decor-dialog .room-decor-section { padding: 6px 7px 7px; gap: 5px; }
-  #room-decor-dialog .room-decor-footer { padding: 5px 12px; gap: 4px 12px; }
+  #room-decor-dialog .room-decor-footer { display: flex; padding: 5px 10px; gap: 4px 8px; }
+  #room-decor-dialog .room-decor-footer-info { flex: 1 1 0; }
   #room-decor-dialog .room-decor-storage-note {
     display: block;
     overflow: hidden;
@@ -1286,8 +1294,49 @@ room-decorator { display: contents; }
   #room-decor-dialog .room-decor-status { font-size: .62rem; }
   #room-decor-dialog .room-decor-status:empty { display: none; }
   #room-decor-dialog .room-decor-placed { padding: 4px 10px; font-size: .66rem; }
-  #room-decor-dialog .room-decor-save { min-height: 44px; padding: 8px 16px; font-size: .74rem; }
-  #room-decor-dialog .room-decor-export { min-height: 44px; padding: 8px 12px; font-size: .7rem; }
+  #room-decor-dialog .room-decor-save { width: auto; min-height: 44px; padding: 8px 12px; font-size: .74rem; }
+  #room-decor-dialog .room-decor-export { width: auto; min-height: 44px; padding: 8px 10px; font-size: .7rem; }
+}
+
+@media (max-width: 960px), (pointer: coarse) {
+  /* Prevent automatic zoom when the on-screen keyboard opens. */
+  #room-decor-dialog .room-decor-search { font-size: 16px; }
+}
+@media (max-width: 559px) and (max-height: 520px) {
+  #room-decor-dialog .room-decor-header { padding-block: 4px; }
+  #room-decor-dialog .room-decor-eyebrow { display: none; }
+  #room-decor-dialog #room-decor-title { font-size: 1rem; }
+  #room-decor-dialog .room-decor-footer { padding-block: 5px calc(5px + env(safe-area-inset-bottom, 0px)); }
+  #room-decor-dialog .room-decor-canvas { width: min(100%, max(208px, 68dvh)); }
+}
+@media (min-width: 560px) and (max-width: 760px) and (max-height: 520px) {
+  #room-decor-dialog .room-decor-presets,
+  #room-decor-dialog .room-decor-tools { grid-template-columns: 1fr; }
+}
+@media (max-height: 350px) {
+  #room-decor-dialog .room-decor-storage-note,
+  #room-decor-dialog .room-decor-model-count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  #room-decor-dialog .room-decor-status { font-size: .62rem; line-height: 1.25; }
+  #room-decor-dialog .room-decor-model {
+    grid-template-rows: 34px auto;
+    padding-block: 3px;
+    gap: 2px;
+    contain-intrinsic-block-size: auto calc(36px + 1.73rem);
+  }
+}
+@media (min-width: 560px) and (max-height: 310px) {
+  #room-decor-dialog .room-decor-main { overflow-y: auto; grid-template-rows: minmax(190px, 1fr); }
+  #room-decor-dialog .room-decor-canvas { width: min(100%, 300px); }
+}
+@media (min-width: 961px) and (min-height: 521px) and (max-height: 620px) {
+  #room-decor-dialog .room-decor-cats { flex-wrap: nowrap; overflow-x: auto; }
+  #room-decor-dialog .room-decor-cat { flex: none; }
 }
 
 /* ---------- Reduced motion ------------------------------------------------- */

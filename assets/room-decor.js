@@ -43,13 +43,13 @@ const TEMPLATE = `
     <div class="room-decor-main">
       <aside class="room-decor-catalog" aria-label="Danh mục món đồ">
         <label class="room-decor-search-label" for="room-decor-search">Tìm món đồ</label>
-        <input id="room-decor-search" class="room-decor-search" type="search" placeholder="Thử: đèn bàn, cay thong…" autocomplete="off" spellcheck="false" />
+        <input id="room-decor-search" class="room-decor-search" type="search" placeholder="Thử: đèn bàn, cay thong…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="room-decor-catalog-grid" />
         <div class="room-decor-cats" role="group" aria-label="Lọc theo nhóm món đồ">
           <button type="button" class="room-decor-cat is-active" data-category="all" aria-pressed="true">Tất cả</button>
           <button type="button" class="room-decor-cat" data-category="recent" aria-pressed="false">Đã dùng gần đây</button>
         </div>
         <p id="room-decor-model-count" class="room-decor-model-count" aria-live="polite"></p>
-        <div id="room-decor-catalog-grid" class="room-decor-catalog-grid"></div>
+        <div id="room-decor-catalog-grid" class="room-decor-catalog-grid" role="group" aria-label="Mẫu trang trí. Dùng phím mũi tên để duyệt, Enter để thêm."></div>
         <p id="room-decor-catalog-empty" class="room-decor-empty" hidden></p>
       </aside>
       <div class="room-decor-stage-wrap">
@@ -79,6 +79,8 @@ class RoomDecorator extends HTMLElement {
   saved = []; draft = []; selectedUid = null; built = false; category = 'all'; drag = null; ctrl = null;
   observer = null; liveEl = null; modelButtons = new Map(); byId = new Map(); tools = {}; chips = []; presetBtns = [];
   exportJob = null;
+  catalogFocus = null;
+  editing = false;
   connectedCallback() {
     this.build();
     liveDecorators.add(this);
@@ -87,12 +89,13 @@ class RoomDecorator extends HTMLElement {
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
     if (this.searchEl) this.searchEl.value = '';
-    this.resetStorageNote(); this.applyFilter(); this.renderAll(); this.renderLive();
+    this.resetStorageNote(); this.renderAll(); this.renderLive();
     this.ctrl = new AbortController();
     this.bind(this.ctrl.signal);
     this.observe();
   }
   disconnectedCallback() {
+    this.editing = false;
     this.exportJob?.abort();
     this.history.clear();
     liveDecorators.delete(this);
@@ -127,7 +130,6 @@ class RoomDecorator extends HTMLElement {
     // The toolbar is injected just above, so collect its buttons afterwards.
     for (const id of SELECTION_TOOLS) this.tools[id] = q(id);
     this.clearBtn = q('room-decor-clear');
-    this.buildCatalog();
   }
   buildCatalog() {
     for (const cat of ROOM_CATEGORIES) {
@@ -145,6 +147,7 @@ class RoomDecorator extends HTMLElement {
       this.byId.set(model.id, model);
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'room-decor-model'; btn.dataset.modelId = model.id;
+      btn.tabIndex = -1;
       btn.innerHTML = `${model.svg}<span class="room-decor-model-name"></span>`;
       btn.querySelector('.room-decor-model-name').textContent = model.name;
       frag.append(btn);
@@ -155,6 +158,9 @@ class RoomDecorator extends HTMLElement {
   bind(signal) {
     const on = (el, type, fn) => el && el.addEventListener(type, fn, { signal });
     on(this.dialog, 'close', () => this.finishClose());
+    on(this.dialog, 'cancel', event => {
+      if (this.drag) { event.preventDefault(); this.cancelDrag(); }
+    });
     on(this.closeBtn, 'click', () => this.closeDialog());
     on(this.saveBtn, 'click', () => this.saveDraft());
     on(this.exportBtn, 'click', () => { void this.exportDraft(); });
@@ -163,28 +169,56 @@ class RoomDecorator extends HTMLElement {
     on(this.dialog, 'keydown', event => this.onHistoryKey(event));
     on(this.searchEl, 'input', () => this.applyFilter());
     on(this.searchEl, 'search', () => this.applyFilter());
+    on(this.searchEl, 'keydown', event => {
+      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === 'Escape' && this.searchEl.value) {
+        event.preventDefault();
+        this.searchEl.value = ''; this.applyFilter();
+      } else if ((event.key === 'Enter' || event.key === 'ArrowDown') && this.catalogFocus) {
+        event.preventDefault();
+        this.catalogFocus.focus();
+      }
+    });
     on(this.catsEl, 'click', event => {
       const chip = asElement(event.target)?.closest('.room-decor-cat');
       if (chip && this.catsEl.contains(chip)) { this.category = chip.dataset.category || 'all'; this.applyFilter(); }
     });
+    on(this.gridEl, 'focusin', event => this.setCatalogFocus(asElement(event.target)?.closest('.room-decor-model')));
+    on(this.gridEl, 'keydown', event => this.onCatalogKey(event));
     on(this.gridEl, 'click', event => {
       const btn = asElement(event.target)?.closest('.room-decor-model');
-      if (btn && this.gridEl.contains(btn)) this.addModel(this.byId.get(btn.dataset.modelId));
+      if (!btn || !this.gridEl.contains(btn)) return;
+      const before = this.draft.length;
+      this.addModel(this.byId.get(btn.dataset.modelId));
+      if (this.draft.length === before) return;
+      if (event.detail === 0) this.itemsEl.querySelector('.is-selected')?.focus();
+      else if (event.pointerType === 'touch') this.canvasEl.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     });
     on(this.canvasEl, 'pointerdown', event => this.onCanvasPointerDown(event));
     on(this.itemsEl, 'pointerdown', event => this.onItemPointerDown(event));
+    // A quick release can start a native fling and swallow the next tap on
+    // Undo. Only the item being dragged owns the gesture; the room still scrolls.
+    this.itemsEl.addEventListener('touchstart', event => {
+      if (this.drag && event.cancelable) event.preventDefault();
+    }, { passive: false, signal });
     on(this.itemsEl, 'click', event => this.onItemsClick(event));
+    on(this.itemsEl, 'focusin', event => {
+      if (!this.drag && event.target.dataset.uid) this.select(event.target.dataset.uid);
+    });
     on(this.canvasEl, 'keydown', event => this.onStageKey(event));
     on(window, 'pointermove', event => this.onPointerMove(event));
     on(window, 'pointerup', event => this.onPointerUp(event));
     on(window, 'pointercancel', event => this.cancelDrag(event));
     on(window, 'blur', () => this.cancelDrag());
+    on(window, 'resize', () => this.cancelDrag());
+    on(window, 'pagehide', () => this.cancelDrag());
+    on(document, 'visibilitychange', () => { if (document.hidden) this.cancelDrag(); });
     on(document, 'click', event => this.onDocumentClick(event));
     const handlers = {
       'room-decor-scale-down': () => this.scaleBy(-SCALE_STEP), 'room-decor-scale-up': () => this.scaleBy(SCALE_STEP),
       'room-decor-rotate-left': () => this.rotateBy(-ROTATE_STEP), 'room-decor-rotate-right': () => this.rotateBy(ROTATE_STEP),
       'room-decor-flip': () => this.flipSelected(), 'room-decor-layer': () => this.toggleLayer(),
-      'room-decor-duplicate': () => this.duplicateSelected(), 'room-decor-delete': () => this.deleteSelected(),
+      'room-decor-duplicate': () => this.duplicateSelected(), 'room-decor-delete': () => this.deleteSelected(true),
     };
     for (const [id, run] of Object.entries(handlers)) on(this.tools[id], 'click', run);
     on(this.clearBtn, 'click', () => this.clearDraft(true));
@@ -208,20 +242,25 @@ class RoomDecorator extends HTMLElement {
   }
   open() {
     const dialog = this.dialog;
-    if (!dialog || !this.isConnected) return;
+    if (!dialog || !this.isConnected || dialog.open) return;
     for (const other of liveDecorators) if (other !== this && other.dialog?.open) other.closeDialog();
+    // Only parse the 220 SVG thumbnails if the visitor opens the editor.
+    if (!this.modelButtons.size) this.buildCatalog();
+    this.editing = true;
     this.history.clear();
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
-    this.catsEl.scrollLeft = 0;
+    this.setCatalogFocus(null);
     if (this.searchEl) this.searchEl.value = '';
     this.resetStorageNote(); this.applyFilter(); this.renderAll(); this.setStatus('');
-    if (!dialog.open) {
-      try { dialog.showModal(); } catch {
-        try { dialog.show(); } catch { dialog.setAttribute('open', ''); }
-      }
+    try { dialog.showModal(); } catch {
+      try { dialog.show(); } catch { dialog.setAttribute('open', ''); }
     }
     try { (this.closeBtn || dialog).focus({ preventScroll: true }); } catch { /* ignore */ }
+    this.catsEl.scrollLeft = 0;
+    this.gridEl.scrollTop = 0;
+    this.querySelector('.room-decor-main').scrollTop = 0;
+    this.querySelector('.room-decor-panel').scrollTop = 0;
   }
   closeDialog() {
     const dialog = this.dialog;
@@ -231,7 +270,8 @@ class RoomDecorator extends HTMLElement {
     this.finishClose();
   }
   finishClose() {
-    if (this.dialog?.open) return; // a queued close event from an older session must not wipe a reopened draft
+    if (this.dialog?.open || !this.editing) return; // ignore queued close events from an older session
+    this.editing = false;
     this.exportJob?.abort();
     this.history.clear();
     this.drag = null; this.selectedUid = null; this.draft = cloneItems(this.saved);
@@ -241,6 +281,7 @@ class RoomDecorator extends HTMLElement {
     if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch { /* ignore */ } }
   }
   saveDraft() {
+    if (this.drag) { this.setStatus('Thả món đồ trước khi lưu nhé.'); return; }
     const applied = sanitizeItems(this.draft);
     const stored = saveItems(applied);
     this.saved = applied; this.selectedUid = null; this.drag = null;
@@ -302,6 +343,26 @@ class RoomDecorator extends HTMLElement {
 
   /* ---------- Catalog ---------- */
 
+  setCatalogFocus(btn) {
+    if (this.catalogFocus === btn) return;
+    if (this.catalogFocus) this.catalogFocus.tabIndex = -1;
+    this.catalogFocus = btn;
+    if (btn) btn.tabIndex = 0;
+  }
+  onCatalogKey(event) {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const cards = [...this.gridEl.children].filter(btn => !btn.hidden);
+    const index = cards.indexOf(event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    const columns = getComputedStyle(this.gridEl).gridTemplateColumns.split(' ').length;
+    const next = { Home: 0, End: cards.length - 1, ArrowLeft: index - 1, ArrowRight: index + 1,
+      ArrowUp: index - columns, ArrowDown: index + columns }[event.key];
+    if (next < 0 && event.key === 'ArrowUp') this.searchEl.focus();
+    else cards[next]?.focus();
+  }
+
   rememberModel(id) {
     this.recent = recentModelIds([id, ...this.recent]);
     if (this.category === 'recent') this.applyFilter();
@@ -328,6 +389,8 @@ class RoomDecorator extends HTMLElement {
       const hidden = !visible.has(id);
       if (btn.hidden !== hidden) btn.hidden = hidden;
     }
+    const current = this.gridEl.contains(document.activeElement) ? document.activeElement : null;
+    this.setCatalogFocus(current && !current.hidden ? current : this.modelButtons.get(list[0]?.id) || null);
     this.gridEl.scrollTop = 0;
     const filtered = this.category !== 'all' || query.trim() !== '';
     if (this.countEl) this.countEl.textContent = filtered ? `${list.length} / ${ROOM_MODELS.length} mẫu` : `${ROOM_MODELS.length} mẫu`;
@@ -482,7 +545,7 @@ class RoomDecorator extends HTMLElement {
     this.setStatus(CLEAR_STATUS);
     if (focusCanvas) this.focusCanvas();
   }
-  focusCanvas() { try { this.canvasEl?.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  focusCanvas() { this.canvasEl?.focus(); }
 
   /* ---------- Presets ---------- */
 
@@ -503,7 +566,7 @@ class RoomDecorator extends HTMLElement {
     this.select(null); this.focusCanvas();
   }
   onItemPointerDown(event) {
-    if (this.drag) return;
+    if (this.drag || (event.pointerType === 'touch' && !event.isPrimary)) return;
     const btn = asElement(event.target)?.closest('.room-decor-placed-item');
     if (!btn || !this.itemsEl || !this.itemsEl.contains(btn)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -561,7 +624,8 @@ class RoomDecorator extends HTMLElement {
   /* ---------- Keyboard on the stage ---------- */
 
   onStageKey(event) {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && this.drag) { event.preventDefault(); this.cancelDrag(); return; }
     const item = this.getSelected(); if (!item) return;
     const step = event.shiftKey ? 3 : 1;
     switch (event.key) {
