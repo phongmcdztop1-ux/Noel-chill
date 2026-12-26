@@ -524,11 +524,61 @@ room-decorator { display: contents; }
 #room-decor-dialog .room-original:hover { outline: 1px dashed var(--rd-gold); }
 #room-decor-dialog .room-original:is(.is-selected,:focus-visible) { outline: 2px solid var(--rd-gold-strong); z-index: 40 !important; }
 #room-decor-dialog .room-original-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-#room-original-picker, #room-original-reset {
+#room-original-picker, #room-original-reset, #room-furnishings {
   flex: 1 1 125px; width: 100%; min-width: 0; min-height: 44px; padding: 6px;
   border: 1px solid var(--rd-line); border-radius: 10px; background: #192d36;
   color: var(--rd-mint); font: inherit; font-size: .74rem; cursor: pointer;
 }
+#room-furnishings { flex: none; cursor: pointer; }
+#room-decor-dialog .room-backdrops {
+  display: grid; gap: 4px; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+}
+#room-decor-dialog .room-backdrops button {
+  min-height: 55px; padding: 4px 2px; border-radius: 9px; border: 1px solid var(--rd-line);
+  cursor: pointer; font: inherit; font-size: .6rem; line-height: 1.4; font-weight: 500;
+  color: #f8edda; background: #11242e;
+}
+#room-decor-dialog .room-backdrops button::before {
+  content: ''; display: block; height: 22px; margin: 0 2px 4px; border-radius: 5px;
+  background: linear-gradient(#102b2c55,#102b2c77), url('./assets/warm-brick-wall.svg') center / 32px auto;
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+#room-decor-dialog .room-backdrops [data-backdrop="pine"]::before {
+  background: repeating-linear-gradient(90deg, #341e1a 0 1px, #c08b5f 1px 2px, #95603e 2px 9px);
+}
+#room-decor-dialog .room-backdrops [data-backdrop="plain"]::before { background: linear-gradient(#203250, #29516a); }
+#room-decor-dialog .room-backdrops [aria-pressed="true"] {
+  border-color: var(--rd-gold-strong); color: var(--rd-gold-strong); background: #483933;
+  box-shadow: inset 0 0 0 1px var(--rd-gold);
+}
+
+/* The draft and the applied room each select their own wall and floor.
+   Target the stage explicitly: the dialog lives inside the saved room. */
+#room[data-backdrop="pine"] > .room-wall,
+#room-decor-dialog .room-decor-canvas[data-backdrop="pine"] {
+  background:
+    radial-gradient(ellipse at 34% 58%, #f6bc6c30, transparent 53%),
+    linear-gradient(#211e28e6, #3b252444 48%, #21181cec),
+    repeating-linear-gradient(91deg, #ffdb9410 0 1px, transparent 1px 5px, #1c12132b 5px 7px, transparent 7px 13px),
+    repeating-linear-gradient(90deg, #361e1a 0 .22%, #af7851 .22% .38%, #86543d .38%, #58392f 6.25%);
+}
+#room[data-backdrop="pine"] .room-scenery::after,
+#room-decor-dialog .room-decor-canvas[data-backdrop="pine"]::after {
+  background: repeating-linear-gradient(90deg, transparent 0 9.8%, #28161170 9.8% 10%),
+    linear-gradient(#503628, #aa7149 40%, #553326);
+}
+#room[data-backdrop="plain"] > .room-wall,
+#room-decor-dialog .room-decor-canvas[data-backdrop="plain"] {
+  background: linear-gradient(#0d1d34, #213f57 58%, #102638);
+}
+#room[data-backdrop="plain"] .room-scenery::after,
+#room-decor-dialog .room-decor-canvas[data-backdrop="plain"]::after {
+  background: linear-gradient(#233e53, #101c2e); border-color: #94bed04a; box-shadow: none;
+}
+#room .empty-nook .room-nook::before,
+#room[data-backdrop="plain"] > .room-wall::before,
+#room[data-backdrop="plain"] > .room-wall::after,
+#room[data-backdrop="plain"] .room-art::before { content: none; }
 #room-decor-dialog [data-item-id^="textiles-rug-"] svg { transform: scale(1.65, .62); }
 #room-decor-dialog .room-decor-canvas:focus-visible {
   outline: 2px solid var(--rd-mint);
@@ -1344,6 +1394,7 @@ html[data-motion="reduce"] #room-decor-dialog .room-decor-close:hover {
     box-shadow: none;
     text-shadow: none;
   }
+  #room-decor-dialog .room-backdrops [aria-pressed="true"],
   #room-decor-dialog .room-decor-cat.is-active,
   #room-decor-dialog .room-decor-cat[aria-pressed="true"] {
     border-color: Highlight;

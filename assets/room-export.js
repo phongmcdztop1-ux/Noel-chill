@@ -1,67 +1,33 @@
 /* Private PNG export: inline catalog art and local snapshots of the room. */
 import { clamp, EDITOR_WIDTH, modelFor, normalizeRotation, SCALE_MIN, SCALE_MAX } from './room-decor-state.js';
+import { concealed } from './room-originals.js';
 
 const WIDTH = 1600;
 const HEIGHT = 1000;
 const NS = 'http://www.w3.org/2000/svg';
 
-function background(hasRug, originalRoom, floor) {
-  if (originalRoom) {
-    const y = Math.round(HEIGHT * floor / 100);
-    return `<defs>
-      <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#0b2224"/><stop offset=".55" stop-color="#1c3835"/><stop offset="1" stop-color="#091c1e"/></linearGradient>
-      <pattern id="brick" width="152" height="60" patternUnits="userSpaceOnUse"><path d="M0 0h152M0 30h152M76 0v30M0 30v30" stroke="#08171a" stroke-width="3" opacity=".32"/></pattern>
-      <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#7f4e37"/><stop offset="1" stop-color="#42261e"/></linearGradient>
-      <radialGradient id="glow"><stop stop-color="#ffb066" stop-opacity=".22"/><stop offset="1" stop-color="#ffb066" stop-opacity="0"/></radialGradient>
-    </defs><rect width="1600" height="1000" fill="url(#wall)"/><rect width="1600" height="${y}" fill="url(#brick)"/>
-    <rect y="${y}" width="1600" height="${HEIGHT-y}" fill="url(#wood)"/><path d="M0 ${y}h1600" stroke="#d8b075" stroke-opacity=".45" stroke-width="3"/>
-    <ellipse cx="310" cy="610" rx="680" ry="540" fill="url(#glow)"/><ellipse cx="1230" cy="720" rx="520" ry="380" fill="url(#glow)"/>`;
-  }
+function background(backdrop, floor) {
+  const y = Math.round(HEIGHT * clamp(floor, 0, 100) / 100);
+  const pine = backdrop === 'pine', plain = backdrop === 'plain';
+  const [top, middle, bottom, ground, edge] = plain ? ['#0d1d34','#213f57','#102638','#233e53','#101c2e']
+    : pine ? ['#27202a','#80513c','#21181c','#aa7149','#553326'] : ['#0b2224','#1c3835','#091c1e','#7f4e37','#42261e'];
+  const pattern = plain ? '' : pine
+    ? '<pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M0 0v100" stroke="#261411" stroke-width="5"/><path d="M4 0v100M24 0v100M72 0v100" stroke="#f6c486" stroke-width="2" opacity=".18"/></pattern>'
+    : '<pattern id="grain" width="152" height="60" patternUnits="userSpaceOnUse"><path d="M0 0h152M0 30h152M76 0v30M0 30v30" stroke="#08171a" stroke-width="3" opacity=".32"/></pattern>';
   return `<defs>
-    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#7b4353"/><stop offset=".53" stop-color="#4a2c48"/><stop offset="1" stop-color="#2e2140"/></linearGradient>
-    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#7a4a34"/><stop offset=".45" stop-color="#6a3d2f"/><stop offset="1" stop-color="#2c1a25"/></linearGradient>
-    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b1b3d"/><stop offset=".78" stop-color="#2a4a7a"/><stop offset="1" stop-color="#3c5f8c"/></linearGradient>
-    <radialGradient id="warm"><stop stop-color="#ffcf8a" stop-opacity=".5"/><stop offset="1" stop-color="#ffb068" stop-opacity="0"/></radialGradient>
-    <radialGradient id="moonlight"><stop stop-color="#fff2c0" stop-opacity=".7"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></radialGradient>
-    <radialGradient id="shade"><stop offset=".55" stop-color="#100a21" stop-opacity="0"/><stop offset="1" stop-color="#100a21" stop-opacity=".4"/></radialGradient>
-    <linearGradient id="carpet" x2="0" y2="1"><stop stop-color="#9c4f55"/><stop offset="1" stop-color="#5b2c45"/></linearGradient>
-    <pattern id="boards" width="420" height="112" patternUnits="userSpaceOnUse">
-      <path d="M0 1h420M0 57h420M64 0v56M274 56v56" stroke="#120a0e" stroke-opacity=".42" stroke-width="2"/>
-      <path d="M0 3h420M0 59h420M66 3v53M276 59v53" stroke="#ffd6a0" stroke-opacity=".15"/>
-    </pattern>
-    <pattern id="wall-lines" width="70" height="70" patternUnits="userSpaceOnUse">
-      <path d="M66 0h4v70h-4z" fill="#0c0714" fill-opacity=".2"/><path d="M1 0v70" stroke="#ffe2b8" stroke-opacity=".12"/>
-      <path d="M33 29l2 6-2 6-2-6zM28 35h10" fill="#ffe4b8" opacity=".22"/>
-    </pattern>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".58" stop-color="${middle}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="${ground}"/><stop offset="1" stop-color="${edge}"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffb066" stop-opacity=".22"/><stop offset="1" stop-color="#ffb066" stop-opacity="0"/></radialGradient>
+    ${pattern}
   </defs>
-  <rect width="1600" height="1000" fill="url(#wall)"/><rect y="670" width="1600" height="330" fill="url(#floor)"/>
-  <rect width="1600" height="670" fill="url(#wall-lines)"/><rect y="670" width="1600" height="330" fill="url(#boards)"/>
-  <rect y="525" width="1600" height="9" fill="#eec88a"/>
-  <rect y="534" width="1600" height="136" fill="#251b36" opacity=".48"/>
-  <path d="M0 664h1600" stroke="#171126" stroke-width="12"/>
-  <ellipse cx="180" cy="145" rx="510" ry="360" fill="url(#warm)"/>
-  <ellipse cx="800" cy="820" rx="740" ry="250" fill="url(#warm)" opacity=".45"/>
-  <rect width="1600" height="1000" fill="url(#shade)"/>
-  <g transform="translate(912 90)">
-    <path d="M0 330V140C0 -47 336 -47 336 140V330Z" stroke="#301e2a" stroke-width="30"/>
-    <path d="M0 330V140C0 -47 336 -47 336 140V330Z" fill="url(#sky)" stroke="#e2b87f" stroke-width="12"/>
-    <circle cx="228" cy="90" r="68" fill="url(#moonlight)"/>
-    <circle cx="228" cy="90" r="25" fill="#fff6c8"/><circle cx="72" cy="80" r="5" fill="#fff7dc"/><circle cx="126" cy="210" r="4" fill="#d8ecff"/><circle cx="276" cy="230" r="5" fill="#fff2cc"/>
-    <path d="M168 0v330M0 152h336" stroke="#e2b87f" stroke-width="7"/>
-    <path d="M6 299Q76 277 164 299T330 289V325H6Z" fill="#eef4ff"/>
-    <rect x="-23" y="329" width="382" height="13" rx="5" fill="#e2b87f"/>
-  </g>
-  ${hasRug ? '' : `<g transform="translate(800 850)">
-    <ellipse rx="368" ry="120" cy="9" fill="#100a21" opacity=".4"/>
-    <ellipse rx="368" ry="120" fill="url(#carpet)" stroke="#d39478" stroke-width="4"/>
-    <g stroke="#ffdeb2" stroke-opacity=".32" stroke-width="4" fill="none">
-      <ellipse rx="338" ry="110"/><ellipse rx="270" ry="88"/><ellipse rx="202" ry="66"/><ellipse rx="135" ry="44"/>
-    </g>
-    <ellipse rx="168" ry="70" fill="url(#warm)"/>
-  </g>`}`;
+  <rect width="1600" height="1000" fill="url(#wall)"/>
+  <rect y="${y}" width="1600" height="${HEIGHT-y}" fill="url(#floor)"/>
+  ${plain ? '' : `<rect width="1600" height="${y}" fill="url(#grain)"/>
+    <path d="M0 ${y}h1600" stroke="#d8b075" stroke-opacity=".45" stroke-width="3"/>
+    <ellipse cx="310" cy="610" rx="680" ry="540" fill="url(#glow)"/><ellipse cx="1230" cy="720" rx="520" ry="380" fill="url(#glow)"/>`}`;
 }
 
-export function roomSvg(items, snapshots = [], { floor = 86 } = {}) {
+export function roomSvg(items, snapshots = [], { floor = 86, backdrop = 'brick' } = {}) {
   // Stable sort preserves the editor's DOM order within each layer. Use only
   // the catalog's known IDs and SVG markup, never markup from a saved layout.
   const valid = (Array.isArray(items) ? items : []).map(item => ({ item, model: modelFor(item) })).filter(entry => entry.model);
@@ -80,8 +46,7 @@ export function roomSvg(items, snapshots = [], { floor = 86 } = {}) {
     const inner = model.svg.replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '');
     return `<g data-item-id="${model.id}" transform="${transform}"><svg x="${-width / 2}" y="${-width / 2}" width="${width}" height="${width}" viewBox="0 0 160 160">${inner}</svg></g>`;
   }).join('');
-  const hasRug = valid.some(({ model }) => model?.id.startsWith('textiles-rug-'));
-  return `<svg xmlns="${NS}" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${background(hasRug, snapshots.length, floor)}${shapes}</svg>`;
+  return `<svg xmlns="${NS}" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${background(backdrop, floor)}${shapes}</svg>`;
 }
 
 async function snapshot(item) {
@@ -97,7 +62,7 @@ async function snapshot(item) {
 }
 
 export async function pngBlob(items, signal, originals = [], room) {
-  const snapshots = await Promise.all(originals.filter(o => !o.hidden && o.src).map(snapshot));
+  const snapshots = await Promise.all(originals.filter(o => !concealed(o) && o.src).map(snapshot));
   if (signal?.aborted) throw new Error('Đã dừng xuất ảnh');
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = HEIGHT;

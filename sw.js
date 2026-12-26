@@ -18,7 +18,7 @@
  *  - Only complete, basic, 200 responses without Content-Range, without
  *    `Cache-Control: no-store` and under the entry size cap are stored.
  */
-const VERSION = 'noel-shell-v3-2026-12-26-room-rail';
+const VERSION = 'noel-shell-v3-2026-12-26-room-backdrop';
 const CACHE_PREFIX = 'noel-shell-';
 const NAV_KEY = './';
 // Stable files needed to render the card offline. Build output (hashed JS/CSS/WASM)

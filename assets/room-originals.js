@@ -15,6 +15,12 @@ const fittings = [
   ['tiny', 'Tiny', '.room-companion', null, 16],
 ].map(([id, name, selector, file, depth]) => ({ id, name, selector, file, depth, interactive: depth >= 14 }));
 
+// Stowing the furnishing layer must preserve individually hidden pieces.
+export const concealed = item => item.hidden || item.stowed;
+export function stowFurnishings(items = fittings, stowed = true) {
+  return items.map(item => item.interactive ? item : { ...item, stowed });
+}
+
 // Never persist DOM measurements, paths, or a snapshot of a visitor's tree.
 // An untouched axis follows the original responsive layout after a resize.
 export function originalEdits(raw) {
@@ -30,6 +36,7 @@ export function originalEdits(raw) {
     }
     if (!interactive) {
       if (edit.hidden === true) clean.hidden = true;
+      if (edit.stowed === true) clean.stowed = true;
       if (edit.flip === true) clean.flip = true;
       if (edit.layer === 'front') clean.layer = 'front';
       if (Number.isFinite(edit.scale) && edit.scale !== 1) clean.scale = clamp(edit.scale, .35, 2.4);
@@ -95,15 +102,15 @@ export function layoutOriginals(stage, edits, preview = false) {
   const area = stage.getBoundingClientRect();
   if (!area.width || !area.height) return [];
   const boxes = nodes.map((node, i) => (fittings[i].id === 'tree' ? node.querySelector('.tree-canvas') : node).getBoundingClientRect());
-  return fittings.map((def, i) => {
+  const layout = fittings.map((def, i) => {
     const node = nodes[i], box = boxes[i];
     const w = box.width * 100 / area.width, h = box.height * 100 / area.height;
     const homex = (box.x - area.x + box.width / 2) * 100 / area.width;
     const homey = (box.y - area.y + box.height / 2) * 100 / area.height;
     const item = positionOriginal({ ...def, uid: 'base-' + def.id, w, h, homex, homey, x: homex, y: homey,
-      scale: 1, rotation: 0, layer: 'back', flip: false }, edits.find(e => e.id === def.id));
+      scale: 1, rotation: 0, layer: 'back', flip: false, hidden: false, stowed: false }, edits.find(e => e.id === def.id));
     if (preview) item.src = artwork(def, node);
-    if (item.hidden) node.style.visibility = 'hidden';
+    if (concealed(item)) node.style.visibility = 'hidden';
     if (item.x !== homex || item.y !== homey) {
       node.style.translate = `${(item.x - homex) * area.width / 100}px ${(item.y - homey) * area.height / 100}px`;
     }
@@ -112,6 +119,8 @@ export function layoutOriginals(stage, edits, preview = false) {
     node.style.zIndex = item.layer === 'front' ? '31' : String(item.depth);
     return item;
   });
+  stage.classList.toggle('empty-nook', layout.every(item => item.interactive || concealed(item)));
+  return layout;
 }
 
 export function styleOriginal(el, item) {

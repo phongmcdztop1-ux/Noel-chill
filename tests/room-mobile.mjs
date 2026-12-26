@@ -54,8 +54,18 @@ async function startDrag() {
   await until('d.drag?.x != null && Math.abs(d.drag.x-d.drag.originX)>3');
 }
 async function memory() {
+  // Allow the closed dialog's last frame and pending image callbacks to
+  // finish before measuring retained nodes. Count the workshop separately
+  // from the rest of the animated page, which also contributes to CDP totals.
   await api.send('HeapProfiler.collectGarbage');
-  return {...await api.send('Memory.getDOMCounters'), heap:(await api.send('Runtime.getHeapUsage')).usedSize};
+  await settle();
+  await api.send('HeapProfiler.collectGarbage');
+  const workshop = await read(`(() => {
+    const walker=document.createTreeWalker(d,NodeFilter.SHOW_ALL);
+    let count=0; while(walker.nextNode()) count++;
+    return count;
+  })()`);
+  return {...await api.send('Memory.getDOMCounters'), workshop, heap:(await api.send('Runtime.getHeapUsage')).usedSize};
 }
 async function cycle() {
   const duration = await read(`(() => {
@@ -200,7 +210,7 @@ try {
   const after = await memory();
   console.log('After GC, before/after 12 cycles',JSON.stringify({before,after,openMs:times.map(Math.round)}));
   check('No accumulating listeners, workshops or large retained heap after 12 cycles',
-    after.jsEventListeners<=before.jsEventListeners+2 && after.nodes<=before.nodes+150 && after.heap<before.heap+1500000 &&
+    after.workshop===before.workshop && after.jsEventListeners<=before.jsEventListeners+2 && after.nodes<=before.nodes+150 && after.heap<before.heap+1500000 &&
     await read(`document.querySelectorAll('room-decorator').length===1 && !d.drag && !d.exportJob && !d.dialog.open`));
   const song = await api.eval(`({same:window.song===document.querySelector('#audio'),paused:song.paused,elapsed:song.currentTime-startTime,events:audioEvents})`);
   console.log('Room audio',JSON.stringify(song));

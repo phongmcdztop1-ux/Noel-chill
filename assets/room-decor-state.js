@@ -7,6 +7,7 @@ export const SCALE_MIN = 0.35;
 export const SCALE_MAX = 2.4;
 export const EDITOR_WIDTH = 10.5;
 export const LIVE_WIDTH = EDITOR_WIDTH;
+export const backdropFor = value => ['pine', 'plain'].includes(value) ? value : 'brick';
 
 let uidCounter = 0;
 export function newUid() {
@@ -39,14 +40,17 @@ export class DraftHistory {
   get canUndo() { return this.#past.length > 0; }
   get canRedo() { return this.#future.length > 0; }
   clear() { this.#past.length = this.#future.length = 0; }
-  record({ draft, originals, selectedUid }) {
+  #snapshot({ draft, originals, selectedUid, backdrop }) {
+    return { draft: cloneItems(draft), originals: cloneItems(originals), selectedUid, backdrop };
+  }
+  record(state) {
     this.#future.length = 0;
-    this.#past.push({ draft: cloneItems(draft), originals: cloneItems(originals), selectedUid });
+    this.#past.push(this.#snapshot(state));
     if (this.#past.length > 50) this.#past.shift();
   }
-  #move(from, to, { draft, originals, selectedUid }) {
+  #move(from, to, state) {
     if (!from.length) return null;
-    to.push({ draft: cloneItems(draft), originals: cloneItems(originals), selectedUid });
+    to.push(this.#snapshot(state));
     return from.pop();
   }
   undo(state) { return this.#move(this.#past, this.#future, state); }
@@ -87,7 +91,9 @@ export function sanitizeItems(raw, { keepUids = true } = {}) {
 export function loadRoom() {
   try {
     const raw = JSON.parse(localStorage.getItem(ROOM_DECOR_KEY));
-    return { items: sanitizeItems(raw), originals: Array.isArray(raw?.originals) ? raw.originals : [] };
+    const room = { items: sanitizeItems(raw), originals: Array.isArray(raw?.originals) ? raw.originals : [] };
+    if (typeof raw?.backdrop === 'string') room.backdrop = backdropFor(raw.backdrop);
+    return room;
   } catch {
     return { items: [], originals: [] };
   }
@@ -95,10 +101,12 @@ export function loadRoom() {
 export function loadSavedItems() { return loadRoom().items; }
 
 /** Saves only valid items and reports whether localStorage accepted the write. */
-export function saveItems(items, originals = []) {
+export function saveItems(items, originals = [], backdrop) {
   const clean = sanitizeItems(items);
   try {
-    localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify({ version: 1, items: clean, originals }));
+    const room = { version: 1, items: clean, originals };
+    if (backdrop !== undefined) room.backdrop = backdropFor(backdrop);
+    localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify(room));
     return true;
   } catch {
     return false;
@@ -203,4 +211,11 @@ export function createPreset(key) {
   if (!Object.hasOwn(layouts, key)) return [];
   return layouts[key].map(([id, x, y, scale, rotation = 0, layer = 'back']) =>
     createPlacedItem(MODEL_BY_ID.get(id), x, y, { scale, rotation, layer })).filter(Boolean);
+}
+
+// Only infer a furnishing layer for a complete pre-layer preset. Never move
+// a saved item or write back to storage while opening the room.
+export function isLegacyPreset({ items, originals, backdrop }) {
+  return !backdrop && !originals.length && Object.values(layouts).some(layout =>
+    items.length === layout.length && layout.every(([id], i) => items[i].id === id));
 }

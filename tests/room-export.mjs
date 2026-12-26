@@ -15,7 +15,12 @@ assert.ok(svg.includes('viewBox="0 0 1600 1000"') && !/foreignObject|\son\w+=|<s
 assert.equal((svg.match(/data-item-id=/g) || []).length, cozy.length);
 assert.deepEqual([...roomSvg([...cozy].reverse()).matchAll(/data-item-id="([^"]+)"/g)].map(m => m[1]),
   ['back','front'].flatMap(layer => cozy.filter(i => i.layer === layer).reverse().map(i => i.id)));
-assert.ok(roomSvg([]).includes('translate(800 850)') && !svg.includes('translate(800 850)'));
+for (const backdrop of ['brick','pine','plain']) {
+  const empty = roomSvg([], [], { backdrop, floor: 83 });
+  assert.doesNotMatch(empty,/translate\(800 850\)|moonlight|carpet|<image|data-item-id/);
+  assert.ok(empty.includes('y="830" width="1600" height="170"'));
+  assert.equal(empty.includes('url(#grain)'), backdrop !== 'plain');
+}
 assert.ok(svg.includes('scale(1.65 .62)') && svg.includes('rotate(-9)'));
 const flipped = { ...cozy.at(-1), rotation: 45, flip: true, x: 25, y: 75, scale: 1 };
 assert.match(roomSvg([flipped]), /translate\(400 750\) rotate\(45\) scale\(-1 1\)/);
@@ -29,7 +34,7 @@ const checks = [];
 const ok = (name, value) => { assert.ok(value, name); checks.push(name); console.log('PASS', name); };
 const dec = expr => `(() => { const d = document.querySelector('room-decorator'); return ${expr}; })()`;
 const ready = () => api.until('document.documentElement.dataset.appReady === "true"', 20000);
-const snapshot = () => api.eval(dec(`({ draft: d.draft, saved: d.saved, uid: d.selectedUid, undo: d.history.canUndo, redo: d.history.canRedo, stored: localStorage.getItem('noel-room-decor-v1') })`));
+const snapshot = () => api.eval(dec(`({ draft: d.draft, saved: d.saved, backdrop:d.backdrop, stowed:d.originals.filter(o=>o.stowed).map(o=>o.id), uid: d.selectedUid, undo: d.history.canUndo, redo: d.history.canRedo, stored: localStorage.getItem('noel-room-decor-v1') })`));
 async function open() {
   await api.click('#decor-room-open');
   await api.until('!!document.getElementById("room-decor-dialog")?.open', 12000);
@@ -104,7 +109,16 @@ try {
     const at = (x,y) => [...ctx.getImageData(x,y,1,1).data];
     return { colors:colors.size, opaque, wall:at(80,250), sky:at(1000,200), floor:at(80,900), sofa:at(480,610) };
   }, image.toString('base64'));
-  ok('Downloaded pixels are opaque, multicolored and contain distinct wall, window, floor and furniture', pixels.opaque && pixels.colors > 1000 && new Set([pixels.wall,pixels.sky,pixels.floor,pixels.sofa].map(String)).size === 4);
+  ok('Downloaded pixels are opaque, multicolored and contain distinct wall and floor regions', pixels.opaque && pixels.colors > 1000 && new Set([pixels.wall,pixels.sky,pixels.floor,pixels.sofa].map(String)).size === 4);
+  await api.click('.room-backdrops [data-backdrop="plain"]');
+  const plain = await exportPng('Plain');
+  ok('Changing only the backdrop repaints the PNG', (await pixelDifference(image,plain)).changed > 600000);
+  await api.click('#room-furnishings');
+  const furnished = await exportPng('Furnished');
+  ok('Restored furnishings appear in the PNG', (await pixelDifference(plain,furnished)).changed > 50000);
+  await api.click('#room-decor-undo'); await api.click('#room-decor-undo');
+  assert.equal((await snapshot()).backdrop,'brick');
+  assert.equal((await snapshot()).stowed.length,7);
   // Two overlapping models, front first in the array. Compare with standalone
   // catalog artwork transformed independently using the Canvas API.
   await api.eval(dec(`(() => {

@@ -1,5 +1,6 @@
 /* Automatic placement is only used when creating a new draft item. */
 import { createPlacedItem, EDITOR_WIDTH, SCALE_MIN } from './room-decor-state.js';
+import { concealed } from './room-originals.js';
 
 const ASPECT = 1.6;
 const modelId = value => typeof value === 'string' ? value : value?.id || '';
@@ -72,15 +73,66 @@ function surface(item, aspect) {
   return { x: item.x + dx * unit * (item.flip ? -1 : 1), y: item.y + dy * unit * aspect };
 }
 
+// A full set has two open stretches of floor: door → Tiny and Tiny → tree.
+// Reserve a spot for each piece before placing small props. The SVGs have
+// transparent margins, so use the painted widths for furniture spacing.
+// Each entry gives the side, centre within that gap, and maximum width as a
+// fraction of the gap. Keep front props lower than the furniture behind them.
+const floorSlots = {
+  'lighting-floor-reading': ['left', .11, .78],
+  'lighting-floor-globe': ['left', .12, .64],
+  'lighting-floor-tripod': ['left', .17, .64],
+  'furniture-sofa-velvet': ['left', .60, .99],
+  'furniture-sofa-loveseat': ['left', .61, 1.02],
+  'furniture-armchair-scandi': ['left', .66, .96],
+  'decor-cat-bed': ['left', .23, .55],
+  'festive-toy-train': ['left', .56, .72],
+  'furniture-coffee-table-oak': ['right', .23, .57],
+  'furniture-coffee-table-round': ['right', .22, .56],
+  'furniture-bookcase-tall': ['right', .55, .69],
+  'decor-fiddle-leaf': ['right', .88, .40],
+  'decor-snake-plant': ['right', .77, .55],
+  'festive-mini-pine': ['right', .58, .74],
+  'festive-nutcracker': ['right', .89, .38],
+  'festive-gift-tower': ['right', .54, .30],
+  'festive-gift-box-gold': ['right', .75, .29],
+};
+
+function presetFloor(item, originals, aspect, floor) {
+  const slot = floorSlots[item.id];
+  if (!slot || originals.some(o => !o.interactive && !concealed(o))) return null;
+  const door = originals.find(o => o.id === 'door'), tiny = originals.find(o => o.id === 'tiny');
+  const tree = originals.find(o => o.id === 'tree');
+  if (!door || !tiny || !tree) return null;
+  const [side, fraction, maxWidth] = slot;
+  const [a, b] = side === 'left' ? [door, tiny] : [tiny, tree];
+  const start = a.x + a.w / 2, gap = b.x - b.w / 2 - start;
+  // A user may have moved the controls to a different corner. In that case
+  // fall back to the general obstacle search for the entire composition.
+  if (tiny.x - tiny.w/2 - door.x - door.w/2 < 9 || tree.x - tree.w/2 - tiny.x - tiny.w/2 < 12) return null;
+  const unit = EDITOR_WIDTH * Math.min(1, ASPECT / aspect);
+  const scale = Math.min(item.scale, Math.floor(gap * maxWidth / unit * 100) / 100);
+  if (scale < SCALE_MIN) return null;
+  const {rx, ry} = footprint({ ...item, scale }, aspect);
+  const x = round(start + fraction * gap);
+  const front = item.layer === 'front' && item.id !== 'festive-nutcracker';
+  const y = round(Math.min(98 - ry, front ? 98 - ry : floor - .82 * ry));
+  return fits({x, y, rx, ry}, false) ? { ...item, scale, x, y } : null;
+}
+
 export function placeModel(model, draft, source = null, originals = [], room = {}, preset = null) {
   const { aspect = ASPECT, floor = 67 } = room;
   const plan = placement(model);
   const style = source ? { scale: source.scale, rotation: source.rotation, flip: source.flip, layer: source.layer }
     : preset ? { scale: Math.round(preset.scale * 78) / 100, rotation: preset.rotation, layer: preset.layer } : { scale: plan.scale };
   const item = createPlacedItem(model, 50, 50, style);
+  if (preset) {
+    const placed = presetFloor(item, originals, aspect, floor);
+    if (placed) return placed;
+  }
   const obstacles = draft.map(other => ({ ...other, ...footprint(other, aspect) }));
   for (const o of originals) {
-    if (o.hidden || o.id === 'rug') continue;
+    if (concealed(o) || o.id === 'rug') continue;
     const a = o.rotation * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
     const w = o.w * o.scale / 2, h = o.h * o.scale / 2;
     obstacles.push({ ...o, rx: w*c + h*s/aspect, ry: h*c + w*s*aspect });

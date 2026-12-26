@@ -18,7 +18,7 @@ const open=async()=>{
   await api.click('#decor-room-open');
   await api.until(`document.getElementById('room-decor-dialog').open`);
   await api.until(`[...document.querySelectorAll('.room-original img')].every(i=>i.complete && i.naturalWidth>0)`);
-  await delay(250);
+  await read(`Promise.all(d.dialog.getAnimations().map(a=>a.finished.catch(()=>{}))).then(()=>true)`);
 };
 const center=selector=>api.run(s=>{
   const rect=document.querySelector('#room .room-scenery').getBoundingClientRect();
@@ -110,13 +110,31 @@ try {
   console.log('PASS original drag, undo/redo, scale, flip, hide, door and tree move alongside a new item');
   await open();
   const originals=await read(`d.originals.map(({id,x,y,hidden})=>[id,x,y,hidden])`);
+  const visibleDraft=()=>read(`Array.from(d.itemsEl.querySelectorAll('.room-original'),e=>e.dataset.uid)`);
+  const essentials=['base-tree','base-door','base-tiny'];
+  await api.click('#room-furnishings');
+  assert.deepEqual(await visibleDraft(), essentials);
+  await api.click('#room-furnishings');
+  assert.equal((await visibleDraft()).length,9);
+  assert.deepEqual(await read(`d.originals.map(({id,x,y,hidden})=>[id,x,y,hidden])`),originals);
+  await api.click('.room-backdrops [data-backdrop="pine"]');
+  assert.equal(await read(`d.canvasEl.dataset.backdrop`),'pine');
+  assert.equal(await read(`d.closest('#room').dataset.backdrop`),'brick');
+  assert.equal(await read(`d.querySelector('.room-backdrops [aria-pressed=true]').dataset.backdrop`),'pine');
+  assert.equal(await read(`getComputedStyle(d.canvasEl).backgroundImage.includes('warm-brick-wall')`),false);
+  await click('#room-decor-undo'); assert.equal(await read('d.backdrop'),'brick');
+  await click('#room-decor-redo'); assert.equal(await read('d.backdrop'),'pine');
   await click('.room-decor-preset'); await click('#room-decor-clear');
+  assert.deepEqual(await visibleDraft(), essentials);
   assert.deepEqual(await read(`d.originals.map(({id,x,y,hidden})=>[id,x,y,hidden])`),originals);
   await click('#room-decor-undo'); await click('#room-decor-undo');
   assert.deepEqual(await read('d.draft'),state.items);
+  assert.equal((await visibleDraft()).length,9);
   await pick('fire'); assert.equal(await read('d.itemsEl.querySelectorAll(".room-original").length'),10);
   await click('#room-original-reset'); await click('#room-decor-close');
   assert.deepEqual(await saved(),state); assert.deepEqual(await center('.reading-corner'),applied);
+  assert.equal(await read(`d.closest('#room').dataset.backdrop`),'brick');
+  console.log('PASS stow, restore, keep individual hiding, undo/redo and cancel a new backdrop');
   for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,568],[844,390]]) {
     await api.viewport(width,height,width<600); await delay(180); await open();
     const differences=await read(`(() => {
@@ -134,6 +152,20 @@ try {
       return result;
     })()`);
     assert.ok(Object.values(differences).every(n=>n<.01),`${width}×${height} ${JSON.stringify(differences)}`);
+    assert.ok(await read(`d.backdrops.concat(d.furnishings).every(el=>{
+      const box=el.getBoundingClientRect();
+      return box.width>=44 && box.height>=44 && el.scrollWidth<=el.clientWidth+1;
+    })`),`Backdrop buttons fit at ${width}×${height}`);
+    if (width===320) {
+      for (const selector of ['.room-backdrops [data-backdrop="plain"]','#room-furnishings']) {
+        const {x,y}=await api.center(selector);
+        await api.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+        await api.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await delay(150);
+      }
+      assert.equal(await read('d.backdrop'),'plain');
+      assert.deepEqual(await visibleDraft(),essentials);
+    }
     await click('#room-decor-close');
   }
   console.log('PASS live room and preview centres and sizes match within 1% at five viewports');
@@ -151,6 +183,44 @@ try {
   await open(); await click('#room-original-reset'); await click('#room-decor-save');
   assert.deepEqual((await saved()).originals,[]); assert.deepEqual((await saved()).items,state.items);
   assert.equal(await api.eval(`getComputedStyle(document.querySelector('.fireplace-scene')).visibility`),'visible');
-  assert.deepEqual(api.errors,[]);
   console.log('PASS cancel, offline reload, resize, repeat save and original reset without losing additions');
+  const visibleLive=()=>read(`['.tree-rug','.window-scene','.room-garland','.room-shelf','.fireplace-scene','.reading-corner','.record-dock','.tree-viewport','.room-door','.room-companion'].filter(s=>getComputedStyle(d.liveEl.parentElement.querySelector(s)).visibility==='visible')`);
+  for(const [preset,backdrop] of [['cozy','pine'],['festive','plain'],['minimal','brick']]) {
+    await open();
+    await api.click(`.room-backdrops [data-backdrop="${backdrop}"]`);
+    await api.click(`.room-decor-preset[data-preset="${preset}"]`);
+    assert.deepEqual(await visibleDraft(),essentials);
+    const draftWall=await read('getComputedStyle(d.canvasEl).backgroundImage');
+    const draftFloor=await read(`getComputedStyle(d.canvasEl,'::after').backgroundImage`);
+    const draft=await read('d.draft');
+    await api.click('#room-decor-save');
+    const stored=await saved();
+    assert.equal(stored.backdrop,backdrop);
+    assert.equal(stored.originals.filter(i=>i.stowed).length,7);
+    assert.deepEqual(stored.items,draft);
+    if (backdrop==='plain') { await api.reload(); await boot(); }
+    assert.deepEqual(await visibleLive(),['.tree-viewport','.room-door','.room-companion']);
+    assert.equal(await read(`d.closest('#room').dataset.backdrop`),backdrop);
+    assert.equal(await read(`d.liveEl.children.length`),draft.length);
+    const wall=await read(`getComputedStyle(document.querySelector('#room > .room-wall')).backgroundImage`);
+    assert.equal(wall.includes('warm-brick-wall'),backdrop==='brick');
+    if(backdrop!=='brick') {
+      assert.equal(wall,draftWall);
+      assert.equal(await read(`getComputedStyle(d.liveEl.parentElement,'::after').backgroundImage`),draftFloor);
+    }
+    console.log('PASS offline',preset,backdrop,'has a single furniture set on the chosen wall and floor');
+  }
+  await open(); await pick('window'); await click('#room-decor-save');
+  assert.deepEqual(await visibleLive(),['.window-scene','.tree-viewport','.room-door','.room-companion']);
+  const legacy={version:1,items:(await saved()).items};
+  await api.run((k,value)=>localStorage.setItem(k,JSON.stringify(value)),key,legacy);
+  await api.reload(); await boot();
+  assert.deepEqual(await saved(),legacy);
+  assert.deepEqual(await visibleLive(),['.tree-viewport','.room-door','.room-companion']);
+  await open(); await click('#room-furnishings'); await click('#room-decor-save');
+  await api.reload(); await boot();
+  assert.equal((await visibleLive()).length,10);
+  assert.deepEqual((await saved()).items,legacy.items);
+  console.log('PASS individual restoration, legacy preset read without writes and explicit restoration across reload');
+  assert.deepEqual(api.errors,[]);
 } finally { await api.close(); }

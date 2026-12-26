@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { ROOM_MODELS, getModel } from '../assets/room-models.js';
 import { createPreset, EDITOR_WIDTH, MAX_ITEMS, sanitizeItems, modelFor } from '../assets/room-decor-state.js';
 import { placeModel } from '../assets/room-placement.js';
+import { stowFurnishings } from '../assets/room-originals.js';
 
 // Transform all four SVG corners independently of the placement cost function.
 function bounds(item) {
@@ -94,6 +95,38 @@ for (const aspect of [.91, 1.1, 1.6, 1.86, 2.4, 2.75]) {
   }
 }
 console.log('PASS preset tables and tree clearance at six room aspect ratios');
+
+// Wide, narrow and landscape measurements from the real room. A concealed
+// wall or seat should take up no space, even if resized to fill the stage.
+for (const [aspect,floor,door,tiny,tree] of [
+  [1.85,86,[7.6,14],[33.9,7.4],[79.6,38.9]],
+  [.91,91,[8.1,15.1],[37.5,14.7],[79.5,41]],
+  [2.75,89,[5.8,10.7],[25.3,7.7],[71.1,26.7]],
+]) {
+  const controls = [door,tiny,tree].map(([x,w],index)=>({
+    id:['door','tiny','tree'][index], interactive:true, selector:'.original', x, w,
+    y:floor-13, h:26, scale:1, rotation:0,
+  }));
+  const hidden = stowFurnishings([...controls,{id:'window',selector:'.window',x:40,y:50,w:80,h:100,scale:1,rotation:0}]);
+  for (const name of ['cozy','festive','minimal']) {
+    const draft=[];
+    for (const t of createPreset(name)) {
+      const place = originals => placeModel(modelFor(t),draft,null,originals,{aspect,floor},t);
+      const item=place(hidden);
+      assert.deepEqual({...item,uid:null},{...place(controls),uid:null});
+      draft.push(item);
+    }
+    const seat=draft.find(i=>/^furniture-(sofa|armchair)/.test(i.id));
+    const table=draft.at(-2), top=draft.at(-1);
+    assert.ok(seat.x>door[0]+door[1]/2 && seat.x<tiny[0]-tiny[1]/2);
+    assert.ok(table.x>tiny[0]+tiny[1]/2 && table.x<tree[0]-tree[1]/2);
+    assert.equal(top.x,table.x);
+    assert.ok(top.y<table.y);
+    const cushion=draft.find(i=>i.id.startsWith('textiles-cushion'));
+    if (cushion) assert.equal(cushion.x,seat.x);
+  }
+}
+console.log('PASS stowed furnishings reserve no space; seats and tables use opposite sides of Tiny');
 
 for (const name of ['cozy', 'festive', 'minimal']) {
   const draft = createPreset(name);
