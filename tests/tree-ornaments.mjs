@@ -67,17 +67,16 @@ try {
     const canvas=document.querySelector('.decor-preview .tree-canvas'),back=canvas.closest('.tree-drawing').querySelector('.tree-fx-back'),front=canvas.closest('.tree-drawing').querySelector('.tree-fx-front');
     const box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]};
     const host=canvas.closest('.decor-preview');
-    return {back:!!back,front:!!front,backFirst:canvas.closest('.tree-drawing').firstElementChild===back,
+    return {back:!!back,front:!!front,backFirst:+getComputedStyle(back).zIndex < +getComputedStyle(canvas).zIndex && +getComputedStyle(canvas).zIndex < +getComputedStyle(front).zIndex,
       aligned:!!back&&!!front&&box(back).every((v,i)=>Math.abs(v-box(canvas)[i])<1.5)&&box(front).every((v,i)=>Math.abs(v-box(canvas)[i])<1.5),
       aria:[back?.getAttribute('aria-hidden'),front?.getAttribute('aria-hidden')],
       pointer:[getComputedStyle(back).pointerEvents,getComputedStyle(front).pointerEvents],
       interactive:document.querySelectorAll('.decor-preview .tree-fx button,.decor-preview .tree-fx a,.decor-preview .tree-fx input,.decor-preview .tree-fx [tabindex]').length,
       ribbons:back?.querySelectorAll('.tree-aurora-ribbon').length,waves:back?.querySelectorAll('.tree-aurora-wave').length,
       stars:back?.querySelectorAll('.tree-stardust i').length,halo:!!back?.querySelector('.tree-aurora-halo'),ground:!!back?.querySelector('.tree-aurora-ground'),
-      trainBack:!!back?.querySelector('.tree-train-back .tree-train-orbit .tree-train-turn .tree-train-svg'),
-      trainFront:!!front?.querySelector('.tree-train-front .tree-train-orbit .tree-train-turn .tree-train-svg'),
-      trainCars:back?.querySelectorAll('.tree-train-svg .tree-train-cars > *').length,
-      smoke:back?.querySelectorAll('.tree-smoke').length,
+      trainBack:!!back?.querySelector('canvas.tree-train-back'), trainFront:!!front?.querySelector('canvas.tree-train-front'),
+      mask:getComputedStyle(back.querySelector('.tree-aurora')).maskImage,alpha:+getComputedStyle(back.querySelector('.tree-aurora')).opacity,
+      track:back.querySelector('.tree-track').getBoundingClientRect().height/canvas.getBoundingClientRect().height,
       decoGifts:front?.querySelectorAll('.tree-deco-gifts .tree-deco-gift').length,sparks:front?.querySelectorAll('.tree-deco-spark path').length,
       decoHidden:!!front?.querySelector('.tree-deco-gifts')?.closest('.tree-fx[aria-hidden="true"]'),
       aurora:['--aurora-a','--aurora-b','--aurora-c','--aurora-d'].map(n=>getComputedStyle(back).getPropertyValue(n).trim()),
@@ -88,23 +87,29 @@ try {
   ok('Preview tree mounts procedural back and front FX layers aligned to the canvas', fx.back && fx.front && fx.backFirst && fx.aligned);
   ok('FX layers are decorative, non-interactive and not focusable', fx.aria.every(v => v === 'true') && fx.pointer.every(v => v === 'none') && fx.interactive === 0);
   ok('Aurora layer carries halo, 4 ribbons, 2 waves, ground glow and 14 twinkling stars', fx.halo && fx.ground && fx.ribbons === 4 && fx.waves === 2 && fx.stars === 14);
-  ok('Toy train rides back and front tracks with cars, smoke and bob', fx.trainBack && fx.trainFront && fx.trainCars >= 8 && fx.smoke === 3);
+  ok('Train and track use the bottom quarter with near and far depth layers', fx.trainBack && fx.trainFront && Math.abs(fx.track-.25)<.01);
+  ok('Aurora fades to zero inside the canvas bounds', fx.mask.includes('radial-gradient') && fx.mask.includes('98%') && fx.alpha<=.55);
   ok('Base decoration SVG shows six gift groups and three sparkles', fx.decoGifts === 6 && fx.sparks === 3 && fx.decoHidden === true);
   ok('Aurora palette resolves from theme/lights on the layers and host', fx.aurora.every(v => /^\d+ \d+ \d+$/.test(v)) && fx.aurora.every((v, i) => v === fx.hostAurora[i]));
   ok('FX dataset mirrors the active design theme, lights and saved shape', fx.theme[0] === fx.theme[1] && fx.lights[0] === fx.lights[1] && fx.lights[0] === fx.design?.split('~')[4]);
 
   // --- Chuyển động bình thường: cực quang, sao, tàu -------------------------
   await reduced(false); await delay(260);
+  const railFrame = () => api.eval(`['.tree-track','.tree-train-back','.tree-train-front'].map(s=>{
+    const c=document.querySelector('.decor-preview '+s),data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    let n=0, moment=0; for(let i=3;i<data.length;i+=4) if(data[i]>64){n++;moment+=i;}
+    return [n,moment];})`);
+  const frameA=await railFrame(); await delay(420); const frameB=await railFrame();
+  assert.deepEqual(frameA[0],frameB[0]);
+  ok('Rails stay fixed as the painted train moves along them', frameA[0][0]>4000 && frameB[1][0]+frameB[2][0]>1500 && JSON.stringify(frameA)!==JSON.stringify(frameB));
   const motionOn = await api.eval(`(()=>{
     const back=document.querySelector('.decor-preview .tree-fx-back'),front=document.querySelector('.decor-preview .tree-fx-front');
-    const orbit=front.querySelector('.tree-train-orbit'),turn=front.querySelector('.tree-train-turn'),ribbon=back.querySelector('.tree-aurora-ribbon-1'),star=back.querySelector('.tree-stardust i'),smoke=back.querySelector('.tree-smoke');
+    const ribbon=back.querySelector('.tree-aurora-ribbon-1'),star=back.querySelector('.tree-stardust i');
     const names=e=>getComputedStyle(e).animationName;
     const running=e=>e.getAnimations().some(a=>a.playState==='running');
-    return {orbit:names(orbit)==='tree-train-orbit'&&running(orbit),turn:names(turn)==='tree-train-turn'&&running(turn),ribbon:names(ribbon)==='tree-ribbon-a'&&running(ribbon),
-      star:names(star)==='tree-twinkle'&&running(star),smoke:names(smoke)==='tree-smoke'&&running(smoke),orbitCount:document.querySelectorAll('.tree-train-orbit').length,
-      clipBack:getComputedStyle(back.querySelector('.tree-train-back')).clipPath!==getComputedStyle(front.querySelector('.tree-train-front')).clipPath};})()`);
+    return {ribbon:names(ribbon)==='tree-ribbon-a'&&running(ribbon),star:names(star)==='tree-twinkle'&&running(star)};})()`);
   report.styles.motionOn = motionOn;
-  ok('Normal motion animates the train orbit, counter-turning cars, aurora ribbons, stardust and smoke', motionOn.orbit && motionOn.turn && motionOn.ribbon && motionOn.star && motionOn.smoke && motionOn.orbitCount === 4 && motionOn.clipBack);
+  ok('Normal motion animates the aurora and stardust', motionOn.ribbon && motionOn.star);
 
   // --- 12 bộ trang trí: mỗi bộ rebuild lưới thật, slider luôn hiện ------------
   await reduced(true); await delay(140);
@@ -146,14 +151,13 @@ try {
   // --- Reduced motion dừng mọi animation của lớp FX -------------------------
   const calm = await api.eval(`(()=>{
     const fx=document.querySelector('.decor-preview .tree-fx-back'),front=document.querySelector('.decor-preview .tree-fx-front');
-    const orbit=front.querySelector('.tree-train-orbit'),turn=front.querySelector('.tree-train-turn');
     const all=[...fx.querySelectorAll('*'),...front.querySelectorAll('*')];
     const running=all.flatMap(e=>e.getAnimations?.()||[]).filter(a=>a.playState==='running'&&a.animationName&&a.animationName!=='none').map(a=>a.animationName);
-    return {orbit:getComputedStyle(orbit).animationName,turn:getComputedStyle(turn).animationName,running:[...new Set(running)],
-      orbitMatrix:getComputedStyle(orbit).transform!=='none',star:getComputedStyle(fx.querySelector('.tree-stardust i')).animationName,
+    return {running:[...new Set(running)],star:getComputedStyle(fx.querySelector('.tree-stardust i')).animationName,
       ribbon:getComputedStyle(fx.querySelector('.tree-aurora-ribbon-1')).animationName};})()`);
   report.styles.calm = calm;
-  ok('Reduced motion stops the train orbit, aurora ribbons and stardust animations', calm.orbit === 'none' && calm.turn === 'none' && calm.ribbon === 'none' && calm.star === 'none' && calm.running.length === 0 && calm.orbitMatrix);
+  const parked=await railFrame(); await delay(280); assert.deepEqual(await railFrame(),parked);
+  ok('Reduced motion stops the train, aurora ribbons and stardust animations', calm.ribbon === 'none' && calm.star === 'none' && calm.running.length === 0);
 
   // --- Khung hẹp: lớp FX vẫn khớp canvas và không gây tràn ------------------
   for (const [w, h] of [[320, 568], [390, 844], [844, 390]]) {
@@ -178,7 +182,7 @@ try {
     const box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]};
     return {back:!!back,front:!!front,aligned:box(back).every((v,i)=>Math.abs(v-box(canvas)[i])<1.5)&&box(front).every((v,i)=>Math.abs(v-box(canvas)[i])<1.5),
       ribbons:back?.querySelectorAll('.tree-aurora-ribbon').length,stars:back?.querySelectorAll('.tree-stardust i').length,
-      trainFront:!!front?.querySelector('.tree-train-front .tree-train-svg'),decoGifts:front?.querySelectorAll('.tree-deco-gift').length,
+      trainFront:!!front?.querySelector('canvas.tree-train-front'),decoGifts:front?.querySelectorAll('.tree-deco-gift').length,
       physics:document.querySelector('.tree-gifts')?.dataset.fx==='on',giftCube:!!document.querySelector('#room .tree-gifts .gift-cube .gift-lid-top'),giftBodies:document.querySelectorAll('#room .tree-gifts .gift-body').length};})()`);
   report.styles.roomFx = roomFx;
   ok('Room tree also shows aurora, train, six base gifts and spring-driven 3D gift cubes', roomFx.back && roomFx.front && roomFx.aligned && roomFx.ribbons === 4 && roomFx.stars === 14 && roomFx.trainFront && roomFx.decoGifts === 6 && roomFx.physics && roomFx.giftCube && roomFx.giftBodies === 6);

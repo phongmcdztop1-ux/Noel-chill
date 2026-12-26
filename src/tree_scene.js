@@ -1260,8 +1260,7 @@ function compile(gl, kind, source) {
 
 // ---------------------------------------------------------------------------
 // Tree FX layer: aurora ribbons, stardust, toy train and decorative base gifts.
-// Everything is static, procedurally drawn inline SVG/CSS (no external assets,
-// no WebGL draw calls) and lives inside `.tree-drawing` behind/above the canvas.
+// Local artwork and a projected miniature railway share the tree render loop.
 // ---------------------------------------------------------------------------
 const AURORA_THEMES = {
   1: ['255 150 190', '200 150 255', '255 205 150', '140 230 215'],
@@ -1298,46 +1297,6 @@ const TREE_AURORA_HTML = `<div class="tree-aurora">
   <span class="tree-aurora-ground"></span>
   <div class="tree-stardust">${TREE_STARDUST_HTML}</div>
 </div>`;
-const TREE_TRAIN_SVG = `<svg class="tree-train-svg" viewBox="0 0 360 100" focusable="false">
-  <g class="tree-train-smoke">
-    <circle class="tree-smoke tree-smoke-1" cx="77" cy="12" r="7"/>
-    <circle class="tree-smoke tree-smoke-2" cx="71" cy="6" r="5"/>
-    <circle class="tree-smoke tree-smoke-3" cx="83" cy="2" r="4"/>
-  </g>
-  <g class="tree-train-cars" stroke="#2c2233" stroke-width="2.4" stroke-linejoin="round">
-    <path d="M118 68h14M188 68h12M250 68h14" stroke="#f3c662" stroke-width="3" stroke-linecap="round"/>
-    <rect x="8" y="64" width="110" height="9" rx="4.5" fill="#3d3348"/>
-    <rect x="44" y="36" width="64" height="30" rx="14" fill="#e8576b"/>
-    <rect x="50" y="40" width="42" height="6" rx="3" fill="#fff" opacity=".28"/>
-    <rect x="100" y="40" width="11" height="22" rx="4" fill="#f3c662"/>
-    <circle cx="113" cy="46" r="5.5" fill="#fff3c4"/><circle cx="113" cy="46" r="10" fill="#f3c662" opacity=".35"/>
-    <rect x="12" y="26" width="36" height="42" rx="7" fill="#47b6a4"/>
-    <rect x="20" y="33" width="20" height="17" rx="4" fill="#fff3d6"/>
-    <rect x="8" y="18" width="44" height="10" rx="5" fill="#f3c662"/>
-    <rect x="74" y="20" width="14" height="19" rx="3" fill="#f3c662"/>
-    <rect x="69" y="15" width="24" height="8" rx="4" fill="#e8576b"/>
-    <circle cx="59" cy="36" r="7" fill="#f3c662"/>
-    <path d="M103 73l19 13h-19Z" fill="#f3c662"/>
-    <circle cx="34" cy="82" r="10" fill="#fff3d6" stroke-width="3"/><circle cx="34" cy="82" r="3.4" fill="#2c2233" stroke="none"/>
-    <circle cx="72" cy="82" r="10" fill="#fff3d6" stroke-width="3"/><circle cx="72" cy="82" r="3.4" fill="#2c2233" stroke="none"/>
-    <circle cx="102" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="102" cy="82" r="3.2" fill="#2c2233" stroke="none"/>
-    <path d="M34 82h68" stroke="#f3c662" stroke-width="3"/>
-    <rect x="132" y="46" width="56" height="22" rx="6" fill="#7fd9bd"/>
-    <rect x="132" y="54" width="56" height="5" fill="#fff3d6" stroke="none" opacity=".85"/>
-    <rect x="152" y="30" width="18" height="16" rx="3" fill="#f3c662"/>
-    <path d="M161 30v16M152 38h18" stroke="#e8576b" stroke-width="2.6"/>
-    <circle cx="144" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="176" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
-    <rect x="200" y="46" width="56" height="22" rx="6" fill="#a483e0"/>
-    <path d="M228 32l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z" fill="#fff3d6" stroke-width="1.8"/>
-    <circle cx="212" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="244" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
-    <rect x="266" y="46" width="56" height="22" rx="6" fill="#e8576b"/>
-    <path d="M294 30l13 22h-26Z" fill="#5cc98c"/>
-    <rect x="291" y="51" width="6" height="8" fill="#8a5a36"/>
-    <circle cx="278" cy="82" r="9" fill="#fff3d6" stroke-width="3"/><circle cx="310" cy="82" r="9" fill="#fff3d6" stroke-width="3"/>
-    <path d="M127 70h6M193 70h8M255 70h12" stroke="#2c2233" stroke-width="3"/>
-  </g>
-</svg>`;
-const treeTrainLayer = copy => `<div class="tree-train tree-train-${copy}"><div class="tree-train-orbit"><div class="tree-train-turn">${TREE_TRAIN_SVG}</div></div></div>`;
 const TREE_DECO_GIFTS_SVG = `<svg class="tree-deco-gifts" viewBox="0 0 440 600" preserveAspectRatio="none" focusable="false">
   <g class="tree-deco-spark" fill="#ffe198">
     <path d="M282 582l2.2 5.4 5.4 2.2-5.4 2.2-2.2 5.4-2.2-5.4-5.4-2.2 5.4-2.2Z" opacity=".85"/>
@@ -1395,6 +1354,142 @@ const TREE_DECO_GIFTS_SVG = `<svg class="tree-deco-gifts" viewBox="0 0 440 600" 
   </g>
 </svg>`;
 
+// Circular track in the XZ plane. Y is height above the rail heads. Only
+// the bottom 150 units of the 440 × 600 scene need repainting.
+export function createRailway(back, front) {
+  const radius = 191, gauge = 9, wheel = 5.5, speed = 61;
+  const project = (x,y,z) => {
+    const p = 1450/(1450-z);
+    return [220+x*p, 550+(.195*z-y)*p];
+  };
+  const rail = (a,r=radius,y=0) => project(r*Math.sin(a),y,r*Math.cos(a));
+  const path = (ctx,pts,color,width=0) => {
+    ctx.beginPath(); ctx.moveTo(...pts[0]);
+    for (let i=1; i<pts.length; i++) ctx.lineTo(...pts[i]);
+    if (width) { ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke(); }
+    else { ctx.closePath(); ctx.fillStyle=color; ctx.fill(); }
+  };
+  const layer = (parent,name) => {
+    const el = document.createElement('canvas');
+    el.width=880; el.height=300; el.className=`tree-train ${name}`;
+    parent.append(el);
+    const ctx=el.getContext('2d');
+    ctx.setTransform(2,0,0,2,0,-900); ctx.lineJoin='round';
+    return ctx;
+  };
+  const track=layer(back,'tree-track'), far=layer(back,'tree-train-back'), near=layer(front,'tree-train-front');
+  const ring = (r,y) => Array.from({length:193},(_,i)=>rail(i*TAU/192,r,y));
+  path(track,ring(radius,-3),'#130a0a66',9);
+  for (let i=0; i<104; i++) {
+    const a=TAU*i/104, tie=y=>[rail(a,radius-14,y),rail(a,radius+14,y)];
+    path(track,tie(-3),'#30191a',4.5); path(track,tie(-2),'#ad7047',3.5);
+  }
+  for (const r of [radius-gauge,radius+gauge]) {
+    path(track,ring(r,-1.5),'#261923',3.6);
+    path(track,ring(r,0),'#95684a',2.6); path(track,ring(r,.5),'#ffda93',1.15);
+  }
+  const red=['#c42d35','#75202b','#ff7560'], green=['#167768','#0d4643','#68cd9c'];
+  const gold=['#e9a341','#a2562a','#ffe5a1'], iron=['#293641','#171b2a','#59636c'];
+  function carriage({a,z,index,length},distance) {
+    const ctx=z>0 ? near : far;
+    const s=Math.sin(a), c=Math.cos(a);
+    // Local X follows the tangent and local Z points outwards. Each wheelset
+    // turns independently so both wheels meet their rail throughout the bend.
+    const point=(x,y,d)=>project((radius+d)*s+x*c,y,(radius+d)*c-x*s);
+    const side=c>radius/1450 ? 1 : -1, end=s<0 ? 1 : -1;
+    const face=(pts,color)=>path(ctx,pts,color);
+    function box(x,y,d,w,h,b,paint) {
+      const p=(i,j,k)=>point(x+i*w/2,y+j*h,d+k*b/2);
+      face([p(-1,0,side),p(1,0,side),p(1,1,side),p(-1,1,side)],paint[0]);
+      face([p(end,0,-1),p(end,0,1),p(end,1,1),p(end,1,-1)],paint[1]);
+      face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],paint[2]);
+    }
+    const half=length/2;
+    ctx.globalAlpha=z>0 ? 1 : .84;
+    face([point(-half,-1,-12),point(half,-1,-12),point(half,-1,12),point(-half,-1,12)],'#120c12aa');
+    const wheels=dir=>{
+      const r=radius+gauge*dir, spin=distance*r/(radius*wheel), crank=[];
+      for (const offset of index ? [-13,13] : [-18,0,18]) {
+        const angle=a+offset/radius;
+        const rim=(phase,size)=>{
+          const t=Math.sin(phase)*size;
+          return project(r*Math.sin(angle)+t*Math.cos(angle),wheel+Math.cos(phase)*size,r*Math.cos(angle)-t*Math.sin(angle));
+        };
+        const disk=size=>Array.from({length:17},(_,i)=>rim(i*TAU/16,size));
+        face(disk(wheel),'#161b28'); path(ctx,disk(wheel-.7),'#e5aa55',1.1);
+        for (let i=0; i<3; i++) path(ctx,[rim(spin+i*TAU/6,4),rim(spin+i*TAU/6,-4)],'#e3453e',1.4);
+        face(disk(1.7),'#fff1ae'); crank.push(rim(spin,2.5));
+      }
+      if (!index) path(ctx,crank,'#ffe4a3',1.4);
+    };
+    wheels(-side);
+    box(0,6,0,length,4,18,iron); box(0,10,0,length+1,2,21,gold);
+    wheels(side);
+    if (!index) {
+      const cab=()=>{
+        box(-16,12,0,19,23,20,green);
+        box(-16,21,side*10,11,10,1,gold); box(-16,22,side*10.6,8,8,1,['#fff1b6','#ffcb78','#fff5c6']);
+        box(-16,35,0,24,3,24,red); box(-16,38,0,20,1,20,gold);
+      };
+      if (end>0) cab();
+      const barrel=(x,r)=>Array.from({length:16},(_,i)=>point(x,20+Math.cos(i*TAU/16)*r,Math.sin(i*TAU/16)*r));
+      const p=barrel(-7,8), q=barrel(23,8);
+      for (let i=0; i<16; i++) {
+        const t=(i+.5)*TAU/16, j=(i+1)%16;
+        if (Math.sin(t)*side+.2*Math.cos(t)<0) continue;
+        face([p[i],p[j],q[j],q[i]],`hsl(354 70% ${40+21*Math.cos(t)}%)`);
+      }
+      for (const x of [-4,9,21]) path(ctx,barrel(x,8.2),'#ffc857',1.5);
+      if (end>0) { face(q,iron[0]); face(barrel(23.5,6),iron[1]); face(barrel(24,3),'#ffdf7b'); }
+      else cab();
+      box(14,27,0,6,8,6,iron); box(14,35,0,10,3,10,gold); box(14,38,0,9,1,9,iron);
+      box(1,27,0,6,4,6,gold);
+      const [lx,ly]=point(25,24,0);
+      const lamp=ctx.createRadialGradient(lx,ly,0,lx,ly,10);
+      lamp.addColorStop(0,'#fffee0'); lamp.addColorStop(.24,'#ffd36e'); lamp.addColorStop(1,'#ffc86200');
+      ctx.fillStyle=lamp; ctx.fillRect(lx-10,ly-10,20,20);
+      for (let i=0; i<3; i++) {
+        const age=(distance/94+i/3)%1;
+        // Steam rises where it left the chimney, even when the engine turns.
+        const release=a-30*age/radius;
+        const [x,y]=project(radius*Math.sin(release)+14*Math.cos(release)-4*age,
+          41+24*age,radius*Math.cos(release)-14*Math.sin(release));
+        ctx.fillStyle=`rgba(255,239,212,${.48*(1-age)})`;
+        ctx.beginPath(); ctx.arc(x,y,2+5*age,0,TAU); ctx.fill();
+      }
+    } else if (index===1) {
+      box(0,12,0,39,16,19,red);
+      for (const x of [-12,0,12]) box(x,18,9.6*side,8,8,1,['#ffe7a0','#ffc176','#fff7da']);
+      box(0,14,0,40,1,20,gold); box(0,28,0,42,4,22,green);
+    } else {
+      box(0,12,0,39,8,20,green);
+      for (const x of [-9,9]) {
+        const h=x<0 ? 9 : 14;
+        box(x,20,0,15,h,15,x<0 ? gold : red);
+        box(x,20,0,3,h+1,16,x<0 ? red : gold);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  let last=0, distance=0;
+  function draw(now,still) {
+    if (still && last===-1) return;
+    if (!still && last>0) distance+=speed*Math.min(.1,(now-last)/1000);
+    last=still ? -1 : now;
+    for (const ctx of [near,far]) ctx.clearRect(0,450,440,150);
+    const cars=[0,54,102].map((offset,index)=>{
+      const a=(distance+45-offset)/radius;
+      return {a,index,z:Math.cos(a),length:index ? 41 : 52};
+    });
+    for (let i=1; i<cars.length; i++) {
+      const a=cars[i].a, b=cars[i-1].a;
+      path(Math.cos((a+b)/2)>0 ? near : far,[rail(a,radius,8),rail(b,radius,8)],'#ca9453',2.6);
+    }
+    for (const car of cars.sort((a,b)=>a.z-b.z)) carriage(car,distance);
+  }
+  return {draw,track:track.canvas,far:far.canvas,near:near.canvas};
+}
+
 function createTreeFx(canvas, viewport) {
   const drawing = canvas.closest('.tree-drawing');
   if (!drawing || !viewport) return null;
@@ -1403,11 +1498,12 @@ function createTreeFx(canvas, viewport) {
   const back = document.createElement('div'), front = document.createElement('div');
   back.className = 'tree-fx tree-fx-back'; front.className = 'tree-fx tree-fx-front';
   back.setAttribute('aria-hidden', 'true'); front.setAttribute('aria-hidden', 'true');
-  back.innerHTML = TREE_AURORA_HTML + treeTrainLayer('back');
-  front.innerHTML = treeTrainLayer('front') + TREE_DECO_GIFTS_SVG;
-  drawing.insertBefore(back, canvas); drawing.appendChild(front);
+  back.innerHTML = TREE_AURORA_HTML;
+  front.innerHTML = TREE_DECO_GIFTS_SVG;
+  const railway = createRailway(back, front);
+  drawing.append(back, front);
   return {
-    back, front, host, drawing,
+    back, front, host, drawing, railway,
     palette(design) {
       const colors = treeAuroraPalette(design);
       for (let i = 0; i < 4; i++) {
@@ -1527,7 +1623,8 @@ export function createTreeScene(canvas, roomGifts = false) {
   viewport?.addEventListener('pointerdown',touch);
   let points = new Float32Array(), design = null;
   let geometryDirty = false;
-  let stage = 5, yaw = 0, pitch = 0, frame = 0, last = 0, changedAt = 0, dirty = true, disposed = false, lost = false;
+  const pitch = 0;
+  let stage = 5, yaw = 0, frame = 0, last = 0, changedAt = 0, dirty = true, disposed = false, lost = false;
   // View-only frames (auto-rotation) are skipped while the canvas is offscreen;
   // design, resize, motion and context updates still render once immediately.
   let onScreen = true, viewOnly = false, screenObserver = null;
@@ -1924,6 +2021,7 @@ export function createTreeScene(canvas, roomGifts = false) {
     if (!force && reduced.matches && !dirty && !building) return;
     const drawStart=performance.now();
     if (gl) drawGL(time, morph); else drawCanvas(time, morph);
+    fx?.railway.draw(time, reduced.matches || document.documentElement.hasAttribute('data-lite'));
     viewOnly = false;
     if (!force && !reduced.matches) {
       const duration=performance.now()-drawStart;
@@ -1974,6 +2072,20 @@ export function createTreeScene(canvas, roomGifts = false) {
     frame = requestAnimationFrame(loop);
   }
   const motion = () => { viewOnly = false; dirty = true; giftPhysics?.sync(); schedule(); };
+  // Capture the transient WebGL buffer before the dialog pauses rendering.
+  const roomSnapshot = event => {
+    if (disposed || lost || !design) return;
+    render(performance.now(), true);
+    const image = document.createElement('canvas');
+    image.width = canvas.width; image.height = canvas.height;
+    const c = image.getContext('2d');
+    const rail = layer => c.drawImage(layer,0,image.height*.75,image.width,image.height*.25);
+    if (fx) { rail(fx.railway.track); rail(fx.railway.far); }
+    c.drawImage(canvas,0,0);
+    if (fx) rail(fx.railway.near);
+    event.detail.url = image.toDataURL();
+  };
+  canvas.addEventListener('room-snapshot', roomSnapshot);
   const visibility = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else motion(); };
   const resizeGifts = () => { motion(); positionGifts(); fx?.position(); };
   const observer = new ResizeObserver(resizeGifts);
@@ -2007,10 +2119,10 @@ export function createTreeScene(canvas, roomGifts = false) {
       }
       design = next; fx?.palette(next); motion();
     },
-    view(y, p) {
-      if (yaw === y && pitch === p) return;
+    view(y) {
+      if (yaw === y) return;
       if(onScreen && Math.abs(y-yaw)>.035){kick=clamp((yaw-y)*3,-.36,.36);impulse=performance.now();}
-      yaw=y;pitch=p;viewOnly=true;dirty=true;schedule();
+      yaw=y;viewOnly=true;dirty=true;schedule();
     },
     stats() { return { ...stats }; },
     async save() {
@@ -2044,6 +2156,7 @@ export function createTreeScene(canvas, roomGifts = false) {
       const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'cay-thong-cua-minh.png'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     },
     destroy() {
+      canvas.removeEventListener('room-snapshot',roomSnapshot);
       viewport?.removeEventListener('pointerdown',touch);
       fx?.destroy(); giftPhysics?.destroy();
       if(gl && !lost) gl.deleteTexture(lightTexture);

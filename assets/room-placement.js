@@ -40,17 +40,17 @@ function placement(model) {
 }
 
 // Half extents in stage percentages, including rotation and the CSS rug stretch.
-function footprint(item) {
+function footprint(item, aspect) {
   const radians = item.rotation * Math.PI / 180;
   const c = Math.abs(Math.cos(radians)), s = Math.abs(Math.sin(radians));
-  const r = EDITOR_WIDTH * item.scale / 2;
+  const r = EDITOR_WIDTH * item.scale * Math.min(1, ASPECT / aspect) / 2;
   const w = isRug(item.id) ? r * 1.65 : r, h = isRug(item.id) ? r * .62 : r;
-  return { rx: w * c + h * s, ry: (w * s + h * c) * ASPECT };
+  return { rx: w * c + h * s, ry: (w * s + h * c) * aspect };
 }
 
-function fits({ x, y, rx, ry }) {
+function fits({ x, y, rx, ry }, legacy) {
   return x - rx >= 1 && x + rx <= 99 && y - ry >= 1.5 && y + ry <= 98.5 &&
-    (x + rx <= 55 || x - rx >= 80 || y - ry >= 45 || y + ry <= 6);
+    (!legacy || x + rx <= 55 || x - rx >= 80 || y - ry >= 45 || y + ry <= 6);
 }
 
 function overlap(a, b) {
@@ -61,40 +61,59 @@ function overlap(a, b) {
 }
 
 // Offsets measured from the centres of the 160×160 furniture SVGs.
-function surface(item) {
-  const unit = EDITOR_WIDTH * item.scale / 160;
+function surface(item, aspect) {
+  const unit = EDITOR_WIDTH * item.scale * Math.min(1, ASPECT / aspect) / 160;
   const dx = item.id.endsWith('-nesting') ? -32 : 0;
   let dy = -9;
   if (isSeat(item.id)) dy = -2;
   else if (item.id.endsWith('-nesting')) dy = 4;
   else if (item.id.endsWith('-oak')) dy = -3;
   else if (item.id.endsWith('-round') && item.id.includes('dining')) dy = -16;
-  return { x: item.x + dx * unit * (item.flip ? -1 : 1), y: item.y + dy * unit * ASPECT };
+  return { x: item.x + dx * unit * (item.flip ? -1 : 1), y: item.y + dy * unit * aspect };
 }
 
-export function placeModel(model, draft, source = null) {
+export function placeModel(model, draft, source = null, originals = [], room = {}, preset = null) {
+  const { aspect = ASPECT, floor = 67 } = room;
   const plan = placement(model);
   const style = source ? { scale: source.scale, rotation: source.rotation, flip: source.flip, layer: source.layer }
-    : { scale: plan.scale };
+    : preset ? { scale: Math.round(preset.scale * 78) / 100, rotation: preset.rotation, layer: preset.layer } : { scale: plan.scale };
   const item = createPlacedItem(model, 50, 50, style);
-  const obstacles = draft.map(other => ({ ...other, ...footprint(other) }));
+  const obstacles = draft.map(other => ({ ...other, ...footprint(other, aspect) }));
+  for (const o of originals) {
+    if (o.hidden || o.id === 'rug') continue;
+    const a = o.rotation * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const w = o.w * o.scale / 2, h = o.h * o.scale / 2;
+    obstacles.push({ ...o, rx: w*c + h*s/aspect, ry: h*c + w*s*aspect });
+  }
   const rug = isRug(item.id);
-  const size = footprint(item);
-  const preferred = source || { x: plan.x, y: plan.wall ? plan.y : plan.y - size.ry };
+  const size = footprint(item, aspect);
+  const preferred = source || preset || { x: plan.x, y: plan.wall ? plan.y : plan.y - size.ry };
   let best, bestCost = Infinity;
   function consider(x, y, support = null, scale = item.scale) {
-    const shape = scale === item.scale ? size : footprint({ ...item, scale });
+    const shape = scale === item.scale ? size : footprint({ ...item, scale }, aspect);
     const candidate = { x: round(x), y: round(y), ...shape };
-    if (!fits(candidate)) return;
-    const distance = Math.hypot(candidate.x - preferred.x, (candidate.y - preferred.y) / ASPECT);
+    if (!fits(candidate, !originals.length)) return;
+    const distance = Math.hypot(candidate.x - preferred.x, (candidate.y - preferred.y) / aspect);
     let cost = distance + (support ? -100 : 0);
+    if (plan.hanging && !source) cost += Math.abs(candidate.y - shape.ry - 2) * 80;
     for (const other of obstacles) {
-      if (other === support || rug !== isRug(other.id)) continue;
+      if (other === support) continue;
+      if (other.id === 'window') {
+        // Prefer another spot even for a narrow intersection. Keep a fallback
+        // when the visitor has stretched the window across the entire wall.
+        if (overlap(candidate, { ...other, rx: other.rx + .6, ry: other.ry + .8 })) cost += 5000;
+        continue;
+      }
+      // Large furniture can sit behind a tea set or a cushion. Only another
+      // object on the same surface should displace it.
+      if (rug !== isRug(other.id) || (support && (preset || other.selector || isSeat(other) || isTable(other)))) continue;
       const covered = overlap(candidate, other);
       if (support && covered > .25) return;
+      if (other.id === 'tree' && covered > .1) cost += 2500;
+      if (other.interactive && covered > .6) cost += 1200;
       // A copy must remain individually selectable beside its original.
-      cost += (source?.uid === other.uid ? 900 : 300) * covered;
-      if (Math.hypot(candidate.x - other.x, (candidate.y - other.y) / ASPECT) < 4) cost += 1000;
+      cost += (source?.uid === other.uid ? 900 : other.selector ? (other.interactive ? 650 : 65) : 300) * covered;
+      if (Math.hypot(candidate.x - other.x, (candidate.y - other.y) / aspect) < 4) cost += 1000;
     }
     if (cost < bestCost) {
       bestCost = cost;
@@ -103,21 +122,21 @@ export function placeModel(model, draft, source = null) {
     }
   }
 
-  if (plan.support && !item.rotation) {
+  if (plan.support && (!item.rotation || preset)) {
     for (const base of obstacles) {
       if (!plan.support(base.id) || base.rotation || base.y < 50 || (item.layer === 'back' && source && base.layer === 'front')) continue;
       const limit = base.scale * (isSeat(base.id) ? .39 : .49);
       if (limit < SCALE_MIN || (source && item.scale > limit)) continue;
       const scale = source ? item.scale : Math.min(item.scale, Math.floor(limit * 100) / 100);
-      const top = surface(base);
-      consider(top.x, top.y - (isSeat(base.id) ? 0 : EDITOR_WIDTH * scale * ASPECT * .42), base, scale);
+      const top = surface(base, aspect);
+      consider(top.x, top.y - (isSeat(base.id) ? 0 : EDITOR_WIDTH * scale * Math.min(aspect, ASPECT) * .42), base, scale);
     }
   }
 
   // A copy prefers a nearby clear spot. A floor item stays grounded even if
   // the source was dragged into mid-air. Never move an existing obstacle.
   const { rx, ry } = size;
-  const floorY = rug ? Math.min(67 + ry, 98 - ry) : 72 - ry;
+  const floorY = rug ? Math.min(floor + ry, 98 - ry) : Math.min(floor + 5, 97) - ry;
   const minY = plan.wall ? ry + 2 : Math.max(ry + 2, floorY);
   const maxY = plan.wall ? Math.max(minY, 51 - ry) : 98 - ry;
   const y = Math.min(maxY, Math.max(minY, preferred.y));

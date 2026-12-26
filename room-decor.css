@@ -476,50 +476,22 @@ room-decorator { display: contents; }
 
 /* ---------- Stage canvas: cozy interior painted with CSS only -------------- */
 #room-decor-dialog .room-decor-canvas {
-  container-type: inline-size;
+  container-type: size;
   position: relative;
   isolation: isolate;
   flex: none;
   width: 100%;
   max-width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: var(--room-aspect, 1.6);
   border: 1px solid rgba(255, 226, 176, .42);
   border-radius: clamp(14px, 1.5vw, 20px);
   overflow: hidden;
   cursor: default;
-  background-color: #4a2c48;
-  background-image:
-    /* warm lamp bloom, upper-left */
-    radial-gradient(ellipse 42% 46% at 10% 14%, rgba(255, 207, 138, .44) 0%, rgba(255, 176, 104, .16) 42%, transparent 74%),
-    /* moonlight spilling from the window */
-    radial-gradient(ellipse 30% 42% at 72% 28%, rgba(158, 196, 255, .26) 0%, transparent 72%),
-    /* warm pool of light on the floor */
-    radial-gradient(ellipse 62% 30% at 50% 82%, rgba(255, 196, 128, .2) 0%, transparent 70%),
-    /* low vignette that seats the furniture */
-    radial-gradient(ellipse 118% 66% at 50% 108%, rgba(6, 8, 18, .58) 0%, transparent 72%),
-    /* soft edge vignette */
-    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 55%, rgba(10, 6, 16, .42) 100%),
-    /* shadow along the wall/floor junction */
-    linear-gradient(180deg, transparent 0 64.5%, rgba(8, 6, 14, .5) 67.4%, transparent 72%),
-    /* plank butt joints (bottom 33% only) */
-    repeating-linear-gradient(180deg, transparent 0 23px, rgba(16, 8, 12, .32) 23px 25px),
-    /* plank seams (bottom 33% only) */
-    repeating-linear-gradient(90deg, transparent 0 62px, rgba(18, 10, 14, .48) 62px 64px, rgba(255, 214, 160, .09) 64px 65.5px, transparent 65.5px 130px),
-    /* wood floor base */
-    linear-gradient(180deg, transparent 0 67%, #7a4a34 67%, #6a3d2f 77%, #4f2d2a 90%, #2c1a25 100%),
-    /* board-and-batten grooves running down the wall */
-    repeating-linear-gradient(90deg, transparent 0 42px, rgba(12, 7, 20, .24) 42px 46px),
-    /* batten highlight edges */
-    repeating-linear-gradient(90deg, transparent 0 2px, rgba(255, 226, 184, .09) 2px 3px, transparent 3px 46px),
-    /* wainscot: brass rail, painted panels, dark baseboard */
-    linear-gradient(180deg, transparent 0 52.5%, rgba(238, 200, 138, .92) 52.5% 53.3%, #3a2a4a 53.3%, #2e2140 62%, #251b36 66.6%, #171126 66.6% 67.2%, transparent 67.2%),
-    /* wallpaper sparkle dots */
-    radial-gradient(circle, rgba(255, 228, 184, .2) 0 1.5px, transparent 2.2px),
-    /* warm plum wallpaper base */
-    linear-gradient(180deg, #7b4353 0%, #69384c 26%, #55304a 47%, #4a2c48 52.5%, #44294a 100%);
-  background-size: auto, auto, auto, auto, auto, auto, 100% 33%, 100% 33%, auto, auto, auto, auto, 34px 34px, auto;
-  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 100%, 0 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  background:
+    radial-gradient(ellipse at 17% 58%, #f0a35a29, transparent 42%),
+    radial-gradient(ellipse at 80% 50%, #f6d38f1a, transparent 45%),
+    linear-gradient(#0b2224e6, #102b2c85 48%, #08191b),
+    url('./assets/warm-brick-wall.svg') center top / 26% auto repeat, #14322f;
   box-shadow:
     0 0 0 1px rgba(4, 10, 18, .7),
     0 24px 48px -18px rgba(2, 6, 14, .85),
@@ -527,58 +499,14 @@ room-decorator { display: contents; }
     inset 0 0 0 1px rgba(255, 240, 210, .14),
     inset 0 0 46px rgba(8, 6, 18, .42);
 }
-/* Arched window: night sky, moon, stars, muntins, snow on the sill */
-#room-decor-dialog .room-decor-canvas::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 57%;
-  top: 9%;
-  width: 21%;
-  height: 33%;
-  border: 3px solid #e2b87f;
-  border-radius: 999px 999px 10px 10px / 42% 42% 10px 10px;
-  pointer-events: none;
-  background-image:
-    linear-gradient(180deg, transparent 0 89%, rgba(238, 244, 255, .92) 89% 100%),
-    linear-gradient(90deg, transparent 0 calc(50% - 1.5px), rgba(226, 184, 127, .92) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-    linear-gradient(180deg, transparent 0 calc(46% - 1.5px), rgba(226, 184, 127, .92) calc(46% - 1.5px) calc(46% + 1.5px), transparent calc(46% + 1.5px)),
-    radial-gradient(circle at 68% 27%, rgba(255, 246, 208, .98) 0 6.5%, rgba(255, 240, 190, .46) 7% 12%, transparent 22%),
-    radial-gradient(circle at 22% 22%, #fff7dc 0 1.6%, transparent 3%),
-    radial-gradient(circle at 38% 58%, #d8ecff 0 1.3%, transparent 2.6%),
-    radial-gradient(circle at 82% 64%, #fff2cc 0 1.5%, transparent 3%),
-    radial-gradient(circle at 30% 78%, #cfe4ff 0 1.2%, transparent 2.4%),
-    linear-gradient(180deg, #0b1b3d 0%, #152c5c 42%, #2a4a7a 78%, #3c5f8c 100%);
-  box-shadow:
-    0 0 0 4px #5a3730,
-    0 0 0 5px rgba(255, 220, 168, .36),
-    0 0 26px rgba(150, 190, 255, .36),
-    0 10px 22px rgba(4, 6, 16, .55),
-    inset 0 0 14px rgba(4, 8, 24, .6);
-}
-/* Patterned rug with a warm glow, lying on the floor */
 #room-decor-dialog .room-decor-canvas::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 73%;
-  width: 46%;
-  height: 24%;
-  border-radius: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(255, 221, 160, .5) 0 16%, transparent 42%),
-    repeating-radial-gradient(ellipse at 50% 45%, transparent 0 9%, rgba(255, 222, 178, .22) 9% 11%, transparent 11% 20%),
-    linear-gradient(180deg, #9c4f55 0%, #7c3a4f 52%, #5b2c45 100%);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 223, 170, .26),
-    0 0 30px rgba(255, 180, 110, .26),
-    0 14px 26px -8px rgba(6, 8, 16, .55);
+  content: ''; position: absolute; inset: auto 0 0; height: var(--room-floor, 14%);
+  pointer-events: none; border-top: 1px solid #d8b07559;
+  background: radial-gradient(ellipse at 32% 0%, #ffb06636, transparent 52%),
+    repeating-linear-gradient(90deg, transparent 0 11%, #1c110c38 11% 11.3%),
+    linear-gradient(#7f4e37, #623a2b 42%, #42261e);
 }
-
-/* ---------- Items overlay, silhouettes, placed items ----------------------- */
+/* ---------- Original furnishings and catalog items ----------------------- */
 #room-decor-dialog .room-decor-items {
   position: absolute;
   inset: 0;
@@ -587,53 +515,21 @@ room-decorator { display: contents; }
   overflow: hidden;
   pointer-events: none;
 }
-/* The room hints disappear when real furniture is placed. */
-#room-decor-dialog .room-decor-items:not(:empty)::before,
-#room-decor-dialog .room-decor-items:not(:empty)::after,
-#room-decor-dialog .room-decor-canvas:has([data-item-id^="textiles-rug-"])::after { display: none; }
+#room-decor-dialog .room-original {
+  position: absolute; padding: 0; min-width: 0; min-height: 0; border: none;
+  border-radius: 6px; background: none; pointer-events: auto; cursor: grab;
+  touch-action: none; user-select: none; -webkit-touch-callout: none;
+}
+#room-decor-dialog .room-original img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+#room-decor-dialog .room-original:hover { outline: 1px dashed var(--rd-gold); }
+#room-decor-dialog .room-original:is(.is-selected,:focus-visible) { outline: 2px solid var(--rd-gold-strong); z-index: 40 !important; }
+#room-decor-dialog .room-original-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+#room-original-picker, #room-original-reset {
+  flex: 1 1 125px; width: 100%; min-width: 0; min-height: 44px; padding: 6px;
+  border: 1px solid var(--rd-line); border-radius: 10px; background: #192d36;
+  color: var(--rd-mint); font: inherit; font-size: .74rem; cursor: pointer;
+}
 #room-decor-dialog [data-item-id^="textiles-rug-"] svg { transform: scale(1.65, .62); }
-/* Sofa silhouette hint on the left */
-#room-decor-dialog .room-decor-items::before {
-  content: "";
-  position: absolute;
-  left: 3.5%;
-  bottom: 23%;
-  z-index: 0;
-  width: 29%;
-  height: 29%;
-  border-radius: 30px 30px 12px 12px;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent 0 48.9%, rgba(8, 16, 22, .5) 48.9% 49.7%, transparent 49.7% 50.3%, rgba(8, 16, 22, .5) 50.3% 51.1%, transparent 51.1%) 0 100% / 100% 52% no-repeat,
-    linear-gradient(90deg, transparent 0 49.4%, rgba(8, 16, 22, .42) 49.4% 50.6%, transparent 50.6%) 0 0 / 100% 46% no-repeat,
-    linear-gradient(90deg, transparent 0 46%, rgba(255, 226, 180, .14) 46% 48%, transparent 48% 52%, rgba(255, 226, 180, .14) 52% 54%, transparent 54%) 0 100% / 100% 7% no-repeat,
-    linear-gradient(90deg, #42717a 0 6.5%, #315a66 6.5% 8%, transparent 8% 92%, #315a66 92% 93.5%, #3a6570 93.5% 100%),
-    linear-gradient(180deg, #33606b 0 46%, #254552 46% 53%, #1c3846 53% 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 230, 190, .28),
-    inset 0 -12px 20px rgba(4, 10, 18, .45),
-    0 16px 24px -8px rgba(6, 8, 16, .6);
-  opacity: .94;
-}
-/* Wall shelf with books on the right */
-#room-decor-dialog .room-decor-items::after {
-  content: "";
-  position: absolute;
-  right: 4.5%;
-  top: 36%;
-  z-index: 0;
-  width: 14.5%;
-  height: 32%;
-  border-radius: 8px 8px 4px 4px;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent 0 10%, #d59a6b 10% 20%, transparent 20% 23%, #8fb7a4 23% 34%, transparent 34% 37%, #e0b57a 37% 48%, transparent 48% 51%, #b06a7c 51% 63%, transparent 63% 66%, #7aa6b0 66% 78%, transparent 78% 81%, #d59a6b 81% 91%, transparent 91%) 0 22% / 100% 36% no-repeat,
-    linear-gradient(90deg, transparent 0 9%, #c48c63 9% 19%, transparent 19% 23%, #93b8a6 23% 33%, transparent 33% 37%, #e6c188 37% 51%, transparent 51% 55%, #b57282 55% 67%, transparent 67% 71%, #6f9fa8 71% 85%, transparent 85%) 0 93% / 100% 24% no-repeat,
-    linear-gradient(180deg, #93603f 0 5%, #4c2c23 5% 9%, transparent 9% 50%, #93603f 50% 55%, #4c2c23 55% 59%, transparent 59% 95%, #93603f 95% 100%),
-    linear-gradient(180deg, #251724 0 100%);
-  box-shadow: inset 0 0 0 2px rgba(40, 22, 30, .6), 0 12px 22px rgba(6, 8, 16, .4);
-  opacity: .92;
-}
 #room-decor-dialog .room-decor-canvas:focus-visible {
   outline: 2px solid var(--rd-mint);
   outline-offset: 3px;
@@ -647,7 +543,7 @@ room-decorator { display: contents; }
   margin: 0;
   padding: 0;
   aspect-ratio: auto;
-  border: 2px solid transparent;
+  border: 0;
   border-radius: 12px;
   background: none;
   color: inherit;
@@ -664,7 +560,7 @@ room-decorator { display: contents; }
 #room-decor-dialog .room-decor-placed-item > svg {
   display: block;
   width: 100%;
-  width: min(100%, var(--prop-width));
+  width: min(100%, var(--prop-width), calc(var(--prop-width) * 1.6 / var(--room-aspect, 1.6)));
   margin: auto;
   height: auto;
   max-width: none;
@@ -679,6 +575,7 @@ room-decorator { display: contents; }
   border-color: var(--rd-mint);
 }
 #room-decor-dialog .room-decor-placed-item.is-selected {
+  z-index: 40 !important;
   border-color: var(--rd-gold-strong);
   box-shadow:
     0 0 0 1px rgba(18, 12, 22, .7),
@@ -1067,7 +964,7 @@ room-decorator { display: contents; }
 @media (min-width: 961px) and (min-height: 521px) {
   @supports (width: 1cqh) {
     #room-decor-dialog .room-decor-stage-wrap { container-type: size; }
-    #room-decor-dialog .room-decor-canvas { width: min(100%, calc((100cqh - 62px) * 1.6)); }
+    #room-decor-dialog .room-decor-canvas { width: min(100%, calc((100cqh - 62px) * var(--room-aspect, 1.6))); }
   }
 }
 
@@ -1269,7 +1166,7 @@ room-decorator { display: contents; }
     align-self: stretch;
     justify-content: center;
   }
-  #room-decor-dialog .room-decor-canvas { width: min(100%, calc(52dvh * 1.6)); }
+  #room-decor-dialog .room-decor-canvas { width: min(100%, calc(52dvh * var(--room-aspect, 1.6))); }
   #room-decor-dialog .room-decor-hint { display: none; }
   #room-decor-dialog .room-decor-panel {
     align-self: stretch;
@@ -1308,7 +1205,7 @@ room-decorator { display: contents; }
   #room-decor-dialog .room-decor-eyebrow { display: none; }
   #room-decor-dialog #room-decor-title { font-size: 1rem; }
   #room-decor-dialog .room-decor-footer { padding-block: 5px calc(5px + env(safe-area-inset-bottom, 0px)); }
-  #room-decor-dialog .room-decor-canvas { width: min(100%, max(208px, 68dvh)); }
+  #room-decor-dialog .room-decor-canvas { width: min(100%, max(208px, calc(57dvh * var(--room-aspect, 1.6)))); }
 }
 @media (min-width: 560px) and (max-width: 760px) and (max-height: 520px) {
   #room-decor-dialog .room-decor-presets,

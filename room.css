@@ -472,11 +472,11 @@ html:is([data-lite], [data-motion="reduce"]) #room .tree-rug { background-image:
 #room .tree-rug {
   position: absolute;
   z-index: 0;
-  left: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
   bottom: 0;
   width: min(90%, 600px);
   aspect-ratio: 3.4 / 1;
-  transform: translateX(-50%);
   background: url('./assets/room-rug.svg') center bottom / contain no-repeat;
   pointer-events: none;
   filter: drop-shadow(0 12px 18px #020c0e66);
@@ -754,14 +754,13 @@ html[data-motion="reduce"] #room .journey-stars button { transition: none; }
 }
 #room .room-footer:has(.room-replay-controls) .room-footer-dedication { display: none; }
 
-/* Props the visitor saves from the room decorator sit behind the controls. */
+/* A single stacking order and coordinate space for native and catalog art. */
+#room:not(.winter-view) :is(.room-nook, .tree-scene) { z-index: auto; }
+#room .tree-scene .tree-controls { z-index: 35; }
+#room.winter-view :is(.tree-viewport, .tree-rug) { translate: none !important; }
 #room .room-decor-live {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
+  display: contents;
   pointer-events: none;
-  opacity: .92;
 }
 #room .room-decor-live-item {
   position: absolute;

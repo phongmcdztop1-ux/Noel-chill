@@ -15,12 +15,7 @@ pub(super) fn key(handles: &TreeHandles) -> Callback<KeyboardEvent> {
         match e.key().as_str() {
             "ArrowLeft" => v.yaw -= 0.26,
             "ArrowRight" => v.yaw += 0.26,
-            "ArrowUp" => v.pitch = (v.pitch - 4.0).max(-14.0),
-            "ArrowDown" => v.pitch = (v.pitch + 4.0).min(14.0),
-            "Home" => {
-                v.yaw = 0.0;
-                v.pitch = 0.0;
-            }
+            "Home" => v.yaw = 0.0,
             " " if e.repeat() => {
                 e.prevent_default();
                 return;

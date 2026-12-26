@@ -1,16 +1,17 @@
 /* Noël — "Xưởng căn phòng": decorate the room with catalog props and keep the layout on this device. */
 import { ROOM_MODELS, ROOM_CATEGORIES } from './room-models.js';
 import { placeModel } from './room-placement.js';
+import { originalEdits, layoutOriginals, positionOriginal, styleOriginal } from './room-originals.js';
 import { downloadBlob, pngBlob } from './room-export.js';
 import {
   DraftHistory, MAX_ITEMS, SCALE_MIN, SCALE_MAX, clamp, normalizeRotation, cloneItems, sanitizeItems,
-  loadSavedItems, saveItems, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
+  loadRoom, saveItems, modelFor, applyPlacedStyle, filterModels, recentModelIds, createPreset,
 } from './room-decor-state.js';
 
 const STORAGE_OK_NOTE = 'Bố cục được lưu riêng trên trình duyệt này.';
 const STORAGE_BLOCKED_NOTE = 'Trình duyệt đang chặn lưu — bố cục chỉ giữ trong lần xem này.';
 const NO_SELECTION = 'Chưa chọn món nào';
-const CLEAR_STATUS = 'Đã xóa nháp. Đóng để bỏ thay đổi hoặc Lưu để áp dụng.';
+const CLEAR_STATUS = 'Đã xóa đồ thêm. Đồ có sẵn vẫn ở nguyên vị trí.';
 const SCALE_STEP = 0.12;
 const ROTATE_STEP = 15;
 const TOOLS = [
@@ -18,13 +19,14 @@ const TOOLS = [
   ['room-decor-rotate-left', '↺', 'Xoay trái'], ['room-decor-rotate-right', '↻', 'Xoay phải'],
   ['room-decor-flip', '⇋', 'Lật'], ['room-decor-layer', '⇅', 'Đổi lớp'],
   ['room-decor-duplicate', '⧉', 'Nhân bản'], ['room-decor-delete', '✕', 'Xóa món'],
-  ['room-decor-clear', '⌫', 'Xóa tất cả', true],
+  ['room-decor-clear', '⌫', 'Xóa đồ thêm', true],
 ];
 const SELECTION_TOOLS = TOOLS.filter(tool => !tool[3]).map(tool => tool[0]);
 const round1 = value => Math.round(value * 10) / 10;
 const round2 = value => Math.round(value * 100) / 100;
 const asElement = target => (target && typeof target.closest === 'function' ? target : null);
 const liveDecorators = new Set();
+const styleItem = (el, item) => item.selector ? styleOriginal(el, item) : applyPlacedStyle(el, item);
 const TEMPLATE = `
 <dialog id="room-decor-dialog" class="room-decor-dialog" aria-labelledby="room-decor-title">
   <div class="room-decor-shell">
@@ -32,7 +34,7 @@ const TEMPLATE = `
       <div class="room-decor-heading">
         <p class="room-decor-eyebrow">XƯỞNG CĂN PHÒNG</p>
         <h2 id="room-decor-title">Trang trí tổ ấm</h2>
-        <p class="room-decor-subtitle">Chọn món đồ yêu thích, kéo vào khung phòng rồi lưu lại để căn phòng mang dấu ấn riêng của bạn.</p>
+        <p class="room-decor-subtitle">Kéo cả đồ có sẵn trong phòng. Dùng “Đồ có sẵn” để chọn món bị che hoặc hiện lại món đã ẩn.</p>
       </div>
       <div class="room-decor-history" role="group" aria-label="Lịch sử chỉnh sửa">
         <button id="room-decor-undo" class="room-decor-tool" type="button" aria-label="Hoàn tác" aria-keyshortcuts="Control+Z Meta+Z" title="Hoàn tác (Ctrl/⌘ Z)" disabled><span aria-hidden="true">↶</span><span>Hoàn tác</span></button>
@@ -57,6 +59,9 @@ const TEMPLATE = `
         <p class="room-decor-hint">Kéo món đồ để sắp xếp · Mũi tên nhích 1% (Shift: 3%) · [ ] xoay · + − đổi cỡ · Delete để bỏ món.</p>
       </div>
       <aside class="room-decor-panel" aria-label="Bộ bày sẵn và công cụ">
+        <section class="room-decor-section"><label class="room-decor-section-title" for="room-original-picker">Đồ có sẵn và đồ thêm</label>
+          <div class="room-original-actions"><select id="room-original-picker"></select><button type="button" id="room-original-reset" title="Đặt lại đồ có sẵn, giữ đồ thêm">Về vị trí gốc</button></div>
+        </section>
         <section class="room-decor-section"><h3 class="room-decor-section-title">Bộ bày sẵn</h3>
           <div class="room-decor-presets" role="group" aria-label="Bộ bày sẵn"><button type="button" class="room-decor-preset" data-preset="cozy">Ấm cúng</button><button type="button" class="room-decor-preset" data-preset="festive">Lễ hội</button><button type="button" class="room-decor-preset" data-preset="minimal">Tối giản</button></div>
         </section>
@@ -76,6 +81,21 @@ const TEMPLATE = `
 
 class RoomDecorator extends HTMLElement {
   history = new DraftHistory();
+  originals = []; savedOriginals = []; homes = [];
+  stageObserver = new ResizeObserver(() => {
+    if (!this.liveEl?.isConnected) return;
+    const stage = this.liveEl.parentElement;
+    const layout = layoutOriginals(stage, this.savedOriginals);
+    if (this.editing && layout.length) {
+      this.cancelDrag();
+      this.measureRoom(stage, layout);
+      this.originals = this.rebase(this.originals);
+      for (const item of this.originals) {
+        const el = this.itemsEl.querySelector(`[data-uid="${item.uid}"]`);
+        if (el) styleOriginal(el, item);
+      }
+    }
+  });
   recent = []; showingRecent = false;
   saved = []; draft = []; selectedUid = null; built = false; category = 'all'; drag = null; ctrl = null;
   observer = null; liveEl = null; modelButtons = new Map(); byId = new Map(); tools = {}; chips = []; presetBtns = [];
@@ -85,7 +105,9 @@ class RoomDecorator extends HTMLElement {
   connectedCallback() {
     this.build();
     liveDecorators.add(this);
-    this.saved = loadSavedItems();
+    const room = loadRoom();
+    this.saved = room.items;
+    this.savedOriginals = originalEdits(room.originals);
     this.recent = recentModelIds(this.saved.map(item => item.id).reverse());
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
@@ -96,6 +118,7 @@ class RoomDecorator extends HTMLElement {
     this.observe();
   }
   disconnectedCallback() {
+    this.stageObserver.disconnect();
     this.editing = false;
     this.hideStorageWarning();
     this.exportJob?.abort();
@@ -122,6 +145,7 @@ class RoomDecorator extends HTMLElement {
     this.selectedNameEl = q('room-decor-selected-name'); this.statusEl = q('room-decor-status');
     this.placedEl = q('room-decor-placed'); this.storageNoteEl = q('room-decor-storage-note');
     this.warningEl = q('room-decor-warning');
+    this.picker = q('room-original-picker'); this.resetOriginals = q('room-original-reset');
     this.saveBtn = q('room-decor-save'); this.exportBtn = q('room-decor-export');
     this.undoBtn = q('room-decor-undo'); this.redoBtn = q('room-decor-redo');
     this.presetBtns = [...this.querySelectorAll('.room-decor-preset')];
@@ -166,6 +190,19 @@ class RoomDecorator extends HTMLElement {
     });
     on(this.closeBtn, 'click', () => this.closeDialog());
     on(this.saveBtn, 'click', () => this.saveDraft());
+    on(this.picker, 'change', () => {
+      if (this.drag) return;
+      const item = this.originals.find(o => o.uid === this.picker.value) || this.findItem(this.picker.value);
+      if (item?.hidden) {
+        this.history.record(this); item.hidden = false; this.renderItems();
+      }
+      this.select(item?.uid); this.focusCanvas();
+    });
+    on(this.resetOriginals, 'click', () => {
+      if (this.drag || !originalEdits(this.originals).length) return;
+      this.history.record(this); this.originals = cloneItems(this.homes);
+      this.selectedUid = null; this.renderAll(); this.setStatus('Đã khôi phục đồ có sẵn. Các món bạn thêm vẫn ở nguyên vị trí.');
+    });
     on(this.exportBtn, 'click', () => { void this.exportDraft(); });
     on(this.undoBtn, 'click', () => this.restoreEdit(false));
     on(this.redoBtn, 'click', () => this.restoreEdit(true));
@@ -243,6 +280,19 @@ class RoomDecorator extends HTMLElement {
     event.preventDefault();
     this.open();
   }
+  measureRoom(stage, layout) {
+    const floor = parseFloat(getComputedStyle(stage, '::after').height) / stage.clientHeight || .14;
+    const aspect = stage.clientWidth / stage.clientHeight;
+    this.room = { aspect, floor: 100 * (1 - floor) };
+    this.canvasEl.style.setProperty('--room-floor', `${100 * floor}%`);
+    this.canvasEl.style.setProperty('--room-aspect', aspect);
+    this.homes = layout.map((o, i) => ({ ...o, src: o.src || this.homes[i]?.src,
+      x: o.homex, y: o.homey, bounds: undefined, scale: 1, rotation: 0, layer: 'back', flip: false, hidden: false }));
+  }
+  rebase(originals) {
+    const edits = originalEdits(originals);
+    return this.homes.map(home => positionOriginal(home, edits.find(o => o.id === home.id)));
+  }
   open() {
     const dialog = this.dialog;
     if (!dialog || !this.isConnected || dialog.open) return;
@@ -250,6 +300,9 @@ class RoomDecorator extends HTMLElement {
     // Only parse the 220 SVG thumbnails if the visitor opens the editor.
     if (!this.modelButtons.size) this.buildCatalog();
     this.editing = true;
+    const stage = this.liveEl.parentElement;
+    this.originals = layoutOriginals(stage, this.savedOriginals, true);
+    this.measureRoom(stage, this.originals);
     this.history.clear();
     this.draft = cloneItems(this.saved);
     this.selectedUid = null; this.drag = null; this.category = 'all';
@@ -278,6 +331,7 @@ class RoomDecorator extends HTMLElement {
     this.exportJob?.abort();
     this.history.clear();
     this.drag = null; this.selectedUid = null; this.draft = cloneItems(this.saved);
+    this.originals = []; this.homes = [];
     this.searchEl.value = '';
     this.renderAll(); // stage mirrors the saved layout again as soon as the dialog closes
     const opener = document.getElementById('decor-room-open');
@@ -286,7 +340,8 @@ class RoomDecorator extends HTMLElement {
   saveDraft() {
     if (this.drag) { this.setStatus('Thả món đồ trước khi lưu nhé.'); return; }
     const applied = sanitizeItems(this.draft);
-    const stored = saveItems(applied);
+    this.savedOriginals = originalEdits(this.originals);
+    const stored = saveItems(applied, this.savedOriginals);
     this.saved = applied; this.selectedUid = null; this.drag = null;
     if (this.dialog) this.dialog.dataset.stored = stored ? '1' : '0';
     if (this.storageNoteEl) this.storageNoteEl.textContent = stored ? STORAGE_OK_NOTE : STORAGE_BLOCKED_NOTE;
@@ -318,7 +373,7 @@ class RoomDecorator extends HTMLElement {
     this.exportBtn.setAttribute('aria-busy', 'true');
     this.setStatus('Đang vẽ bưu thiếp PNG…');
     try {
-      const blob = await pngBlob(cloneItems(this.draft), job.signal);
+      const blob = await pngBlob(cloneItems(this.draft), job.signal, cloneItems(this.originals), this.room);
       if (job.signal.aborted || !this.dialog.open) return;
       downloadBlob(blob);
       this.setStatus('Đã tạo bưu thiếp PNG. Hãy kiểm tra mục tải xuống.');
@@ -344,7 +399,7 @@ class RoomDecorator extends HTMLElement {
     const state = redo ? this.history.redo(this) : this.history.undo(this);
     if (!state) return;
     const focused = document.activeElement;
-    this.draft = state.draft; this.selectedUid = state.selectedUid;
+    this.draft = state.draft; this.originals = this.rebase(state.originals); this.selectedUid = state.selectedUid;
     this.renderAll();
     if (!focused?.isConnected || focused.disabled) this.focusCanvas();
     this.setStatus(redo ? 'Đã làm lại.' : 'Đã hoàn tác.');
@@ -428,9 +483,12 @@ class RoomDecorator extends HTMLElement {
   /* ---------- Live layer (saved layout inside #room) ---------- */
 
   renderLive() {
+    this.stageObserver.disconnect();
     const host = document.getElementById('room-decor-live');
     this.liveEl = host || null;
     if (!host) return;
+    layoutOriginals(host.parentElement, this.savedOriginals);
+    this.stageObserver.observe(host.parentElement);
     const frag = document.createDocumentFragment();
     for (const item of this.saved) {
       const model = modelFor(item);
@@ -447,12 +505,25 @@ class RoomDecorator extends HTMLElement {
 
   /* ---------- Draft stage ---------- */
 
-  getSelected() { return this.draft.find(item => item.uid === this.selectedUid) || null; }
+  findItem(uid) { return this.draft.find(item => item.uid === uid) || this.originals.find(o => o.uid === uid && !o.hidden) || null; }
+  getSelected() { return this.findItem(this.selectedUid); }
   renderItems() {
     const wrap = this.itemsEl; if (!wrap) return;
     const frag = document.createDocumentFragment();
+    this.picker.replaceChildren(new Option('Chọn đồ trong phòng…', ''));
+    for (const item of this.originals) {
+      this.picker.add(new Option(item.hidden ? `Hiện lại: ${item.name}` : item.name, item.uid));
+      if (item.hidden) continue;
+      const btn = document.createElement('button'), img = new Image();
+      btn.type = 'button'; btn.className = 'room-original'; btn.dataset.uid = item.uid;
+      btn.setAttribute('aria-label', item.name); btn.setAttribute('aria-pressed', String(item.uid === this.selectedUid));
+      btn.classList.toggle('is-selected', item.uid === this.selectedUid);
+      img.alt = ''; img.draggable = false; if (item.src) img.src = item.src;
+      btn.append(img); styleOriginal(btn, item); frag.append(btn);
+    }
     this.draft.forEach((item, index) => {
       const model = modelFor(item); if (!model) return;
+      this.picker.add(new Option(`Món ${index + 1}: ${model.name}`, item.uid));
       const selected = item.uid === this.selectedUid;
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -468,7 +539,9 @@ class RoomDecorator extends HTMLElement {
   }
   renderAll() { this.renderItems(); this.syncMeta(); }
   syncMeta() {
-    const model = modelFor(this.getSelected());
+    const selected = this.getSelected();
+    const model = selected?.selector ? selected : modelFor(selected);
+    this.picker.value = selected?.uid || '';
     if (this.selectedNameEl) this.selectedNameEl.textContent = model ? model.name : NO_SELECTION;
     if (this.placedEl) this.placedEl.textContent = `${this.draft.length} món`;
     if (this.dialog) this.dialog.dataset.items = String(this.draft.length);
@@ -477,14 +550,14 @@ class RoomDecorator extends HTMLElement {
   updateToolbar() {
     const selected = this.getSelected();
     for (const [id, btn] of Object.entries(this.tools)) {
-      if (btn) btn.disabled = !selected || (id === 'room-decor-duplicate' && this.draft.length >= MAX_ITEMS);
+      if (btn) btn.disabled = !selected || selected.interactive || (id === 'room-decor-duplicate' && (selected.selector || this.draft.length >= MAX_ITEMS));
     }
     if (this.clearBtn) this.clearBtn.disabled = this.draft.length === 0;
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;
   }
   select(uid) {
-    const next = uid && this.draft.some(item => item.uid === uid) ? uid : null;
+    const next = this.findItem(uid)?.uid || null;
     if (next === this.selectedUid) return;
     this.selectedUid = next;
     if (this.itemsEl) for (const el of this.itemsEl.children) {
@@ -492,6 +565,8 @@ class RoomDecorator extends HTMLElement {
       el.classList.toggle('is-selected', on); el.setAttribute('aria-pressed', String(on));
     }
     this.syncMeta();
+    const item = this.getSelected();
+    this.setStatus(item?.interactive ? 'Có thể di chuyển. Giữ món này để bạn vẫn dùng được trong phòng.' : item?.selector ? 'Xóa để ẩn. Chọn lại trong Đồ có sẵn để hiện.' : '');
   }
   addModel(model, source = null) {
     if (!model || this.drag) return;
@@ -499,7 +574,7 @@ class RoomDecorator extends HTMLElement {
       this.setStatus(`Đã đủ ${MAX_ITEMS} món trong phòng. Xóa bớt một món trước khi thêm món mới nhé.`);
       return;
     }
-    const item = placeModel(model, this.draft, source);
+    const item = placeModel(model, this.draft, source, this.originals, this.room);
     if (!item) {
       this.setStatus('Chưa tìm được chỗ vừa khung. Thử thu nhỏ món đồ nhé.');
       return;
@@ -517,11 +592,13 @@ class RoomDecorator extends HTMLElement {
 
   changeSelected(key, value) {
     const item = this.getSelected();
-    if (!item || this.drag || item[key] === value) return;
+    if (!item || this.drag || (item.interactive && key !== 'x' && key !== 'y')) return;
+    if (item.interactive) value = this.bound(item, key, value);
+    if (item[key] === value) return;
     this.history.record(this);
     item[key] = value;
-    const btn = this.itemsEl?.querySelector('.room-decor-placed-item.is-selected');
-    if (btn) applyPlacedStyle(btn, item);
+    const btn = this.itemsEl?.querySelector('.is-selected');
+    if (btn) styleItem(btn, item);
     this.updateToolbar();
     this.setStatus('');
   }
@@ -546,6 +623,14 @@ class RoomDecorator extends HTMLElement {
     this.addModel(modelFor(item), item);
   }
   deleteSelected(focusCanvas = false) {
+    const item = this.getSelected();
+    if (item?.selector) {
+      if (item.interactive || this.drag) return;
+      this.history.record(this); item.hidden = true; this.selectedUid = null;
+      this.renderAll(); this.setStatus(`Đã ẩn ${item.name}. Chọn lại trong Đồ có sẵn để hiện.`);
+      if (focusCanvas) this.focusCanvas();
+      return;
+    }
     const index = this.draft.findIndex(item => item.uid === this.selectedUid);
     if (index < 0 || this.drag) return;
     this.history.record(this);
@@ -572,23 +657,32 @@ class RoomDecorator extends HTMLElement {
     if (!items.length || this.drag) return;
     this.history.record(this);
     this.drag = null; this.selectedUid = null;
-    this.draft = items;
+    this.draft = [];
+    for (const template of items) {
+      const item = placeModel(modelFor(template), this.draft, null, this.originals, this.room, template);
+      this.draft.push(item || template);
+    }
     this.renderAll();
     this.setStatus(`Đã bày ${this.draft.length} món theo bộ ${label} (chưa lưu).`);
   }
 
   /* ---------- Pointer interactions ---------- */
 
+  bound(item, axis, value) {
+    const margin = item.interactive ? (axis === 'x' ? item.w : item.h) / 2 : 0;
+    return clamp(round1(value), margin, 100 - margin);
+  }
+
   onCanvasPointerDown(event) {
-    if (this.drag || asElement(event.target)?.closest('.room-decor-placed-item')) return;
+    if (this.drag || asElement(event.target)?.closest('[data-uid]')) return;
     this.select(null); this.focusCanvas();
   }
   onItemPointerDown(event) {
     if (this.drag || (event.pointerType === 'touch' && !event.isPrimary)) return;
-    const btn = asElement(event.target)?.closest('.room-decor-placed-item');
+    const btn = asElement(event.target)?.closest('[data-uid]');
     if (!btn || !this.itemsEl || !this.itemsEl.contains(btn)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const item = this.draft.find(entry => entry.uid === btn.dataset.uid); if (!item) return;
+    const item = this.findItem(btn.dataset.uid); if (!item) return;
     this.select(item.uid);
     try { btn.focus({ preventScroll: true }); } catch { /* ignore */ }
     const rect = this.canvasEl.getBoundingClientRect();
@@ -604,13 +698,14 @@ class RoomDecorator extends HTMLElement {
     // Capture may be lost while the button is still down. Window listeners
     // continue the drag, but discard it if the release happened outside.
     if (event.pointerType === 'mouse' && !(event.buttons & 1)) { this.cancelDrag(event); return; }
-    const item = this.draft.find(entry => entry.uid === drag.uid);
+    const item = this.findItem(drag.uid);
     if (!item) { this.drag = null; return; }
     const dx = ((event.clientX - drag.startX) / drag.rect.width) * 100;
     const dy = ((event.clientY - drag.startY) / drag.rect.height) * 100;
     // Preview only. Commit a whole gesture as one edit on release.
-    drag.x = round1(clamp(drag.originX + dx, 0, 100)); drag.y = round1(clamp(drag.originY + dy, 0, 100));
-    applyPlacedStyle(drag.btn, { ...item, x: drag.x, y: drag.y });
+    drag.x = dx ? this.bound(item, 'x', drag.originX + dx) : drag.originX;
+    drag.y = dy ? this.bound(item, 'y', drag.originY + dy) : drag.originY;
+    styleItem(drag.btn, { ...item, x: drag.x, y: drag.y });
     event.preventDefault();
   }
   cancelDrag(event) {
@@ -618,7 +713,7 @@ class RoomDecorator extends HTMLElement {
     if (!drag || (event && drag.pointerId !== event.pointerId)) return;
     this.drag = null;
     const item = this.getSelected();
-    if (item) applyPlacedStyle(drag.btn, item);
+    if (item) styleItem(drag.btn, item);
     try { drag.btn.releasePointerCapture(drag.pointerId); } catch { /* already released */ }
   }
   onPointerUp(event) {
@@ -635,7 +730,7 @@ class RoomDecorator extends HTMLElement {
   }
   onItemsClick(event) {
     if (this.drag) return;
-    const btn = asElement(event.target)?.closest('.room-decor-placed-item');
+    const btn = asElement(event.target)?.closest('[data-uid]');
     if (btn && this.itemsEl?.contains(btn)) this.select(btn.dataset.uid);
   }
 

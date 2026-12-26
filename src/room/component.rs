@@ -105,7 +105,6 @@ pub fn Room(props: &RoomProps) -> Html {
             {art::svg_defs()}
             {art::sparkle_field(40, 7)}
             <div class="room-wall" aria-hidden="true"></div>
-            <div id="room-decor-live" class="room-decor-live" aria-hidden="true"></div>
             {scene::header(props, &callbacks)}
             {scene::heading(props)}
             <div class="room-content">

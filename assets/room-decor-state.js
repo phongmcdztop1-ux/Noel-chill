@@ -6,7 +6,7 @@ export const MAX_ITEMS = 60;
 export const SCALE_MIN = 0.35;
 export const SCALE_MAX = 2.4;
 export const EDITOR_WIDTH = 10.5;
-export const LIVE_WIDTH = 6.4;
+export const LIVE_WIDTH = EDITOR_WIDTH;
 
 let uidCounter = 0;
 export function newUid() {
@@ -39,14 +39,14 @@ export class DraftHistory {
   get canUndo() { return this.#past.length > 0; }
   get canRedo() { return this.#future.length > 0; }
   clear() { this.#past.length = this.#future.length = 0; }
-  record({ draft, selectedUid }) {
+  record({ draft, originals, selectedUid }) {
     this.#future.length = 0;
-    this.#past.push({ draft: cloneItems(draft), selectedUid });
+    this.#past.push({ draft: cloneItems(draft), originals: cloneItems(originals), selectedUid });
     if (this.#past.length > 50) this.#past.shift();
   }
-  #move(from, to, { draft, selectedUid }) {
+  #move(from, to, { draft, originals, selectedUid }) {
     if (!from.length) return null;
-    to.push({ draft: cloneItems(draft), selectedUid });
+    to.push({ draft: cloneItems(draft), originals: cloneItems(originals), selectedUid });
     return from.pop();
   }
   undo(state) { return this.#move(this.#past, this.#future, state); }
@@ -67,7 +67,7 @@ export function sanitizeItems(raw, { keepUids = true } = {}) {
     const scale = Number(candidate.scale);
     let uid = keepUids && typeof candidate.uid === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(candidate.uid)
       ? candidate.uid : newUid();
-    while (seen.has(uid)) uid = newUid();
+    while (seen.has(uid) || uid.startsWith('base-')) uid = newUid();
     seen.add(uid);
     out.push({
       uid,
@@ -84,21 +84,21 @@ export function sanitizeItems(raw, { keepUids = true } = {}) {
   return out;
 }
 
-export function loadSavedItems() {
+export function loadRoom() {
   try {
-    const raw = localStorage.getItem(ROOM_DECOR_KEY);
-    if (!raw) return [];
-    return sanitizeItems(JSON.parse(raw));
+    const raw = JSON.parse(localStorage.getItem(ROOM_DECOR_KEY));
+    return { items: sanitizeItems(raw), originals: Array.isArray(raw?.originals) ? raw.originals : [] };
   } catch {
-    return [];
+    return { items: [], originals: [] };
   }
 }
+export function loadSavedItems() { return loadRoom().items; }
 
 /** Saves only valid items and reports whether localStorage accepted the write. */
-export function saveItems(items) {
+export function saveItems(items, originals = []) {
   const clean = sanitizeItems(items);
   try {
-    localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify({ version: 1, items: clean }));
+    localStorage.setItem(ROOM_DECOR_KEY, JSON.stringify({ version: 1, items: clean, originals }));
     return true;
   } catch {
     return false;
@@ -130,6 +130,7 @@ export function applyPlacedStyle(el, item, { live = false } = {}) {
   el.style.left = `${clamp(item.x, 0, 100)}%`;
   el.style.top = `${clamp(item.y, 0, 100)}%`;
   el.style.width = `${width}%`;
+  el.style.maxWidth = `${width * 1.6}cqh`;
   el.style.zIndex = String(item.layer === 'front' ? 30 : 10);
   if (!live) el.style.setProperty('--prop-width', `${width}cqw`);
   el.style.transform = `translate(-50%, -50%) rotate(${normalizeRotation(item.rotation)}deg) scaleX(${item.flip ? -1 : 1})`;
@@ -154,8 +155,8 @@ export function filterModels({ category = 'all', query = '', recent = [] } = {})
   });
 }
 
-// Centres in the 16:10 room. The window occupies x=57–78, y=9–42;
-// the floor starts at 67%. Paint rugs first and tabletop objects last.
+// Preferred centres in the original 16:10 templates. The editor adjusts
+// them to the actual room. Paint rugs first and tabletop objects last.
 const layouts = {
   cozy: [
     ['textiles-rug-persian-burgundy', 48, 79, 2.4],

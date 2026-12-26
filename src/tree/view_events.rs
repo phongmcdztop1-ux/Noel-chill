@@ -21,7 +21,6 @@ pub(super) fn reset_view(handles: &TreeHandles) -> Callback<MouseEvent> {
     Callback::from(move |_: MouseEvent| {
         let mut v = ctx.view.borrow_mut();
         v.yaw = 0.0;
-        v.pitch = 0.0;
         v.dirty = true;
     })
 }

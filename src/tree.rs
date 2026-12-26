@@ -57,16 +57,11 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
         studio: props.studio,
         stage: props.stage,
     });
-    let scope = if props.studio {
-        pointer::PointerScope::Studio
-    } else {
-        pointer::PointerScope::Room
-    };
     let pointer::PointerHandlers {
         down,
         movement,
         up: [pointer_up, pointer_cancel, pointer_lost],
-    } = pointer::handlers(&handles, scope);
+    } = pointer::handlers(&handles);
     let key = keyboard::key(&handles);
     let hover = view_events::hover(&handles);
     let leave = view_events::leave(&handles);
@@ -100,8 +95,8 @@ pub fn MagicTree(props: &MagicTreeProps) -> Html {
             {gifts::gifts_section(props)}
         </div>
         <div class={classes!("tree-controls", props.studio.then_some("decor-view-controls"))}>
-            <p id={help_id}>{if props.studio {"Kéo để xoay & nghiêng cây"} else {"Kéo ngang để xoay · chạm quà để mở"}}
-                <span class="sr-only">{". Phím mũi tên xoay và nghiêng, Home đặt lại, Space dừng hoặc tiếp tục. Giảm chuyển động dừng tự xoay và nhấp nháy."}</span></p>
+            <p id={help_id}>{if props.studio {"Kéo ngang để xoay cây"} else {"Kéo ngang để xoay · chạm quà để mở"}}
+                <span class="sr-only">{". Dùng mũi tên trái, phải để xoay, Home đặt lại, Space dừng hoặc tiếp tục. Giảm chuyển động dừng tự xoay và nhấp nháy."}</span></p>
             <button class="pill-button tree-rotation-toggle" type="button" aria-label={if *paused {"Tiếp tục xoay cây"} else {"Dừng xoay cây"}} aria-pressed={paused.to_string()} onclick={toggle}>{if *paused{"▷ Xoay tiếp"}else{"Ⅱ Dừng xoay"}}</button>
             if props.studio { <button class="decor-reset-view" type="button" onclick={reset_view} aria-label="Đưa cây về góc nhìn ban đầu" title="Góc nhìn ban đầu">{"↺"}</button> }
         </div>

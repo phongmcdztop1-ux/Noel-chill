@@ -1,11 +1,22 @@
-/* Private PNG export for the room draft. It uses only inline SVG catalog art. */
+/* Private PNG export: inline catalog art and local snapshots of the room. */
 import { clamp, EDITOR_WIDTH, modelFor, normalizeRotation, SCALE_MIN, SCALE_MAX } from './room-decor-state.js';
 
 const WIDTH = 1600;
 const HEIGHT = 1000;
 const NS = 'http://www.w3.org/2000/svg';
 
-function background(hasRug) {
+function background(hasRug, originalRoom, floor) {
+  if (originalRoom) {
+    const y = Math.round(HEIGHT * floor / 100);
+    return `<defs>
+      <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#0b2224"/><stop offset=".55" stop-color="#1c3835"/><stop offset="1" stop-color="#091c1e"/></linearGradient>
+      <pattern id="brick" width="152" height="60" patternUnits="userSpaceOnUse"><path d="M0 0h152M0 30h152M76 0v30M0 30v30" stroke="#08171a" stroke-width="3" opacity=".32"/></pattern>
+      <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#7f4e37"/><stop offset="1" stop-color="#42261e"/></linearGradient>
+      <radialGradient id="glow"><stop stop-color="#ffb066" stop-opacity=".22"/><stop offset="1" stop-color="#ffb066" stop-opacity="0"/></radialGradient>
+    </defs><rect width="1600" height="1000" fill="url(#wall)"/><rect width="1600" height="${y}" fill="url(#brick)"/>
+    <rect y="${y}" width="1600" height="${HEIGHT-y}" fill="url(#wood)"/><path d="M0 ${y}h1600" stroke="#d8b075" stroke-opacity=".45" stroke-width="3"/>
+    <ellipse cx="310" cy="610" rx="680" ry="540" fill="url(#glow)"/><ellipse cx="1230" cy="720" rx="520" ry="380" fill="url(#glow)"/>`;
+  }
   return `<defs>
     <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#7b4353"/><stop offset=".53" stop-color="#4a2c48"/><stop offset="1" stop-color="#2e2140"/></linearGradient>
     <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#7a4a34"/><stop offset=".45" stop-color="#6a3d2f"/><stop offset="1" stop-color="#2c1a25"/></linearGradient>
@@ -50,31 +61,50 @@ function background(hasRug) {
   </g>`}`;
 }
 
-export function roomSvg(items) {
+export function roomSvg(items, snapshots = [], { floor = 86 } = {}) {
   // Stable sort preserves the editor's DOM order within each layer. Use only
   // the catalog's known IDs and SVG markup, never markup from a saved layout.
   const valid = (Array.isArray(items) ? items : []).map(item => ({ item, model: modelFor(item) })).filter(entry => entry.model);
-  valid.sort((a, b) => Number(a.item.layer === 'front') - Number(b.item.layer === 'front'));
-  const shapes = valid.map(({ item, model }) => {
+  const depth = ({ item, model }) => model ? (item.layer === 'front' ? 30 : 10) : (item.layer === 'front' ? 31 : item.depth);
+  valid.push(...snapshots);
+  valid.sort((a, b) => depth(a) - depth(b));
+  const shapes = valid.map(({ item, model, png }) => {
     const width = EDITOR_WIDTH * clamp(item.scale, SCALE_MIN, SCALE_MAX) * WIDTH / 100;
     const x = clamp(item.x, 0, 100) * WIDTH / 100, y = clamp(item.y, 0, 100) * HEIGHT / 100;
-    const rug = model.id.startsWith('textiles-rug-') ? ' scale(1.65 .62)' : '';
+    const rug = model?.id.startsWith('textiles-rug-') ? ' scale(1.65 .62)' : '';
     const transform = `translate(${x} ${y}) rotate(${normalizeRotation(item.rotation)}) scale(${item.flip ? -1 : 1} 1)${rug}`;
+    if (!model) {
+      const w = item.w * item.scale * WIDTH / 100, h = item.h * item.scale * HEIGHT / 100;
+      return `<g transform="${transform}"><image x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" href="${png}"/></g>`;
+    }
     const inner = model.svg.replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '');
     return `<g data-item-id="${model.id}" transform="${transform}"><svg x="${-width / 2}" y="${-width / 2}" width="${width}" height="${width}" viewBox="0 0 160 160">${inner}</svg></g>`;
   }).join('');
-  const hasRug = valid.some(({ model }) => model.id.startsWith('textiles-rug-'));
-  return `<svg xmlns="${NS}" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${background(hasRug)}${shapes}</svg>`;
+  const hasRug = valid.some(({ model }) => model?.id.startsWith('textiles-rug-'));
+  return `<svg xmlns="${NS}" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${background(hasRug, snapshots.length, floor)}${shapes}</svg>`;
 }
 
-export async function pngBlob(items, signal) {
+async function snapshot(item) {
+  const img = new Image(); img.src = item.src;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(item.w * item.scale * WIDTH / 100);
+  canvas.height = Math.ceil(item.h * item.scale * HEIGHT / 100);
+  const ratio = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+  const w = img.naturalWidth * ratio, h = img.naturalHeight * ratio;
+  canvas.getContext('2d').drawImage(img, (canvas.width-w)/2, (canvas.height-h)/2, w, h);
+  return { item, png: canvas.toDataURL() };
+}
+
+export async function pngBlob(items, signal, originals = [], room) {
+  const snapshots = await Promise.all(originals.filter(o => !o.hidden && o.src).map(snapshot));
   if (signal?.aborted) throw new Error('Đã dừng xuất ảnh');
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = HEIGHT;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Không tạo được bề mặt ảnh');
   const image = new Image();
-  const url = URL.createObjectURL(new Blob([roomSvg(items)], { type: 'image/svg+xml;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([roomSvg(items, snapshots, room)], { type: 'image/svg+xml;charset=utf-8' }));
   let timer, cancel;
   const stopped = new Promise((_, reject) => {
     cancel = () => reject(new Error('Đã dừng xuất ảnh'));

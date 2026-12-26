@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { ROOM_MODELS, getModel } from '../assets/room-models.js';
-import { createPreset, EDITOR_WIDTH, MAX_ITEMS, sanitizeItems } from '../assets/room-decor-state.js';
+import { createPreset, EDITOR_WIDTH, MAX_ITEMS, sanitizeItems, modelFor } from '../assets/room-decor-state.js';
 import { placeModel } from '../assets/room-placement.js';
 
 // Transform all four SVG corners independently of the placement cost function.
@@ -72,6 +72,28 @@ assert.ok(add('decor-mug-pair', [{ ...moved, rotation: 45 }]).y > moved.y);
 const nested = { ...table, id: 'furniture-coffee-table-nesting', flip: true };
 assert.ok(add('decor-mug-pair', [nested]).x > nested.x);
 console.log('PASS table, cushion, occupied or tilted surfaces, moved and mirrored tables');
+
+for (const aspect of [.91, 1.1, 1.6, 1.86, 2.4, 2.75]) {
+  const room = { aspect, floor: 88 };
+  const originals = [
+    { id:'window', x:35, y:45, w:19, h:31 },
+    { id:'tree', x:79, y:60, w:40, h:80, interactive:true },
+    { id:'door', x:8, y:65, w:14, h:46, interactive:true },
+    { id:'tiny', x:34, y:82, w:9, h:12, interactive:true },
+  ].map(o => ({ ...o, selector:'.'+o.id, scale:1, rotation:0 }));
+  for (const key of ['cozy','festive','minimal']) {
+    const draft=[];
+    for(const t of createPreset(key)) {
+      const item=placeModel(modelFor(t), draft, null, originals, room, t);
+      assert.ok(item && item.x>0 && item.x<100 && item.y>0 && item.y<100);
+      assert.ok(item.x<59 || item.y<20 || item.id.startsWith('textiles-rug-'),`${key} ${aspect} ${item.id} hides the tree`);
+      draft.push(item);
+    }
+    assert.equal(draft.at(-1).x,draft.at(-2).x);
+    assert.ok(draft.at(-1).y<draft.at(-2).y);
+  }
+}
+console.log('PASS preset tables and tree clearance at six room aspect ratios');
 
 for (const name of ['cozy', 'festive', 'minimal']) {
   const draft = createPreset(name);

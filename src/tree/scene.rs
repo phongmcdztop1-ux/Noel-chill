@@ -93,10 +93,10 @@ pub(super) fn mount(
         }
         v.dirty = false;
         if let Some(scene) = frame_ctx.renderer.borrow().as_ref() {
-            scene.view(v.yaw, v.pitch.to_radians());
+            scene.view(v.yaw, 0.0);
         }
         let _ = root.set_attribute("data-yaw", &v.yaw.to_string());
-        let _ = root.set_attribute("data-pitch", &v.pitch.to_string());
+        let _ = root.set_attribute("data-pitch", "0");
     });
     move || {
         drop(interval);

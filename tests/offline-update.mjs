@@ -59,6 +59,7 @@ function fire(type) {
   return work;
 }
 for ([broken, failure] of [
+  ['assets/room-originals.js','503'],
   ['assets/room-export.js','503'], ['assets/room-placement.js','network'], ['assets/models-decor.js','quota'],
   ['assets/room-decor-state.js','html'], ['assets/pwa.js','503'], ['assets/audio/khe-uoc.mp3','network'],
   ['assets/audio/khe-uoc.lrc','html'], [css,'503'], [wasm,'network'], [dependency,'quota'], ['', '503'],

@@ -66,8 +66,10 @@ try {
     // Verify material opacity separately below with antialiasing disabled.
     ok(`Species ${type} draws solid foliage and detailed needles with a working depth buffer`,data.depth&&data.depthTest&&data.error===0&&data.meanAlpha>.90&&data.stats.needles>8000&&data.stats.triangles>40000);
     ok(`Species ${type} keeps a continuous Christmas tree silhouette without any lights`,data.painted>10000&&data.colors>150&&data.spans[2].width>data.spans[0].width*1.25&&data.spans[1].coverage>.85);
-    const side=await render(type,{yaw:Math.PI/2,pitch:.15});
-    ok(`Species ${type} keeps its foliage volume after a quarter turn and tilt`,side.signature!==data.signature&&side.painted>data.painted*.6&&side.meanAlpha>.65&&side.error===0);
+    const side=await render(type,{yaw:Math.PI/2});
+    ok(`Species ${type} keeps its foliage volume after a horizontal quarter turn`,side.signature!==data.signature&&side.painted>data.painted*.6&&side.meanAlpha>.65&&side.error===0);
+    const locked=await render(type,{yaw:Math.PI/2,pitch:.15});
+    ok(`Species ${type} ignores a legacy vertical tilt request`,locked.signature===side.signature&&locked.painted===side.painted);
     const mobile=await render(type,{width:176,height:240});
     const {png:mobilePNG,...mobileData}=mobile;report.mobile.push({type,...mobileData});
     writeFileSync(resolve(out,`needles-${type}-phone.png`),Buffer.from(mobilePNG,'base64'));

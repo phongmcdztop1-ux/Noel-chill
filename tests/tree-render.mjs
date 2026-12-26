@@ -103,9 +103,9 @@ try {
   ok('WebGL unavailable still renders foliage, topper and vessel with Canvas2D',fallback.backend==='canvas'&&fallback.painted>2000&&fallback.top>20&&fallback.bottom>20);
   await api.shot(resolve(out,'fallback-studio.png'));
   const r=await api.center('#decor-tree-focus');await api.mouse('mouseMoved',r.x,r.y);await api.mouse('mousePressed',r.x,r.y,{button:'left',clickCount:1});await api.mouse('mouseMoved',r.x+70,r.y-25,{buttons:1});await api.mouse('mouseReleased',r.x+70,r.y-25,{button:'left',clickCount:1});
-  await api.until('Math.abs(+document.getElementById("decor-tree-focus").dataset.yaw)>.2&&Math.abs(+document.getElementById("decor-tree-focus").dataset.pitch)>0');
+  await api.until('Math.abs(+document.getElementById("decor-tree-focus").dataset.yaw)>.2&&+document.getElementById("decor-tree-focus").dataset.pitch===0');
   report.fallbackRotation=await api.eval('({yaw:+document.getElementById("decor-tree-focus").dataset.yaw,pitch:+document.getElementById("decor-tree-focus").dataset.pitch})');
-  ok('Canvas fallback retains manual 3D rotation and tilt',true);
+  ok('Canvas fallback retains horizontal rotation with pitch locked',report.fallbackRotation.pitch===0);
   await api.eval('window.originalCreateURL=URL.createObjectURL;URL.createObjectURL=()=>{throw new Error("unavailable")}');
   await api.click('#decor-save-image');await api.until('document.querySelector(".decor-save-status").textContent.includes("Chưa tải được")');
   ok('An image export failure keeps the studio usable and permits retry',await api.eval('!document.getElementById("decor-save-image").disabled&&!document.getElementById("decor-next").disabled'));

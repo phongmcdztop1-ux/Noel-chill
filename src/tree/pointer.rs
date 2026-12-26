@@ -8,14 +8,8 @@ pub(super) struct PointerHandlers {
     pub up: [Callback<PointerEvent>; 3],
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum PointerScope {
-    Studio,
-    Room,
-}
-
-pub(super) fn handlers(handles: &TreeHandles, scope: PointerScope) -> PointerHandlers {
-    let movement = movement_callback(handles, scope);
+pub(super) fn handlers(handles: &TreeHandles) -> PointerHandlers {
+    let movement = movement_callback(handles);
     let up = up_callback(handles, &movement);
     PointerHandlers {
         down: down_callback(handles),
@@ -42,11 +36,10 @@ fn down_callback(handles: &TreeHandles) -> Callback<PointerEvent> {
         let mut v = ctx.view.borrow_mut();
         v.pointer = Some(e.pointer_id());
         v.x = e.client_x() as f64;
-        v.y = e.client_y() as f64;
     })
 }
 
-fn movement_callback(handles: &TreeHandles, scope: PointerScope) -> Callback<PointerEvent> {
+fn movement_callback(handles: &TreeHandles) -> Callback<PointerEvent> {
     let ctx = handles.clone();
     Callback::from(move |e: PointerEvent| {
         let mut v = ctx.view.borrow_mut();
@@ -64,13 +57,8 @@ fn movement_callback(handles: &TreeHandles, scope: PointerScope) -> Callback<Poi
             .unwrap_or(440.0)
             .max(1.0);
         let x = e.client_x() as f64;
-        let y = e.client_y() as f64;
         v.yaw += (x - v.x) / width * 4.2;
-        if e.pointer_type() != "touch" || scope == PointerScope::Studio {
-            v.pitch = (v.pitch - (y - v.y) / width * 45.0).clamp(-14.0, 14.0);
-        }
         v.x = x;
-        v.y = y;
         v.dirty = true;
     })
 }

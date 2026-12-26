@@ -9,7 +9,7 @@ Tài liệu này mô tả lớp hiệu ứng và danh mục đồ trang trí c�
 | Tệp | Vai trò |
 | --- | --- |
 | `src/tree_scene.js` | Dựng cây (WebGL/Canvas2D), danh mục `TREE_ORNAMENTS` / `TREE_ORNAMENT_PACKS`, lớp `.tree-fx` (cực quang, sao, tàu, quà quanh gốc) và `createGiftPhysics` cho quà 3D |
-| `tree-fx.css` | Giao diện/lớp phủ FX, hoạt ảnh cực quang–tàu–quà trang trí, quà 3D CSS, reduced-motion, `[data-lite]`, contrast/forced-colors |
+| `tree-fx.css` | Xếp lớp các canvas tàu và đường ray, tạo cực quang, quà trang trí và quà 3D CSS; điều chỉnh chuyển động và tương phản |
 | `src/tree_design.rs` | Lưu `tree-v2` (và đọc `tree-v1`), 12 bộ trang trí `ORNAMENTS`, `ornament_count` 12–60, kiểm tra giới hạn |
 | `src/decor/panels.rs`, `src/decor/controls.rs` | Bước “Treo đồ trang trí”: chọn bộ và slider số món (luôn hiện với mọi bộ) |
 | `src/tree/gifts.rs` | Markup 6 nút quà `#tree-gift-0..5` (44 px) và phần tranh quà 3D `#tree-gift-art-N` |
@@ -52,7 +52,8 @@ Xuất từ `src/tree_scene.js` (cùng các tên mà `assets/tree-bridge.js` d�
 - `TREE_ORNAMENTS`, `TREE_ORNAMENT_PACKS`, `TREE_SPECIES_COUNT`.
 - `createTreeScene(canvas, roomGifts = false)` → scene `{ update, view, save, destroy, … }`.
 - `updateTreeScene(scene, design, stage)`, `viewTreeScene(scene, yaw, pitch)`,
-  `destroyTreeScene(scene)`, `saveTreeScene(scene)`.
+  `destroyTreeScene(scene)`, `saveTreeScene(scene)`. Tham số `pitch` được giữ
+  để tương thích với cầu nối. Góc nghiêng dọc luôn bằng 0.
 - `installBotanical(build, project)` — Rust truyền hàm dựng hình thực vật sang.
 
 Trên `window` sau khi scene được tạo:
@@ -62,7 +63,8 @@ Trên `window` sau khi scene được tạo:
   và biến CSS `--aurora-a..d` trên cả hai lớp lẫn host (`.tree-scene` /
   `.decor-preview`); `.tree-gifts` nhận `data-fx="on"` khi quà 3D hoạt động.
 
-`createTreeFx` và `createGiftPhysics` là hàm nội bộ (không export).
+`createRailway(back, front)` được xuất riêng để kiểm thử tiếp xúc bánh và ray.
+`createTreeFx` và `createGiftPhysics` là hàm nội bộ.
 
 ## 4. Kiến trúc lớp hiệu ứng (`.tree-fx`)
 
@@ -70,11 +72,12 @@ Trên `window` sau khi scene được tạo:
 rồi chèn hai lớp `aria-hidden="true"`, `pointer-events: none`, không có
 phần tử tương tác/focus:
 
-- `.tree-fx-back` — **trước canvas** trong DOM: khối `.tree-aurora` gồm
+- `.tree-fx-back` — **sau cây** (`z-index: 0`): khối `.tree-aurora` gồm
   `halo`, **4 dải** `ribbon` (`1..4`), **2 sóng** `wave` (`1..2`), `ground`
   (quầng sáng dưới gốc) và `.tree-stardust` gồm **14 ngôi sao** lấp lánh; kèm
-  bản sao tàu `.tree-train-back`.
-- `.tree-fx-front` — **sau canvas**: bản sao tàu `.tree-train-front` và
+  đường ray `.tree-track` và các toa ở xa `.tree-train-back`. Mặt nạ elip mờ dần
+  tới trong suốt ở 98% bán kính, áp dụng sau khi làm mờ các dải sáng.
+- `.tree-fx-front` — **trước cây** (`z-index: 2`): các toa ở gần `.tree-train-front` và
   `<svg class="tree-deco-gifts">` gồm **6 món quà trang trí** (túi quà, hộp
   xanh, kẹo gậy, hộp tím, hộp vàng, trống) cùng 3 tia lấp lánh.
 
@@ -85,14 +88,12 @@ ngang, kể cả khi người dùng phóng chữ 200% (đã kiểm bằng CDP). 
 `theme` (các theme đặc biệt 1/3/4/7) hoặc từ `lights` (7 bảng màu), truyền qua
 `fx.palette(design)`.
 
-**Tàu đồ chơi 2 lớp:** một SVG tàu hỏa (đầu máy + 3 toa + 3 cụm khói) đặt trên
-quỹ đạo elip 18 s (`tree-train-orbit` quay thuận, `tree-train-turn` quay ngược
-để tàu luôn hướng theo quỹ đạo, `tree-train-bob` nhấp nhô, khói `tree-smoke`).
-Bản `-back` bị cắt phần dưới (`clip-path: inset(0 0 10.4% 0)`) nên chỉ hiện ở
-nửa xa sau canvas; bản `-front` bị cắt phần trên nên chỉ hiện ở nửa gần — tạo
-chiều sâu mà vẫn chạy vòng liền mạch quanh gốc. Tàu và quà trang trí chỉ là
-trang trí, không đè lên 6 nút quà thật (`z-index` lớp sau canvas, không nhận
-sự kiện chuột).
+**Tàu đồ chơi:** `createRailway` chiếu tọa độ 3D lên Canvas2D. Hai ray đồng tâm
+và 104 thanh tà vẹt được vẽ một lần. Đầu máy, toa khách, toa quà quay theo
+tiếp tuyến ở từng vị trí. Tâm bánh cao hơn mặt ray đúng một bán kính, góc quay
+bánh tính theo quãng đường. Mỗi toa được vẽ một lần ở lớp gần hoặc xa tùy độ
+sâu. Tàu dùng chung vòng vẽ với cây. Trong phòng và xưởng, chỉ kéo ngang hoặc
+nhấn ←/→ để xoay cây. Phím ↑/↓ vẫn dành cho trình duyệt.
 
 ## 5. Quà treo 3D vật lý
 
@@ -120,18 +121,17 @@ sự kiện chuột).
 
 ## 6. Giảm chuyển động, máy yếu & tương phản
 
-- `html[data-motion="reduce"]`: tắt animation của cực quang, sao, tàu, quà
-  trang trí và quà 3D (`tree-fx.css`); JS `createGiftPhysics` kiểm
-  `reduced.matches` nên quà đứng yên (nắp mở ở trạng thái tĩnh 62° nếu đã mở).
+- `html[data-motion="reduce"]`: CSS dừng cực quang, sao và quà trang trí.
+  JS dừng tàu, khói và chuyển động của quà 3D (nắp đứng ở 62° nếu đã mở).
 - `@media (prefers-reduced-motion: reduce)`: khối tương đương chỉ áp dụng khi
   `html` không có `data-motion="full"` (mặc định của app là `full`/`reduce`
   theo lựa chọn người dùng).
 - `[data-lite]`: dừng animation của ribbon/halo/ground/wave, sao, khói, quà
-  trang trí và tàu; tàu đứng ở góc cố định (38°), cực quang tăng blur nhẹ để
+  trang trí và tàu; tàu dừng tại vị trí hiện tại, cực quang tăng blur nhẹ để
   bù việc bỏ animation; `createTreeScene` cũng giảm chi tiết hình học còn 55%.
-- `prefers-contrast: more` tăng viền/độ tương phản quà, tàu, quà trang trí;
-  `forced-colors: active` ẩn cực quang/sao/tia lấp lánh/khói và vẽ quà, tàu
-  bằng màu hệ thống (`Canvas`, `CanvasText`).
+- `prefers-contrast: more` tăng tương phản quà, tàu và hạ độ đậm của cực quang
+  từ 0,52 xuống 0,28. `forced-colors: active` ẩn cực quang, sao và tia lấp lánh,
+  dùng màu hệ thống cho quà treo và giữ màu vẽ trên canvas tàu.
 - Scene tạm dừng vẽ khi `document.hidden`, khi canvas ra khỏi khung nhìn
   (chỉ frame xoay bị bỏ) hoặc khi bị modal che; mọi observer/listener được gỡ
   trong `destroy()`.
@@ -141,6 +141,10 @@ sự kiện chuột).
 Lead chạy tuần tự sau khi build (xem `README.md`); tài liệu này không ghi
 kết quả thay cho báo cáo kiểm thử.
 
+- `tests/railway.mjs`: đo khoảng cách từ điểm tiếp xúc của 14 bánh đến hai
+  nét ray đã chiếu lên hình, lấy mẫu mỗi 100 ms suốt một vòng chạy.
+- `tests/room-originals.mjs`: đo độ sáng ở bốn mép cực quang và kiểm tra
+  việc di chuyển cây cùng các món đồ trong phòng, kể cả sau khi mất mạng.
 - `tests/tree-ornaments.mjs`: phần Node thuần kiểm 12 bộ, 200 mẫu, 29 kiểu,
   id/tên không trùng, phân bố bộ và bộ chỉ số 11 trộn đủ; phần CDP kiểm
   `window.__treeCatalog`, 12 radio + icon trong xưởng, slider luôn hiện, 12 bộ

@@ -15,6 +15,7 @@ pub(super) fn room_art(
     html! {
         <div class="room-art">
             <div class="room-scenery">
+                <div id="room-decor-live" class="room-decor-live" aria-hidden="true"></div>
                 <div class="room-nook">
                     <div class="room-garland" aria-hidden="true"></div>
                     <button id="open-outdoor" class="room-door" type="button" onclick={callbacks.outside.clone()} aria-label="Mở cửa ra ngoài ngắm bầu trời tuyết và chơi trong sân">

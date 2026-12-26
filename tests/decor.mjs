@@ -85,7 +85,7 @@ try {
   await api.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x,y:r.y,id:1}]});
   for(let i=1;i<=5;i++){await api.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:r.x+i*10,y:r.y-i*3,id:1}]});await delay(20);}
   await api.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await delay(100);
-  ok('Touch rotates and tilts the 3D preview without scrolling the room', await api.eval(`Math.abs(+document.getElementById('decor-tree-focus').dataset.yaw-${yaw})>.2 && Math.abs(+document.getElementById('decor-tree-focus').dataset.pitch)>0 && scrollY===0`));
+  ok('Diagonal touch only rotates the 3D preview horizontally', await api.eval(`Math.abs(+document.getElementById('decor-tree-focus').dataset.yaw-${yaw})>.2 && +document.getElementById('decor-tree-focus').dataset.pitch===0 && scrollY===0`));
   await api.click('.decor-reset-view'); await delay(80);
   ok('Reset view restores the tree without changing the design', await api.eval('Math.abs(+document.getElementById("decor-tree-focus").dataset.yaw)<.01 && Math.abs(+document.getElementById("decor-tree-focus").dataset.pitch)<.01'));
   await api.click('#decor-step-5'); await stage(5); await delay(180);

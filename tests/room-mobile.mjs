@@ -123,15 +123,25 @@ try {
     const stage=d.canvasEl.getBoundingClientRect(), main=d.querySelector('.room-decor-main').getBoundingClientRect();
     return stage.top>=main.top-1 && stage.bottom<=main.bottom+1;
   })()`));
+  const initialX=await read('d.draft[0].x');
   const start=await read(`(() => {
-    const r=d.canvasEl.getBoundingClientRect();return {x:r.left+r.width*.8,y:r.top+r.height*.8};
+    const r=d.canvasEl.getBoundingClientRect();
+    // Touch hit testing can snap a finger to the nearest button. Reserve
+    // a clear fingertip-sized patch around the starting point.
+    for(let y=.22;y<.85;y+=.05) for(let x=.76;x>.06;x-=.04){
+      const p={x:r.left+r.width*x,y:r.top+r.height*y};
+      if([-16,0,16].every(dx=>[-16,0,16].every(dy=>document.elementFromPoint(p.x+dx,p.y+dy)===d.canvasEl))) return p;
+    }
   })()`);
+  assert.ok(start,'Scroll gesture needs a clear part of the room');
   const scrollTop=await read(`d.querySelector('.room-decor-main').scrollTop`);
+  await api.eval(`document.addEventListener('touchstart',e=>window.swipeTarget=e.target.closest('button')?.dataset.uid||e.target.className,{once:true})`);
   await touch('touchStart',start);
+  assert.equal(await api.eval('window.swipeTarget'),'room-decor-canvas',`Empty stage at ${JSON.stringify(start)} should receive the swipe`);
   for (const offset of [22,52,89,117]) await touch('touchMove',{x:start.x,y:start.y-offset});
   await touch('touchEnd');
   await until(`d.querySelector('.room-decor-main').scrollTop>${scrollTop+20}`);
-  check('Swiping empty room space scrolls toward tools and leaves the sofa in place',await read('!d.drag && d.draft[0].x===29'));
+  check('Swiping empty room space scrolls toward tools and leaves the sofa in place',await read(`!d.drag && d.draft[0].x===${initialX}`));
   await read('d.select(d.draft[0].uid)');
   const original=await read('d.getSelected()');
   for (const [w,h] of [[568,320],[640,360],[844,390],[320,480],[320,568],[390,320],[533,300],[768,1024],[1024,540],[390,844]]) {
@@ -163,7 +173,7 @@ try {
     }
     await settle();
     assert.deepEqual(await read('d.getSelected()'),original);
-    check(`${interrupt} cancels the preview and leaves the draft open`,await read(`!d.drag && d.dialog.open && parseFloat(d.itemsEl.firstElementChild.style.left)===d.getSelected().x && parseFloat(d.itemsEl.firstElementChild.style.top)===d.getSelected().y`));
+    check(`${interrupt} cancels the preview and leaves the draft open`,await read(`!d.drag && d.dialog.open && parseFloat(d.itemsEl.querySelector('.is-selected').style.left)===d.getSelected().x && parseFloat(d.itemsEl.querySelector('.is-selected').style.top)===d.getSelected().y`));
   }
   await startDrag(); await touch('touchEnd'); await until('!d.drag');
   const moved = await read('d.getSelected()');
@@ -176,9 +186,10 @@ try {
   await open();
   await tap('.room-decor-model');
   await tap('.room-decor-model:nth-child(2)');
-  await read('d.itemsEl.firstElementChild.focus()');
+  const priorX=await read('d.draft[0].x');
+  await read(`d.itemsEl.querySelector('.room-decor-placed-item').focus()`);
   await api.key('ArrowRight','ArrowRight',39);
-  check('Focusing another placed item redirects arrow edits to that item',await read(`d.selectedUid===d.draft[0].uid && d.draft[0].x===30`));
+  check('Focusing another placed item redirects arrow edits to that item',await read(`d.selectedUid===d.draft[0].uid && Math.abs(d.draft[0].x-${priorX}-1)<.001`));
   await tap('#room-decor-delete');
   check('Toolbar deletion keeps focus in the editor',await read(`d.draft.length===1 && document.activeElement===d.canvasEl`));
   await tap('#room-decor-close'); await until('!d.dialog.open');

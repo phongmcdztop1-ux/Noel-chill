@@ -59,6 +59,7 @@ try {
   await api.goto(process.env.NOEL_URL || 'http://127.0.0.1:8081/');
   await api.until('document.documentElement.dataset.appReady === "true"', 20000);
   await api.eval(`localStorage.removeItem(${JSON.stringify(KEY)})`);
+  await api.eval(`localStorage.setItem('noel-motion-v1','reduce')`);
   await reloadRoom();
 
   await check('Room keeps the tree button and adds a 44px decorator door button', `(() => { const d = document.getElementById('decor-room-open'), t = document.getElementById('decor-open'), live = document.getElementById('room-decor-live'); if (!d || !t || !live) return false; const r = d.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && !document.querySelector('#room-decor-live .room-decor-live-item') && live.dataset.count === '0' && !!document.querySelector('room-decorator'); })()`);
@@ -251,7 +252,7 @@ try {
   await reloadRoom();
   const sanitized = await api.eval(`(() => { const items = [...document.querySelectorAll('#room-decor-live .room-decor-live-item')]; const styles = items.map(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, zIndex: el.style.zIndex, transform: el.style.transform, id: el.dataset.itemId })); const d = document.querySelector('room-decorator'); return { count: items.length, styles, saved: d.saved, draft: d.draft }; })()`);
   assert.equal(sanitized.count, 2, JSON.stringify(sanitized));
-  assert.deepEqual(sanitized.styles[0], { left: '100%', top: '0%', width: '15.36%', zIndex: '30', transform: 'translate(-50%, -50%) rotate(5deg) scaleX(-1)', id: firstModel });
+  assert.deepEqual(sanitized.styles[0], { left: '100%', top: '0%', width: '25.2%', zIndex: '30', transform: 'translate(-50%, -50%) rotate(5deg) scaleX(-1)', id: firstModel });
   assert.equal(sanitized.styles[1].left, '50%');
   assert.equal(sanitized.styles[1].top, '50%');
   assert.ok(sanitized.saved.every(i => i.id === firstModel));
@@ -299,18 +300,16 @@ try {
     }
     const geometry = await api.eval(dec(`(() => {
       const frame = d.itemsEl.getBoundingClientRect();
-      const windowStyle = getComputedStyle(d.canvasEl, '::before');
-      const left = frame.x + parseFloat(windowStyle.left), top = frame.y + parseFloat(windowStyle.top);
-      const right = left + parseFloat(windowStyle.width), bottom = top + parseFloat(windowStyle.height);
-      const floor = frame.y + .67 * frame.height;
-      const shapes = [...d.itemsEl.children].map(el => el.querySelector('svg').getBoundingClientRect());
+      const {left,top,right,bottom} = d.itemsEl.querySelector('[data-uid="base-window"]').getBoundingClientRect();
+      const floor = frame.bottom - parseFloat(getComputedStyle(d.canvasEl,'::after').height);
+      const shapes = [...d.itemsEl.querySelectorAll('.room-decor-placed-item > svg')].map(el => el.getBoundingClientRect());
       const [rug,seat,table,tea,cushion,art,pendant,light] = shapes;
       const cx = r => r.x + r.width/2, cy = r => r.y + r.height/2;
       return {
         inside: shapes.length === 8 && shapes.every(r => r.width > 0 && r.left >= frame.left && r.right <= frame.right && r.top >= frame.top && r.bottom <= frame.bottom),
         window: right > left && bottom > top && shapes.every(r => r.right < left || r.left > right || r.bottom < top || r.top > bottom),
-        grounded: [seat,table,light].every(r => r.bottom > floor) && rug.top >= floor && rug.width > seat.width,
-        wall: art.bottom < floor && pendant.top < art.top,
+        grounded: [seat,table,light].every(r => r.bottom > floor) && rug.bottom > floor && rug.width > seat.width,
+        wall: art.bottom < floor && pendant.top < frame.top + .04 * frame.height,
         table: Math.abs(cx(tea) - cx(table)) < 1 && Math.abs(tea.bottom - cy(table)) < table.height * .14 && tea.width < table.width,
         cushion: Math.abs(cx(cushion) - cx(seat)) < 1 && Math.abs(cy(cushion) - cy(seat)) < seat.height * .1,
         selected: d.draft[0].uid === d.selectedUid && d.draft[0].id.startsWith('textiles-rug-') && d.draft[0].layer === 'back',
